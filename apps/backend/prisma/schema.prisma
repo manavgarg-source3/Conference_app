@@ -1,0 +1,1400 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ConferenceSeriesStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ConferenceEditionStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  LOCKED
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+enum ParticipantImportBatchStatus {
+  PROCESSING
+  COMPLETE
+}
+
+enum ParticipantImportRowStatus {
+  PROCESSING
+  COMPLETE
+}
+
+enum SpeakerStatus {
+  DRAFT
+  INVITED
+  CONFIRMED
+  DECLINED
+  WITHDRAWN
+}
+
+enum SessionType {
+  KEYNOTE
+  WORKSHOP
+  PANEL
+  PRESENTATION
+  DISCUSSION
+  BREAK
+  OTHER
+}
+
+enum SessionStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum SpeakerSessionRole {
+  KEYNOTE_SPEAKER
+  PRESENTER
+  PANELIST
+  MODERATOR
+  CO_SPEAKER
+  OTHER
+}
+
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  URGENT
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+  CANCELLED
+}
+
+enum AnnouncementAudienceType {
+  ALL_MEMBERS
+  PARTICIPANTS
+  SPEAKERS
+  VOLUNTEERS
+  ORGANIZERS
+  TRACK_SPECIFIC
+}
+
+enum AttendanceMethod {
+  QR_SCAN
+  MANUAL
+}
+
+enum SessionAttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum VenueCategory {
+  CONFERENCE_CENTER
+  UNIVERSITY
+  HOTEL
+  AUDITORIUM
+  VIRTUAL
+  OTHER
+}
+
+enum RoomType {
+  AUDITORIUM
+  CONFERENCE_HALL
+  SEMINAR_ROOM
+  CLASSROOM
+  LABORATORY
+  EXHIBITION_SPACE
+  OTHER
+}
+
+enum FacilityType {
+  WIFI
+  PARKING
+  ACCESSIBILITY
+  RESTROOM
+  MEDICAL_ASSISTANCE
+  REGISTRATION_DESK
+  CAFETERIA
+  DRINKING_WATER
+  PRAYER_ROOM
+  QUIET_ROOM
+  EMERGENCY_EXIT
+  FIRST_AID
+  OTHER
+}
+
+enum TransportLocationType {
+  AIRPORT
+  RAILWAY_STATION
+  BUS_TERMINAL
+  HOTEL
+  VENUE
+  OTHER
+}
+
+enum TransportRequestStatus {
+  REQUESTED
+  APPROVED
+  ALLOCATED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum TransportDirection {
+  PICKUP
+  DROP_OFF
+  ROUND_TRIP
+}
+
+enum TransportVehicleType {
+  SEDAN
+  SUV
+  VAN
+  MINIBUS
+  BUS
+  ACCESSIBLE_VEHICLE
+  OTHER
+}
+
+enum TransportTripStatus {
+  SCHEDULED
+  BOARDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  DELAYED
+}
+
+enum TransportAllocationStatus {
+  ALLOCATED
+  CONFIRMED
+  BOARDED
+  NO_SHOW
+  CANCELLED
+}
+
+enum VolunteerStatus {
+  INVITED
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum VolunteerTeamRole {
+  MEMBER
+  COORDINATOR
+  LEAD
+}
+
+enum VolunteerDutyPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum VolunteerShiftStatus {
+  DRAFT
+  OPEN
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum VolunteerAssignmentStatus {
+  ASSIGNED
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum VolunteerShiftAttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+enum PermissionOverrideEffect {
+  GRANT
+  DENY
+}
+
+model Organization {
+  id           String             @id @default(uuid()) @db.Uuid
+  name         String             @db.VarChar(200)
+  slug         String             @unique(map: "organization_slug_key") @db.VarChar(100)
+  description  String?            @db.Text
+  logoUrl      String?            @db.VarChar(2048)
+  website      String?            @db.VarChar(2048)
+  contactEmail String?            @db.VarChar(320)
+  status       OrganizationStatus @default(ACTIVE)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
+
+  conferenceSeries   ConferenceSeries[]
+  conferenceEditions ConferenceEdition[]
+  auditLogs          AuditLog[]
+  participantImports ParticipantImportBatch[]
+}
+
+model ConferenceSeries {
+  id             String                 @id @default(uuid()) @db.Uuid
+  organizationId String                 @db.Uuid
+  name           String                 @db.VarChar(200)
+  slug           String                 @db.VarChar(100)
+  description    String?                @db.Text
+  website        String?                @db.VarChar(2048)
+  status         ConferenceSeriesStatus @default(ACTIVE)
+  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @db.Timestamptz(3)
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEditions ConferenceEdition[]
+
+  @@unique([organizationId, slug], map: "conference_series_organization_slug_key")
+  @@unique([id, organizationId], map: "conference_series_id_organization_key")
+  @@index([organizationId, status], map: "conference_series_organization_status_idx")
+}
+
+model ConferenceEdition {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  organizationId     String                  @db.Uuid
+  conferenceSeriesId String                  @db.Uuid
+  name               String                  @db.VarChar(240)
+  editionCode        String                  @db.VarChar(64)
+  year               Int                     @db.SmallInt
+  startDate          DateTime                @db.Date
+  endDate            DateTime                @db.Date
+  timezone           String                  @db.VarChar(64)
+  venueName          String?                 @db.VarChar(240)
+  venueAddress       String?                 @db.Text
+  status             ConferenceEditionStatus @default(DRAFT)
+  configuration      Json?                   @db.JsonB
+  createdAt          DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                @updatedAt @db.Timestamptz(3)
+
+  organization         Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceSeries     ConferenceSeries         @relation(fields: [conferenceSeriesId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Cascade)
+  memberships          ConferenceMembership[]
+  roles                ConferenceRole[]
+  auditLogs            AuditLog[]
+  participantImports   ParticipantImportBatch[]
+  speakerProfiles      SpeakerProfile[]
+  programmeTracks      ProgrammeTrack[]
+  venues               Venue[]
+  buildings            Building[]
+  rooms                Room[]
+  facilities           Facility[]
+  sessions             Session[]
+  announcements        Announcement[]
+  eventAttendances     EventAttendance[]
+  sessionAttendances   SessionAttendance[]
+  attendanceTokenUses  AttendanceTokenUse[]
+  transportLocations   TransportLocation[]
+  transportRequests    TransportRequest[]
+  transportRoutes      TransportRoute[]
+  transportVehicles    TransportVehicle[]
+  transportDrivers     TransportDriver[]
+  transportTrips       TransportTrip[]
+  transportAllocations TransportAllocation[]
+  volunteerProfiles    VolunteerProfile[]
+  volunteerTeams       VolunteerTeam[]
+  volunteerTeamMembers VolunteerTeamMember[]
+  volunteerDuties      VolunteerDuty[]
+  volunteerShifts      VolunteerShift[]
+  volunteerShiftAssignments VolunteerShiftAssignment[]
+  volunteerShiftAttendances VolunteerShiftAttendance[]
+  membershipPermissionOverrides MembershipPermissionOverride[]
+
+  @@unique([conferenceSeriesId, editionCode], map: "conference_edition_series_code_key")
+  @@unique([id, organizationId], map: "conference_edition_id_organization_key")
+  @@index([organizationId, status], map: "conference_edition_organization_status_idx")
+  @@index([conferenceSeriesId, year], map: "conference_edition_series_year_idx")
+  @@index([startDate, endDate], map: "conference_edition_date_range_idx")
+}
+
+model User {
+  id                          String     @id @default(uuid()) @db.Uuid
+  email                       String     @db.VarChar(320)
+  normalizedEmail             String     @unique(map: "user_normalized_email_key") @db.VarChar(320)
+  emailVerifiedAt             DateTime?  @db.Timestamptz(3)
+  passwordHash                String?    @db.VarChar(255)
+  name                        String     @db.VarChar(200)
+  phone                       String?    @db.VarChar(32)
+  status                      UserStatus @default(PENDING)
+  lastLoginAt                 DateTime?  @db.Timestamptz(3)
+  failedLoginAttempts         Int        @default(0)
+  loginFailureWindowStartedAt DateTime?  @db.Timestamptz(3)
+  loginBlockedUntil           DateTime?  @db.Timestamptz(3)
+  createdAt                   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt                   DateTime   @updatedAt @db.Timestamptz(3)
+
+  memberships        ConferenceMembership[]
+  invitations        Invitation[]
+  sessions           UserSession[]
+  auditLogs          AuditLog[]               @relation("AuditActor")
+  participantImports ParticipantImportBatch[]
+
+  @@index([status, createdAt], map: "user_status_created_at_idx")
+  @@index([loginBlockedUntil], map: "user_login_blocked_until_idx")
+}
+
+model ConferenceMembership {
+  id                  String           @id @default(uuid()) @db.Uuid
+  userId              String           @db.Uuid
+  conferenceEditionId String           @db.Uuid
+  registrationId      String           @db.VarChar(80)
+  membershipType      String           @default("PARTICIPANT") @db.VarChar(32)
+  status              MembershipStatus @default(PENDING)
+  joinedAt            DateTime?        @db.Timestamptz(3)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+
+  user                   User                    @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition      ConferenceEdition       @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  participantProfile     ParticipantProfile?
+  speakerProfile         SpeakerProfile?
+  volunteerProfile       VolunteerProfile?
+  coordinatedTeams       VolunteerTeam[]
+  assignedShiftAssignments    VolunteerShiftAssignment[] @relation("VolunteerAssignmentAssignedBy")
+  verifiedVolunteerAttendances VolunteerShiftAttendance[] @relation("VolunteerAttendanceVerifiedBy")
+  invitations            Invitation[]            @relation("InvitationMembership")
+  createdInvitations     Invitation[]            @relation("InvitationCreator")
+  membershipRoles        MembershipRole[]
+  trackChairAssignments  ProgrammeTrackChair[]
+  importRows             ParticipantImportRow[]
+  authoredAnnouncements  Announcement[]          @relation("AnnouncementAuthor")
+  announcementRecipients AnnouncementRecipient[]
+  eventAttendances       EventAttendance[]
+  sessionAttendances     SessionAttendance[]
+  attendanceTokenUses    AttendanceTokenUse[]
+  transportRequests      TransportRequest[]
+  transportAllocations   TransportAllocation[]
+  permissionOverrides          MembershipPermissionOverride[] @relation("MembershipOverrides")
+  grantedPermissionOverrides   MembershipPermissionOverride[] @relation("GrantedOverrides")
+
+  @@unique([userId, conferenceEditionId], map: "conference_membership_user_edition_key")
+  @@unique([registrationId, conferenceEditionId], map: "conference_membership_registration_edition_key")
+  @@unique([id, conferenceEditionId], map: "conference_membership_id_edition_key")
+  @@unique([id, conferenceEditionId, userId], map: "conference_membership_id_edition_user_key")
+  @@index([conferenceEditionId, status], map: "conference_membership_edition_status_idx")
+  @@index([userId, status], map: "conference_membership_user_status_idx")
+}
+
+model ParticipantProfile {
+  id                    String   @id @default(uuid()) @db.Uuid
+  membershipId          String   @unique(map: "participant_profile_membership_key") @db.Uuid
+  affiliation           String?  @db.VarChar(240)
+  designation           String?  @db.VarChar(160)
+  department            String?  @db.VarChar(200)
+  country               String?  @db.VarChar(100)
+  participantCategory   String?  @db.VarChar(80)
+  additionalProfileData Json?    @db.JsonB
+  createdAt             DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @db.Timestamptz(3)
+
+  membership ConferenceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+}
+
+model SpeakerProfile {
+  id                  String        @id @default(uuid()) @db.Uuid
+  membershipId        String        @unique(map: "speaker_profile_membership_key") @db.Uuid
+  conferenceEditionId String        @db.Uuid
+  displayName         String?       @db.VarChar(200)
+  bio                 String?       @db.Text
+  designation         String?       @db.VarChar(160)
+  affiliation         String?       @db.VarChar(240)
+  department          String?       @db.VarChar(200)
+  country             String?       @db.VarChar(100)
+  expertise           String[]      @default([])
+  websiteUrl          String?       @db.VarChar(2048)
+  photoUrl            String?       @db.VarChar(2048)
+  status              SpeakerStatus @default(DRAFT)
+  internalNotes       String?       @db.Text
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+
+  membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sessionSpeakers   SessionSpeaker[]
+
+  @@unique([membershipId, conferenceEditionId], map: "speaker_profile_membership_edition_key")
+  @@unique([id, conferenceEditionId], map: "speaker_profile_id_edition_key")
+  @@index([conferenceEditionId, status], map: "speaker_profile_edition_status_idx")
+  @@index([conferenceEditionId, createdAt], map: "speaker_profile_edition_created_idx")
+}
+
+model Invitation {
+  id                     String    @id @default(uuid()) @db.Uuid
+  userId                 String    @db.Uuid
+  conferenceEditionId    String    @db.Uuid
+  conferenceMembershipId String    @db.Uuid
+  tokenHash              String    @unique(map: "invitation_token_hash_key") @db.Char(64)
+  expiresAt              DateTime  @db.Timestamptz(3)
+  acceptedAt             DateTime? @db.Timestamptz(3)
+  revokedAt              DateTime? @db.Timestamptz(3)
+  createdByMembershipId  String    @db.Uuid
+  createdAt              DateTime  @default(now()) @db.Timestamptz(3)
+
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  membership          ConferenceMembership @relation("InvitationMembership", fields: [conferenceMembershipId, conferenceEditionId, userId], references: [id, conferenceEditionId, userId], onDelete: Restrict, onUpdate: Cascade)
+  createdByMembership ConferenceMembership @relation("InvitationCreator", fields: [createdByMembershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([conferenceMembershipId, expiresAt], map: "invitation_membership_expiration_idx")
+  @@index([userId, expiresAt], map: "invitation_user_expiration_idx")
+  @@index([conferenceMembershipId, conferenceEditionId, userId], map: "invitation_membership_identity_idx")
+  @@index([createdByMembershipId, conferenceEditionId], map: "invitation_creator_edition_idx")
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique(map: "permission_code_key") @db.VarChar(120)
+  description String   @db.VarChar(300)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  rolePermissions RolePermission[]
+  membershipOverrides MembershipPermissionOverride[]
+}
+
+model ConferenceRole {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  name                String   @db.VarChar(120)
+  code                String   @db.VarChar(64)
+  description         String?  @db.VarChar(300)
+  isSystemRole        Boolean  @default(false)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  membershipRoles   MembershipRole[]
+  rolePermissions   RolePermission[]
+
+  @@unique([conferenceEditionId, code], map: "conference_role_edition_code_key")
+  @@unique([id, conferenceEditionId], map: "conference_role_id_edition_key")
+  @@index([conferenceEditionId, isSystemRole], map: "conference_role_edition_system_idx")
+  @@index([conferenceEditionId, isActive], map: "conference_role_edition_active_idx")
+}
+
+model MembershipRole {
+  membershipId        String @db.Uuid
+  conferenceRoleId    String @db.Uuid
+  conferenceEditionId String @db.Uuid
+
+  membership     ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  conferenceRole ConferenceRole       @relation(fields: [conferenceRoleId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([membershipId, conferenceRoleId])
+  @@index([membershipId, conferenceEditionId], map: "membership_role_membership_edition_idx")
+  @@index([conferenceRoleId, conferenceEditionId], map: "membership_role_role_edition_idx")
+  @@index([conferenceRoleId], map: "membership_role_role_idx")
+  @@index([conferenceEditionId], map: "membership_role_edition_idx")
+}
+
+model RolePermission {
+  conferenceRoleId    String @db.Uuid
+  permissionId        String @db.Uuid
+  conferenceEditionId String @db.Uuid
+
+  conferenceRole ConferenceRole @relation(fields: [conferenceRoleId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  permission     Permission     @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([conferenceRoleId, permissionId])
+  @@index([conferenceRoleId, conferenceEditionId], map: "role_permission_role_edition_idx")
+  @@index([permissionId], map: "role_permission_permission_idx")
+  @@index([conferenceEditionId], map: "role_permission_edition_idx")
+}
+
+model MembershipPermissionOverride {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  membershipId          String                   @db.Uuid
+  permissionId          String                   @db.Uuid
+  conferenceEditionId   String                   @db.Uuid
+  effect                PermissionOverrideEffect
+  grantedByMembershipId String?                  @db.Uuid
+  reason                String?                  @db.VarChar(300)
+  expiresAt             DateTime?                @db.Timestamptz(3)
+  createdAt             DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime                 @updatedAt @db.Timestamptz(3)
+
+  membership          ConferenceMembership  @relation("MembershipOverrides", fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  permission          Permission            @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition   ConferenceEdition     @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  grantedByMembership ConferenceMembership? @relation("GrantedOverrides", fields: [grantedByMembershipId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([membershipId, permissionId, conferenceEditionId], map: "membership_permission_override_edition_key")
+  @@index([membershipId, conferenceEditionId], map: "membership_permission_override_membership_edition_idx")
+  @@index([permissionId], map: "membership_permission_override_permission_idx")
+  @@index([conferenceEditionId], map: "membership_permission_override_edition_idx")
+  @@index([expiresAt], map: "membership_permission_override_expires_idx")
+}
+
+model AuditLog {
+  id                  String   @id @default(uuid()) @db.Uuid
+  organizationId      String?  @db.Uuid
+  conferenceEditionId String?  @db.Uuid
+  actorUserId         String?  @db.Uuid
+  action              String   @db.VarChar(120)
+  entityType          String   @db.VarChar(120)
+  entityId            String?  @db.VarChar(128)
+  metadata            Json?    @db.JsonB
+  ipAddress           String?  @db.Inet
+  userAgent           String?  @db.VarChar(1024)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  organization      Organization?      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition ConferenceEdition? @relation(fields: [conferenceEditionId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Cascade)
+  actorUser         User?              @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([organizationId, createdAt], map: "audit_log_organization_created_idx")
+  @@index([conferenceEditionId, createdAt], map: "audit_log_edition_created_idx")
+  @@index([conferenceEditionId, organizationId], map: "audit_log_edition_organization_idx")
+  @@index([actorUserId, createdAt], map: "audit_log_actor_created_idx")
+  @@index([entityType, entityId], map: "audit_log_entity_idx")
+}
+
+model EventAttendance {
+  id                           String               @id @default(uuid()) @db.Uuid
+  conferenceEditionId          String               @db.Uuid
+  membershipId                 String               @db.Uuid
+  checkInAt                    DateTime             @default(now()) @db.Timestamptz(3)
+  checkOutAt                   DateTime?            @db.Timestamptz(3)
+  checkInMethod                AttendanceMethod
+  checkOutMethod               AttendanceMethod?
+  checkInOperatorMembershipId  String?              @db.Uuid
+  checkOutOperatorMembershipId String?              @db.Uuid
+  status                       String               @default("CHECKED_IN") @db.VarChar(24)
+  createdAt                    DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                    DateTime             @updatedAt @db.Timestamptz(3)
+  tokenUses                    AttendanceTokenUse[]
+
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+
+  @@unique([id, conferenceEditionId], map: "event_attendance_id_edition_key")
+  @@index([conferenceEditionId, checkInAt])
+  @@index([membershipId, checkInAt])
+}
+
+model AttendanceTokenUse {
+  id                  String   @id @default(uuid()) @db.Uuid
+  tokenHash           String   @unique(map: "attendance_token_use_hash_key") @db.Char(64)
+  conferenceEditionId String   @db.Uuid
+  membershipId        String   @db.Uuid
+  attendanceId        String   @db.Uuid
+  expiresAt           DateTime @db.Timestamptz(3)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  attendance        EventAttendance      @relation(fields: [attendanceId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+
+  @@index([expiresAt])
+  @@index([conferenceEditionId, membershipId])
+}
+
+model SessionAttendance {
+  id                   String                  @id @default(uuid()) @db.Uuid
+  conferenceEditionId  String                  @db.Uuid
+  sessionId            String                  @db.Uuid
+  membershipId         String                  @db.Uuid
+  status               SessionAttendanceStatus @default(PRESENT)
+  checkInAt            DateTime?               @db.Timestamptz(3)
+  checkOutAt           DateTime?               @db.Timestamptz(3)
+  checkInMethod        AttendanceMethod?
+  operatorMembershipId String?                 @db.Uuid
+  createdAt            DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime                @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  session           Session              @relation(fields: [sessionId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+
+  @@unique([sessionId, membershipId], map: "session_attendance_session_membership_key")
+  @@index([conferenceEditionId, status])
+}
+
+model ParticipantImportBatch {
+  id                  String                       @id @default(uuid()) @db.Uuid
+  organizationId      String                       @db.Uuid
+  conferenceEditionId String                       @db.Uuid
+  requestedByUserId   String                       @db.Uuid
+  idempotencyKey      String                       @db.Uuid
+  payloadHash         String                       @db.Char(64)
+  totalRows           Int
+  status              ParticipantImportBatchStatus @default(PROCESSING)
+  createdAt           DateTime                     @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime                     @updatedAt @db.Timestamptz(3)
+  completedAt         DateTime?                    @db.Timestamptz(3)
+
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition ConferenceEdition      @relation(fields: [conferenceEditionId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Cascade)
+  requestedBy       User                   @relation(fields: [requestedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  rows              ParticipantImportRow[]
+
+  @@unique([conferenceEditionId, idempotencyKey], map: "participant_import_edition_key_key")
+  @@index([conferenceEditionId, createdAt], map: "participant_import_edition_created_idx")
+  @@index([status, updatedAt], map: "participant_import_status_updated_idx")
+}
+
+model ParticipantImportRow {
+  id           String                     @id @default(uuid()) @db.Uuid
+  batchId      String                     @db.Uuid
+  rowNumber    Int
+  status       ParticipantImportRowStatus @default(PROCESSING)
+  result       Json                       @db.JsonB
+  membershipId String?                    @db.Uuid
+  createdAt    DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime                   @updatedAt @db.Timestamptz(3)
+
+  batch      ParticipantImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  membership ConferenceMembership?  @relation(fields: [membershipId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([batchId, rowNumber], map: "participant_import_row_batch_number_key")
+  @@index([batchId, status], map: "participant_import_row_batch_status_idx")
+}
+
+// Preserve the original platform-wide metadata model and its migration.
+model PlatformMetadata {
+  key       String   @id
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UserSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  tokenHash     String    @unique(map: "user_session_token_hash_key") @db.Char(64)
+  tokenFamilyId String    @db.Uuid
+  generation    Int       @default(0)
+  deviceId      String?   @db.VarChar(160)
+  deviceName    String?   @db.VarChar(160)
+  platform      String?   @db.VarChar(32)
+  ipAddress     String?   @db.Inet
+  userAgent     String?   @db.VarChar(1024)
+  expiresAt     DateTime  @db.Timestamptz(3)
+  lastUsedAt    DateTime  @db.Timestamptz(3)
+  revokedAt     DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tokenFamilyId, generation], map: "user_session_family_generation_key")
+  @@index([userId, revokedAt, expiresAt], map: "user_session_user_active_expiry_idx")
+  @@index([tokenFamilyId, revokedAt], map: "user_session_family_revoked_idx")
+  @@index([deviceId, userId], map: "user_session_device_user_idx")
+  @@index([expiresAt], map: "user_session_expiration_idx")
+}
+
+model ProgrammeTrack {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  name                String   @db.VarChar(200)
+  description         String?  @db.Text
+  displayOrder        Int      @default(0)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition   ConferenceEdition     @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sessions            Session[]
+  chairs              ProgrammeTrackChair[]
+  announcementTargets AnnouncementTrack[]
+
+  @@unique([conferenceEditionId, name], map: "programme_track_edition_name_key")
+  @@unique([id, conferenceEditionId], map: "programme_track_id_edition_key")
+  @@index([conferenceEditionId, isActive, displayOrder], map: "programme_track_edition_active_order_idx")
+}
+
+model Venue {
+  id                  String        @id @default(uuid()) @db.Uuid
+  conferenceEditionId String        @db.Uuid
+  name                String        @db.VarChar(200)
+  venueCode           String?       @db.VarChar(64)
+  category            VenueCategory @default(OTHER)
+  address             String?       @db.Text
+  city                String?       @db.VarChar(120)
+  state               String?       @db.VarChar(120)
+  country             String?       @db.VarChar(120)
+  postalCode          String?       @db.VarChar(32)
+  latitude            Decimal?      @db.Decimal(9, 6)
+  longitude           Decimal?      @db.Decimal(9, 6)
+  mapUrl              String?       @db.VarChar(2048)
+  contactName         String?       @db.VarChar(200)
+  contactPhone        String?       @db.VarChar(40)
+  accessibilityInfo   String?       @db.Text
+  parkingInfo         String?       @db.Text
+  description         String?       @db.Text
+  isActive            Boolean       @default(true)
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition  ConferenceEdition   @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  rooms              Room[]
+  buildings          Building[]
+  facilities         Facility[]
+  transportLocations TransportLocation[]
+  volunteerDuties    VolunteerDuty[]
+  volunteerShifts    VolunteerShift[]
+
+  @@unique([conferenceEditionId, name], map: "venue_edition_name_key")
+  @@unique([id, conferenceEditionId], map: "venue_id_edition_key")
+  @@unique([conferenceEditionId, venueCode], map: "venue_edition_code_key")
+  @@index([conferenceEditionId, isActive], map: "venue_edition_active_idx")
+}
+
+model Building {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  venueId             String   @db.Uuid
+  name                String   @db.VarChar(200)
+  buildingCode        String   @db.VarChar(64)
+  description         String?  @db.Text
+  locationNotes       String?  @db.Text
+  latitude            Decimal? @db.Decimal(9, 6)
+  longitude           Decimal? @db.Decimal(9, 6)
+  numberOfFloors      Int?
+  accessibilityInfo   String?  @db.Text
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  venue             Venue             @relation(fields: [venueId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  rooms             Room[]
+  facilities        Facility[]
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id])
+
+  @@unique([venueId, buildingCode], map: "building_venue_code_key")
+  @@unique([id, conferenceEditionId], map: "building_id_edition_key")
+  @@unique([id, venueId, conferenceEditionId], map: "building_id_venue_edition_key")
+  @@index([conferenceEditionId, venueId, isActive], map: "building_edition_venue_active_idx")
+}
+
+model Room {
+  id                  String   @id @default(uuid()) @db.Uuid
+  venueId             String   @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  buildingId          String?  @db.Uuid
+  buildingVenueId     String?  @db.Uuid
+  buildingEditionId   String?  @db.Uuid
+  name                String   @db.VarChar(200)
+  roomCode            String   @db.VarChar(64)
+  capacity            Int?
+  floorNumber         Int?
+  roomType            RoomType @default(OTHER)
+  description         String?  @db.Text
+  seatingArrangement  String?  @db.VarChar(120)
+  avEquipment         String[] @default([])
+  accessibilityInfo   String?  @db.Text
+  directions          String?  @db.Text
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  venue             Venue             @relation(fields: [venueId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  building          Building?         @relation(fields: [buildingId, buildingVenueId, buildingEditionId], references: [id, venueId, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sessions          Session[]
+  facilities        Facility[]
+  volunteerDuties   VolunteerDuty[]
+  volunteerShifts   VolunteerShift[]
+
+  @@unique([venueId, roomCode], map: "room_venue_code_key")
+  @@unique([id, conferenceEditionId], map: "room_id_edition_key")
+  @@index([conferenceEditionId, isActive], map: "room_edition_active_idx")
+  @@index([buildingId, floorNumber], map: "room_building_floor_idx")
+}
+
+model Facility {
+  id                  String       @id @default(uuid()) @db.Uuid
+  conferenceEditionId String       @db.Uuid
+  facilityType        FacilityType @default(OTHER)
+  name                String       @db.VarChar(160)
+  description         String?      @db.Text
+  details             String?      @db.Text
+  directions          String?      @db.Text
+  venueId             String?      @db.Uuid
+  venueEditionId      String?      @db.Uuid
+  buildingId          String?      @db.Uuid
+  buildingEditionId   String?      @db.Uuid
+  roomId              String?      @db.Uuid
+  roomEditionId       String?      @db.Uuid
+  isActive            Boolean      @default(true)
+  createdAt           DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime     @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  venue             Venue?            @relation(fields: [venueId, venueEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  building          Building?         @relation(fields: [buildingId, buildingEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  room              Room?             @relation(fields: [roomId, roomEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([conferenceEditionId, facilityType, isActive], map: "facility_edition_type_active_idx")
+  @@index([venueId, isActive], map: "facility_venue_active_idx")
+  @@index([buildingId, isActive], map: "facility_building_active_idx")
+  @@index([roomId, isActive], map: "facility_room_active_idx")
+}
+
+model TransportLocation {
+  id                  String                @id @default(uuid()) @db.Uuid
+  conferenceEditionId String                @db.Uuid
+  locationType        TransportLocationType
+  name                String                @db.VarChar(200)
+  address             String?               @db.Text
+  city                String?               @db.VarChar(120)
+  latitude            Decimal?              @db.Decimal(9, 6)
+  longitude           Decimal?              @db.Decimal(9, 6)
+  mapUrl              String?               @db.VarChar(2048)
+  pickupInstructions  String?               @db.Text
+  contactName         String?               @db.VarChar(200)
+  contactPhone        String?               @db.VarChar(40)
+  venueId             String?               @db.Uuid
+  isActive            Boolean               @default(true)
+  createdAt           DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime              @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  venue             Venue?               @relation(fields: [venueId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  requestPickups    TransportRequest[]   @relation("TransportRequestPickup")
+  requestDrops      TransportRequest[]   @relation("TransportRequestDrop")
+  routeOrigins      TransportRoute[]     @relation("TransportRouteOrigin")
+  routeDestinations TransportRoute[]     @relation("TransportRouteDestination")
+  routeStops        TransportRouteStop[]
+  tripOrigins       TransportTrip[]      @relation("TransportTripOrigin")
+  tripDestinations  TransportTrip[]      @relation("TransportTripDestination")
+
+  @@unique([id, conferenceEditionId], map: "transport_location_id_edition_key")
+  @@index([conferenceEditionId, locationType, isActive], map: "transport_location_edition_type_active_idx")
+  @@index([venueId], map: "transport_location_venue_idx")
+}
+
+model TransportRequest {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  conferenceEditionId String                 @db.Uuid
+  membershipId        String                 @db.Uuid
+  pickupLocationId    String                 @db.Uuid
+  dropLocationId      String                 @db.Uuid
+  direction           TransportDirection
+  requestedPickupAt   DateTime               @db.Timestamptz(3)
+  requestedDropAt     DateTime?              @db.Timestamptz(3)
+  passengerCount      Int                    @default(1)
+  baggageCount        Int?
+  specialRequirements String?                @db.Text
+  status              TransportRequestStatus @default(REQUESTED)
+  administrativeNotes String?                @db.Text
+  createdAt           DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime               @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition     @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  membership        ConferenceMembership  @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  pickupLocation    TransportLocation     @relation("TransportRequestPickup", fields: [pickupLocationId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  dropLocation      TransportLocation     @relation("TransportRequestDrop", fields: [dropLocationId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  allocations       TransportAllocation[]
+
+  @@unique([id, conferenceEditionId], map: "transport_request_id_edition_key")
+  @@unique([id, conferenceEditionId, membershipId], map: "transport_request_id_edition_member_key")
+  @@index([conferenceEditionId, status, requestedPickupAt], map: "transport_request_edition_status_time_idx")
+  @@index([membershipId, conferenceEditionId, createdAt], map: "transport_request_member_edition_created_idx")
+}
+
+model TransportRoute {
+  id                    String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId   String   @db.Uuid
+  name                  String   @db.VarChar(200)
+  routeCode             String   @db.VarChar(64)
+  description           String?  @db.Text
+  originLocationId      String   @db.Uuid
+  destinationLocationId String   @db.Uuid
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition   ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  originLocation      TransportLocation    @relation("TransportRouteOrigin", fields: [originLocationId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  destinationLocation TransportLocation    @relation("TransportRouteDestination", fields: [destinationLocationId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  stops               TransportRouteStop[]
+  trips               TransportTrip[]
+
+  @@unique([conferenceEditionId, routeCode], map: "transport_route_edition_code_key")
+  @@unique([id, conferenceEditionId], map: "transport_route_id_edition_key")
+  @@index([conferenceEditionId, isActive, name], map: "transport_route_edition_active_name_idx")
+}
+
+model TransportRouteStop {
+  id                   String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId  String   @db.Uuid
+  routeId              String   @db.Uuid
+  locationId           String   @db.Uuid
+  sequence             Int
+  arrivalMinuteOfDay   Int?
+  departureMinuteOfDay Int?
+  allowPickup          Boolean  @default(true)
+  allowDropoff         Boolean  @default(true)
+  createdAt            DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+
+  route             TransportRoute        @relation(fields: [routeId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade)
+  location          TransportLocation     @relation(fields: [locationId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  pickupAllocations TransportAllocation[] @relation("TransportAllocationPickupStop")
+  dropAllocations   TransportAllocation[] @relation("TransportAllocationDropStop")
+
+  @@unique([routeId, sequence], map: "transport_route_stop_sequence_key")
+  @@unique([id, conferenceEditionId], map: "transport_route_stop_id_edition_key")
+  @@index([conferenceEditionId, routeId, sequence], map: "transport_route_stop_edition_route_sequence_idx")
+}
+
+model TransportVehicle {
+  id                  String               @id @default(uuid()) @db.Uuid
+  conferenceEditionId String               @db.Uuid
+  registrationNumber  String               @db.VarChar(32)
+  vehicleType         TransportVehicleType @default(OTHER)
+  capacity            Int
+  operatorName        String?              @db.VarChar(200)
+  accessibilityInfo   String?              @db.Text
+  operationalNotes    String?              @db.Text
+  isActive            Boolean              @default(true)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  trips             TransportTrip[]
+
+  @@unique([conferenceEditionId, registrationNumber], map: "transport_vehicle_edition_registration_key")
+  @@unique([id, conferenceEditionId], map: "transport_vehicle_id_edition_key")
+  @@index([conferenceEditionId, isActive, vehicleType], map: "transport_vehicle_edition_active_type_idx")
+}
+
+model TransportDriver {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  name                String   @db.VarChar(200)
+  phoneNumber         String   @db.VarChar(40)
+  licenseVerified     Boolean  @default(false)
+  employer            String?  @db.VarChar(200)
+  administrativeNotes String?  @db.Text
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  trips             TransportTrip[]
+
+  @@unique([id, conferenceEditionId], map: "transport_driver_id_edition_key")
+  @@index([conferenceEditionId, isActive, name], map: "transport_driver_edition_active_name_idx")
+}
+
+model TransportTrip {
+  id                    String              @id @default(uuid()) @db.Uuid
+  conferenceEditionId   String              @db.Uuid
+  routeId               String?             @db.Uuid
+  originLocationId      String?             @db.Uuid
+  destinationLocationId String?             @db.Uuid
+  vehicleId             String              @db.Uuid
+  driverId              String              @db.Uuid
+  scheduledDepartureAt  DateTime            @db.Timestamptz(3)
+  scheduledArrivalAt    DateTime            @db.Timestamptz(3)
+  actualDepartureAt     DateTime?           @db.Timestamptz(3)
+  actualArrivalAt       DateTime?           @db.Timestamptz(3)
+  status                TransportTripStatus @default(SCHEDULED)
+  operationalNotes      String?             @db.Text
+  createdAt             DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition   ConferenceEdition     @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  route               TransportRoute?       @relation(fields: [routeId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  originLocation      TransportLocation?    @relation("TransportTripOrigin", fields: [originLocationId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  destinationLocation TransportLocation?    @relation("TransportTripDestination", fields: [destinationLocationId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  vehicle             TransportVehicle      @relation(fields: [vehicleId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  driver              TransportDriver       @relation(fields: [driverId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  allocations         TransportAllocation[]
+
+  @@unique([id, conferenceEditionId], map: "transport_trip_id_edition_key")
+  @@index([conferenceEditionId, status, scheduledDepartureAt], map: "transport_trip_edition_status_departure_idx")
+  @@index([vehicleId, scheduledDepartureAt, scheduledArrivalAt], map: "transport_trip_vehicle_time_idx")
+  @@index([driverId, scheduledDepartureAt, scheduledArrivalAt], map: "transport_trip_driver_time_idx")
+}
+
+model TransportAllocation {
+  id                  String                    @id @default(uuid()) @db.Uuid
+  conferenceEditionId String                    @db.Uuid
+  requestId           String                    @db.Uuid
+  tripId              String                    @db.Uuid
+  membershipId        String                    @db.Uuid
+  pickupStopId        String?                   @db.Uuid
+  dropStopId          String?                   @db.Uuid
+  status              TransportAllocationStatus @default(ALLOCATED)
+  boardedAt           DateTime?                 @db.Timestamptz(3)
+  noShowAt            DateTime?                 @db.Timestamptz(3)
+  createdAt           DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime                  @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  request           TransportRequest     @relation(fields: [requestId, conferenceEditionId, membershipId], references: [id, conferenceEditionId, membershipId], onDelete: Restrict)
+  trip              TransportTrip        @relation(fields: [tripId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  pickupStop        TransportRouteStop?  @relation("TransportAllocationPickupStop", fields: [pickupStopId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+  dropStop          TransportRouteStop?  @relation("TransportAllocationDropStop", fields: [dropStopId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict)
+
+  @@unique([id, conferenceEditionId], map: "transport_allocation_id_edition_key")
+  @@index([conferenceEditionId, tripId, status], map: "transport_allocation_trip_status_idx")
+  @@index([conferenceEditionId, membershipId, status], map: "transport_allocation_member_status_idx")
+}
+
+model Session {
+  id                  String        @id @default(uuid()) @db.Uuid
+  conferenceEditionId String        @db.Uuid
+  trackId             String?       @db.Uuid
+  roomId              String?       @db.Uuid
+  title               String        @db.VarChar(255)
+  shortDescription    String?       @db.VarChar(500)
+  description         String?       @db.Text
+  sessionType         SessionType   @default(PRESENTATION)
+  sessionDate         DateTime?     @db.Date
+  startTime           DateTime?     @db.Timestamptz(3)
+  endTime             DateTime?     @db.Timestamptz(3)
+  timezone            String        @db.VarChar(64)
+  status              SessionStatus @default(DRAFT)
+  displayOrder        Int           @default(0)
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition  ConferenceEdition   @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  track              ProgrammeTrack?     @relation(fields: [trackId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  room               Room?               @relation(fields: [roomId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  speakers           SessionSpeaker[]
+  sessionAttendances SessionAttendance[]
+
+  @@unique([id, conferenceEditionId], map: "session_id_edition_key")
+  @@index([conferenceEditionId, status], map: "session_edition_status_idx")
+  @@index([conferenceEditionId, sessionDate], map: "session_edition_date_idx")
+  @@index([roomId, startTime, endTime], map: "session_room_time_idx")
+  @@index([trackId], map: "session_track_idx")
+}
+
+model SessionSpeaker {
+  id                  String             @id @default(uuid()) @db.Uuid
+  sessionId           String             @db.Uuid
+  speakerProfileId    String             @db.Uuid
+  conferenceEditionId String             @db.Uuid
+  role                SpeakerSessionRole @default(PRESENTER)
+  displayOrder        Int                @default(0)
+  isModerator         Boolean            @default(false)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
+
+  session        Session        @relation(fields: [sessionId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  speakerProfile SpeakerProfile @relation(fields: [speakerProfileId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([sessionId, speakerProfileId], map: "session_speaker_session_speaker_key")
+  @@index([speakerProfileId, conferenceEditionId], map: "session_speaker_speaker_edition_idx")
+  @@index([conferenceEditionId, role], map: "session_speaker_edition_role_idx")
+}
+
+model ProgrammeTrackChair {
+  membershipId        String   @db.Uuid
+  trackId             String   @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  membership ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  track      ProgrammeTrack       @relation(fields: [trackId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([membershipId, trackId])
+  @@index([trackId, conferenceEditionId], map: "programme_track_chair_track_edition_idx")
+  @@index([membershipId, conferenceEditionId], map: "programme_track_chair_membership_edition_idx")
+}
+
+model Announcement {
+  id                  String               @id @default(uuid()) @db.Uuid
+  conferenceEditionId String               @db.Uuid
+  organizationId      String               @db.Uuid
+  authorMembershipId  String               @db.Uuid
+  title               String               @db.VarChar(180)
+  summary             String?              @db.VarChar(300)
+  body                String               @db.Text
+  priority            AnnouncementPriority @default(NORMAL)
+  status              AnnouncementStatus   @default(DRAFT)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  scheduledAt         DateTime?            @db.Timestamptz(3)
+  publishedAt         DateTime?            @db.Timestamptz(3)
+  expiresAt           DateTime?            @db.Timestamptz(3)
+  archivedAt          DateTime?            @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition       @relation(fields: [conferenceEditionId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Cascade)
+  author            ConferenceMembership    @relation("AnnouncementAuthor", fields: [authorMembershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  audiences         AnnouncementAudience[]
+  tracks            AnnouncementTrack[]
+  recipients        AnnouncementRecipient[]
+
+  @@unique([id, conferenceEditionId], map: "announcement_id_edition_key")
+  @@index([conferenceEditionId, status, createdAt], map: "announcement_edition_status_created_idx")
+  @@index([conferenceEditionId, scheduledAt], map: "announcement_edition_scheduled_idx")
+  @@index([conferenceEditionId, publishedAt], map: "announcement_edition_published_idx")
+  @@index([conferenceEditionId, expiresAt], map: "announcement_edition_expiry_idx")
+}
+
+model AnnouncementAudience {
+  announcementId      String                   @db.Uuid
+  conferenceEditionId String                   @db.Uuid
+  audience            AnnouncementAudienceType
+
+  announcement Announcement @relation(fields: [announcementId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([announcementId, audience])
+  @@index([conferenceEditionId, audience], map: "announcement_audience_edition_idx")
+}
+
+model AnnouncementTrack {
+  announcementId      String @db.Uuid
+  conferenceEditionId String @db.Uuid
+  trackId             String @db.Uuid
+
+  announcement Announcement   @relation(fields: [announcementId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  track        ProgrammeTrack @relation(fields: [trackId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([announcementId, trackId])
+  @@index([trackId, conferenceEditionId], map: "announcement_track_track_edition_idx")
+}
+
+model AnnouncementRecipient {
+  announcementId      String    @db.Uuid
+  conferenceEditionId String    @db.Uuid
+  membershipId        String    @db.Uuid
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+  readAt              DateTime? @db.Timestamptz(3)
+
+  announcement Announcement         @relation(fields: [announcementId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  membership   ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([announcementId, membershipId])
+  @@index([membershipId, conferenceEditionId, readAt], map: "announcement_recipient_membership_read_idx")
+  @@index([conferenceEditionId, announcementId, readAt], map: "announcement_recipient_edition_read_idx")
+}
+
+model VolunteerProfile {
+  id                   String          @id @default(uuid()) @db.Uuid
+  membershipId         String          @unique(map: "volunteer_profile_membership_key") @db.Uuid
+  conferenceEditionId  String          @db.Uuid
+  status               VolunteerStatus @default(ACTIVE)
+  skills               String[]        @default([])
+  languages            String[]        @default([])
+  preferredDutyAreas   String[]        @default([])
+  availabilityNotes    String?         @db.Text
+  emergencyContactName String?         @db.VarChar(200)
+  emergencyContactPhone String?        @db.VarChar(40)
+  adminNotes           String?         @db.Text
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
+
+  membership           ConferenceMembership       @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition    ConferenceEdition          @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  teamMemberships      VolunteerTeamMember[]
+  shiftAssignments     VolunteerShiftAssignment[]
+  shiftAttendances     VolunteerShiftAttendance[]
+
+  @@unique([membershipId, conferenceEditionId], map: "volunteer_profile_membership_edition_key")
+  @@unique([id, conferenceEditionId], map: "volunteer_profile_id_edition_key")
+  @@index([conferenceEditionId, status], map: "volunteer_profile_edition_status_idx")
+  @@index([conferenceEditionId, createdAt], map: "volunteer_profile_edition_created_idx")
+}
+
+model VolunteerTeam {
+  id                      String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId     String   @db.Uuid
+  name                    String   @db.VarChar(200)
+  code                    String   @db.VarChar(64)
+  description             String?  @db.Text
+  coordinatorMembershipId String?  @db.Uuid
+  isActive                Boolean  @default(true)
+  createdAt               DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition       ConferenceEdition     @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  coordinator             ConferenceMembership? @relation(fields: [coordinatorMembershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  members                 VolunteerTeamMember[]
+  duties                  VolunteerDuty[]
+
+  @@unique([conferenceEditionId, code], map: "volunteer_team_edition_code_key")
+  @@unique([conferenceEditionId, name], map: "volunteer_team_edition_name_key")
+  @@unique([id, conferenceEditionId], map: "volunteer_team_id_edition_key")
+  @@index([conferenceEditionId, isActive], map: "volunteer_team_edition_active_idx")
+}
+
+model VolunteerTeamMember {
+  id                  String            @id @default(uuid()) @db.Uuid
+  teamId              String            @db.Uuid
+  volunteerProfileId  String            @db.Uuid
+  conferenceEditionId String            @db.Uuid
+  role                VolunteerTeamRole @default(MEMBER)
+  isActive            Boolean           @default(true)
+  joinedAt            DateTime          @default(now()) @db.Timestamptz(3)
+  leftAt              DateTime?         @db.Timestamptz(3)
+  notes               String?           @db.Text
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+
+  team                VolunteerTeam    @relation(fields: [teamId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  volunteer           VolunteerProfile @relation(fields: [volunteerProfileId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  conferenceEdition   ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([teamId, volunteerProfileId], map: "volunteer_team_member_team_volunteer_key")
+  @@unique([id, conferenceEditionId], map: "volunteer_team_member_id_edition_key")
+  @@index([conferenceEditionId, volunteerProfileId, isActive], map: "volunteer_team_member_edition_volunteer_idx")
+  @@index([teamId, isActive], map: "volunteer_team_member_team_active_idx")
+}
+
+model VolunteerDuty {
+  id                     String                @id @default(uuid()) @db.Uuid
+  conferenceEditionId    String                @db.Uuid
+  teamId                 String?               @db.Uuid
+  name                   String                @db.VarChar(200)
+  code                   String                @db.VarChar(64)
+  description            String?               @db.Text
+  venueId                String?               @db.Uuid
+  roomId                 String?               @db.Uuid
+  requiredSkills         String[]              @default([])
+  requiredVolunteerCount Int                   @default(1)
+  priority               VolunteerDutyPriority @default(NORMAL)
+  isActive               Boolean               @default(true)
+  createdAt              DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime              @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition      ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  team                   VolunteerTeam?    @relation(fields: [teamId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  venue                  Venue?            @relation(fields: [venueId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  room                   Room?             @relation(fields: [roomId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  shifts                 VolunteerShift[]
+
+  @@unique([conferenceEditionId, code], map: "volunteer_duty_edition_code_key")
+  @@unique([conferenceEditionId, name], map: "volunteer_duty_edition_name_key")
+  @@unique([id, conferenceEditionId], map: "volunteer_duty_id_edition_key")
+  @@index([conferenceEditionId, isActive], map: "volunteer_duty_edition_active_idx")
+  @@index([teamId, isActive], map: "volunteer_duty_team_active_idx")
+}
+
+model VolunteerShift {
+  id                     String               @id @default(uuid()) @db.Uuid
+  conferenceEditionId    String               @db.Uuid
+  dutyId                 String               @db.Uuid
+  venueId                String?              @db.Uuid
+  roomId                 String?              @db.Uuid
+  locationDetails        String?              @db.Text
+  startTime              DateTime             @db.Timestamptz(3)
+  endTime                DateTime             @db.Timestamptz(3)
+  timezone               String               @db.VarChar(64)
+  requiredVolunteerCount Int                  @default(1)
+  status                 VolunteerShiftStatus @default(SCHEDULED)
+  notes                  String?              @db.Text
+  createdAt              DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime             @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition      ConferenceEdition          @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  duty                   VolunteerDuty              @relation(fields: [dutyId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  venue                  Venue?                     @relation(fields: [venueId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  room                   Room?                      @relation(fields: [roomId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  assignments            VolunteerShiftAssignment[]
+  attendances            VolunteerShiftAttendance[]
+
+  @@unique([id, conferenceEditionId], map: "volunteer_shift_id_edition_key")
+  @@index([conferenceEditionId, status], map: "volunteer_shift_edition_status_idx")
+  @@index([conferenceEditionId, startTime, endTime], map: "volunteer_shift_edition_time_idx")
+  @@index([dutyId, startTime], map: "volunteer_shift_duty_time_idx")
+}
+
+model VolunteerShiftAssignment {
+  id                  String                    @id @default(uuid()) @db.Uuid
+  shiftId             String                    @db.Uuid
+  volunteerProfileId  String                    @db.Uuid
+  conferenceEditionId String                    @db.Uuid
+  status              VolunteerAssignmentStatus @default(ASSIGNED)
+  assignedById        String?                   @db.Uuid
+  assignedAt          DateTime                  @default(now()) @db.Timestamptz(3)
+  confirmedAt         DateTime?                 @db.Timestamptz(3)
+  declinedAt          DateTime?                 @db.Timestamptz(3)
+  declineReason       String?                   @db.Text
+  isCapacityOverride  Boolean                   @default(false)
+  notes               String?                   @db.Text
+  createdAt           DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime                  @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition   ConferenceEdition         @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  shift               VolunteerShift            @relation(fields: [shiftId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  volunteer           VolunteerProfile          @relation(fields: [volunteerProfileId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  assignedBy          ConferenceMembership?     @relation("VolunteerAssignmentAssignedBy", fields: [assignedById, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  attendance          VolunteerShiftAttendance?
+
+  @@unique([shiftId, volunteerProfileId], map: "volunteer_shift_assignment_shift_volunteer_key")
+  @@unique([id, conferenceEditionId], map: "volunteer_shift_assignment_id_edition_key")
+  @@index([conferenceEditionId, status], map: "volunteer_shift_assignment_edition_status_idx")
+  @@index([volunteerProfileId, conferenceEditionId, status], map: "volunteer_shift_assignment_volunteer_edition_status_idx")
+}
+
+model VolunteerShiftAttendance {
+  id                  String                         @id @default(uuid()) @db.Uuid
+  conferenceEditionId String                         @db.Uuid
+  shiftAssignmentId   String                         @unique(map: "volunteer_shift_attendance_assignment_key") @db.Uuid
+  volunteerProfileId  String                         @db.Uuid
+  shiftId             String                         @db.Uuid
+  status              VolunteerShiftAttendanceStatus @default(PRESENT)
+  checkInTime         DateTime                       @default(now()) @db.Timestamptz(3)
+  checkOutTime        DateTime?                      @db.Timestamptz(3)
+  checkInMethod       AttendanceMethod               @default(MANUAL)
+  checkOutMethod      AttendanceMethod?
+  verifiedById        String?                        @db.Uuid
+  correctionReason    String?                        @db.Text
+  notes               String?                        @db.Text
+  createdAt           DateTime                       @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime                       @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition   ConferenceEdition              @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignment          VolunteerShiftAssignment       @relation(fields: [shiftAssignmentId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  volunteer           VolunteerProfile               @relation(fields: [volunteerProfileId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  shift               VolunteerShift                 @relation(fields: [shiftId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  verifiedBy          ConferenceMembership?          @relation("VolunteerAttendanceVerifiedBy", fields: [verifiedById, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([shiftAssignmentId, conferenceEditionId], map: "volunteer_shift_attendance_assignment_edition_key")
+  @@unique([id, conferenceEditionId], map: "volunteer_shift_attendance_id_edition_key")
+  @@index([conferenceEditionId, status, checkInTime], map: "volunteer_shift_attendance_edition_status_idx")
+  @@index([volunteerProfileId, conferenceEditionId], map: "volunteer_shift_attendance_volunteer_edition_idx")
+  @@index([shiftId, conferenceEditionId], map: "volunteer_shift_attendance_shift_edition_idx")
+}

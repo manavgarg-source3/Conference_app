@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.local-mail/
+src/generated/prisma/
+*.db
+*.db-journal
+.env
+.env.*
+!.env.example
+*.log
