@@ -240,3 +240,4 @@ cd ../..
 ---
 
 *This document serves as the authoritative single source of truth for the platform. When starting work on the new PC, resume directly with **Step 9.2**.*
+
