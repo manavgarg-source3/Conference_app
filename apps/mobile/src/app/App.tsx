@@ -1,30 +1,40 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { AuthProvider } from '../features/auth/AuthContext';
 import { RootNavigator } from '../navigation';
-import { colors } from '../theme';
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-      staleTime: 1000 * 60 * 5, // 5 minutes
-    },
-  },
-});
+import { OfflineBanner } from '../components';
+import { queryClient } from '../services/query-client.service';
+import { persistOptions } from '../services/cache-persistence.service';
+import { initNetworkMonitoring } from '../services/network.service';
 
 export const App: React.FC = () => {
+  useEffect(() => {
+    const unsubscribe = initNetworkMonitoring();
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+        onSuccess={() => {
+          // Cache restored successfully from storage
+        }}
+        onError={() => {
+          // Corrupted or incompatible cache gracefully recovered
+        }}
+      >
         <AuthProvider>
+          <OfflineBanner />
           <RootNavigator />
         </AuthProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </SafeAreaProvider>
   );
 };

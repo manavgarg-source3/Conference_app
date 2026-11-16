@@ -4,4 +4,4 @@ export { Card } from './Card';
 export { Badge } from './Badge';
 export { Header } from './Header';
 export { LoadingScreen } from './LoadingScreen';
-
+export { OfflineBanner } from './OfflineBanner';
