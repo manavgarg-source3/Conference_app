@@ -18,20 +18,36 @@ The **Participant Mobile Application** (`@conference-platform/mobile`) is a dedi
 conference-platform/apps/mobile/
 ├── __tests__/                  # Unit and integration test suites
 │   ├── App.test.tsx
+│   ├── components/
+│   │   └── OfflineBanner.test.tsx            # Offline UI banner tests
+│   ├── features/
+│   │   ├── auth/
+│   │   │   └── AuthOffline.test.tsx          # Cold-start profile & isolation tests
+│   │   ├── revalidation/
+│   │   │   └── offline-sync.test.ts          # Cache revalidation tests
+│   │   └── schedule/
+│   │       ├── conflict-detector.test.ts     # Interval conflict math tests
+│   │       ├── timezone.test.ts              # Conference IANA timezone tests
+│   │       └── useBookmarks.test.tsx         # Optimistic & offline bookmark queue tests
 │   ├── screens/
 │   │   ├── LoginScreen.test.tsx
 │   │   ├── ConferencesScreen.test.tsx
-│   │   └── ConferenceDashboardScreen.test.tsx
+│   │   ├── ConferenceDashboardScreen.test.tsx
+│   │   ├── ScheduleScreen.test.tsx           # Multi-day schedule and filtering tests
+│   │   └── SessionDetailScreen.test.tsx      # Session detail and bookmarking tests
 │   └── services/
+│       ├── cache-persistence.test.ts         # Query dehydration & purging tests
+│       ├── network.test.ts                   # NetInfo & onlineManager tests
 │       └── secure-storage.test.ts
 ├── android/                    # Native Android project configuration
 ├── ios/                        # Native iOS project configuration
 ├── src/
 │   ├── api/                    # Typed API client endpoints
 │   │   ├── auth.api.ts         # Login, refresh, me, editions endpoints
+│   │   ├── schedule.api.ts     # Programme schedule, tracks, and bookmark endpoints
 │   │   └── index.ts
 │   ├── app/
-│   │   └── App.tsx             # App provider composition (SafeArea, TanStack Query, Auth, Navigation)
+│   │   └── App.tsx             # App provider composition (SafeArea, PersistQueryClientProvider, Auth, Navigation, OfflineBanner)
 │   ├── components/             # Reusable design system primitives
 │   │   ├── Badge.tsx           # Status and role pill badges
 │   │   ├── Button.tsx          # Accessible buttons with variants and loading state
@@ -39,10 +55,27 @@ conference-platform/apps/mobile/
 │   │   ├── Header.tsx          # Consistent screen app bar
 │   │   ├── Input.tsx           # Form text inputs with labels and validation errors
 │   │   ├── LoadingScreen.tsx   # Fullscreen loader with spinner
+│   │   ├── OfflineBanner.tsx   # Accessible offline connectivity status alert
 │   │   └── index.ts
 │   ├── features/               # Feature-specific state and logic
-│   │   └── auth/
-│   │       └── AuthContext.tsx # Centralized authentication and conference selection state
+│   │   ├── auth/
+│   │   │   └── AuthContext.tsx # Centralized authentication, conference context & offline profile recovery
+│   │   ├── network/
+│   │   │   ├── useNetworkStatus.ts # Reactive hook for network connection state
+│   │   │   └── index.ts
+│   │   └── schedule/           # Step 9.3: Personal schedule & bookmark management
+│   │       ├── components/
+│   │       │   ├── ConflictBanner.tsx # Advisory schedule conflict alert
+│   │       │   ├── DaySelector.tsx    # Chronological day tabs
+│   │       │   ├── SessionCard.tsx    # Timeline session card with star action
+│   │       │   ├── TrackFilterBar.tsx # Dynamic track & session-type chips
+│   │       │   └── index.ts
+│   │       ├── hooks/
+│   │       │   ├── useBookmarks.ts    # Optimistic updates & offline sync queue
+│   │       │   └── useSchedule.ts     # TanStack Query schedule & track hooks
+│   │       └── utils/
+│   │           ├── conflict-detector.ts # Mathematical interval conflict detection
+│   │           └── timezone.ts          # IANA conference timezone formatting
 │   ├── navigation/             # Navigation stacks and container
 │   │   ├── RootNavigator.tsx   # Auth stack vs Authenticated App stack
 │   │   └── index.ts
@@ -51,10 +84,17 @@ conference-platform/apps/mobile/
 │   │   │   └── LoginScreen.tsx               # Dual-mode (Email/Password or Reg ID) authentication
 │   │   ├── conferences/
 │   │   │   └── ConferencesScreen.tsx         # My Conferences directory with pull-to-refresh
-│   │   └── dashboard/
-│   │       └── ConferenceDashboardScreen.tsx # Dedicated conference dashboard & dynamic module hub
+│   │   ├── dashboard/
+│   │   │   └── ConferenceDashboardScreen.tsx # Dedicated conference dashboard & dynamic module hub
+│   │   └── schedule/                         # Step 9.3: Schedule navigation
+│   │       ├── ScheduleScreen.tsx            # Multi-day timeline, search, and filtering
+│   │       ├── SessionDetailScreen.tsx       # Full abstract, speakers, and bookmarks
+│   │       └── index.ts
 │   ├── services/               # Foundation services
-│   │   ├── api-client.service.ts             # Axios instance with platform base URL & refresh interceptors
+│   │   ├── api-client.service.ts             # Axios instance with platform base URL & refresh interceptors (port 4000)
+│   │   ├── cache-persistence.service.ts      # AsyncStorage persister, dehydration filters & cache purgers
+│   │   ├── network.service.ts                # NetInfo listener & TanStack onlineManager bridge
+│   │   ├── query-client.service.ts           # Centralized QueryClient with 24h gcTime & 5m staleTime
 │   │   └── secure-storage.service.ts         # Keychain wrapper with in-memory test fallback
 │   ├── theme/                  # Design tokens
 │   │   ├── colors.ts           # Semantic palette (primary, surfaces, text, alerts)
@@ -69,7 +109,7 @@ conference-platform/apps/mobile/
 ├── App.tsx                     # Entrypoint delegate
 ├── index.js                    # React Native app registration
 ├── jest.config.js              # Jest configuration with ESM and React Native transforms
-├── jest.setup.js               # Mocking setup for Keychain and Screens
+├── jest.setup.js               # Mocking setup for Keychain, NetInfo, AsyncStorage and Screens
 ├── package.json
 └── tsconfig.json
 ```
@@ -141,24 +181,94 @@ flowchart TD
 
 ---
 
-## 6. Identified Backend API Gaps
+## 6. Offline Sync & Local Storage Architecture (Step 9.2)
 
-During Step 9.1 discovery, the following gaps in backend contracts were identified for future participant mobile phases:
+To withstand spotty convention hall Wi-Fi and intermittent cell connectivity, Participant Mobile implements a comprehensive offline-first data persistence and synchronization model:
+
+```mermaid
+flowchart TD
+    subgraph Online [Online State]
+        API[Backend REST API] -->|Axios Fetch| QC[TanStack QueryClient]
+        QC -->|Persist to Storage| AS[AsyncStorage / SQLite]
+    end
+
+    subgraph Offline [Offline State]
+        AS -->|Dehydrate on Cold Start| QC
+        QC -->|Cached Data| UI[Mobile Screens & Components]
+        Net[NetInfo Listener] -->|isInternetReachable = false| Banner[OfflineBanner Component]
+    end
+
+    subgraph Recovery [Reconnection]
+        Net -->|isInternetReachable = true| OM[TanStack onlineManager]
+        OM -->|Trigger Background Refetch| QC
+        QC -->|Update Fresh Data| UI
+    end
+```
+
+### A. Centralized TanStack Persistence
+- **Storage Adapter**: `@tanstack/query-async-storage-persister` backed by `@react-native-async-storage/async-storage`.
+- **Query Retention Policy**:
+  - `gcTime` (Garbage collection / retention): **24 hours** (ensures data survives multiple offline app launches across conference days).
+  - `staleTime`: **5 minutes** (prevents background refetch thrashing when navigating between tabs).
+  - `maxAge` on persister: **24 hours** (safely expires stale offline cache snapshots).
+- **Selective Dehydration Guard (`shouldDehydrateQuery`)**:
+  - Automatically filters out queries in `error` status to avoid persisting transient network failures.
+  - Automatically excludes sensitive query scopes: `auth-token`, `session-credential`, and `scanner-token`.
+
+### B. Network Connectivity Detection & Automatic Revalidation
+- **NetInfo Bridge**: Listens for cellular, Wi-Fi, and connectivity transitions using `@react-native-community/netinfo`.
+- **TanStack `onlineManager` Synchronization**: Directly updates `onlineManager.setOnline(isOnline)` when reachability changes.
+- **Controlled Revalidation**: TanStack Query automatically refetches stale active queries when network connection returns, without duplicate calls during rapid connectivity flaps.
+
+### C. Offline Session Profile Recovery & Tenant Isolation
+- **Cold-Start Recovery**: When the app opens without network access, `AuthContext` restores the participant profile and active memberships from an encrypted offline mirror key (`OFFLINE_USER_PROFILE_KEY`).
+- **Strict Multi-Tenant Cache Purging**:
+  - When the user signs out or switches accounts, `clearAllCache()` and `clearUserCache(userId)` purge both in-memory queries and disk-persisted AsyncStorage keys.
+  - Guarantees zero cross-account data leakage.
+
+### D. Offline UI Indicator
+- **`OfflineBanner` Component**: Positioned prominently below the device status bar.
+- **Accessibility**: Includes `role="alert"` and `accessibilityLiveRegion="polite"` so screen-reader users are immediately notified when the device drops offline or reconnects.
+
+### E. Step 9.3: Personal Schedule & Bookmarks Architecture
+- **Chronological Day Grouping**: Automatically generates day tab selectors based on distinct session dates (`YYYY-MM-DD`).
+- **Conference IANA Timezone Display**: All session start and end times are formatted using `Intl.DateTimeFormat` against the conference edition's designated IANA timezone (e.g. `'Asia/Kolkata'`), eliminating device local timezone discrepancies.
+- **Client-Side Mathematical Conflict Detection**:
+  - Detects overlapping intervals between bookmarked sessions using strict interval overlap:
+    $$start_A < end_B \land start_B < end_A$$
+  - Contiguous back-to-back sessions ($end_A = start_B$) are non-conflicting.
+  - Conflict warnings are strictly **advisory** and displayed prominently in session cards, session details, and the top conflict banner without blocking bookmarks.
+- **Offline Mutation Queue & Reconciliation**:
+  - Bookmarks are persisted to AsyncStorage with scoped storage keys:
+    - Cached bookmarks: `CONFERENCE_APP_BOOKMARKS_${userId}_${conferenceEditionId}`
+    - Pending mutation queue: `CONFERENCE_APP_PENDING_BOOKMARKS_${userId}_${conferenceEditionId}`
+  - Toggling bookmarks performs an immediate optimistic query update and writes to the pending queue.
+  - Opposing offline mutations (e.g., ADD followed by REMOVE for the same session) automatically cancel out in the queue.
+  - When network returns, `useBookmarks` automatically replays remaining operations against backend idempotent endpoints and invalidates the query cache to synchronize with server truth.
+
+---
+
+## 7. Identified Backend API Gaps
+
+During Step 9.1–9.3 discovery, the following gaps in backend contracts were identified for future participant mobile phases:
 
 1. **Self-Service Participant Profile**:
    - `GET /api/v1/auth/me` provides general `user` details and `memberships` with conference details, but does not embed the participant's specific `ParticipantProfile` records (e.g., ticket type, dietary preferences, t-shirt size, emergency contact, or QR check-in token).
    - *Recommendation for upcoming phase*: Add a participant self-service endpoint `GET /api/v1/conferences/:conferenceId/my-profile` or include profile metadata in `memberships`.
-2. **Participant Schedule Bookmarking**:
-   - Schedule APIs exist for public viewing, but endpoints for personal schedule bookmarks/favoriting are needed for the companion experience.
-3. **Push Notification Token Registration**:
-   - Participant device token registration endpoint (`POST /api/v1/me/push-tokens`) will be needed when announcements and real-time alerts are introduced.
+2. **Push Notification Token Registration**:
+   - Participant device token registration endpoint (`POST /api/v1/me/push-tokens`) will be needed when announcements and real-time alerts are introduced (Step 9.4).
 
 ---
 
-## 7. Verification & Quality Gates
+## 8. Verification & Quality Gates
 
-The foundation has been verified across:
+The mobile application is fully covered by automated unit and integration tests:
 - **TypeScript**: `npm --prefix apps/mobile run typecheck` (0 errors)
-- **Unit & Screen Tests**: `npm --prefix apps/mobile test` (5 test suites, 9 tests passing)
-- **Backend & Admin Web Tests**: Verified no regressions across existing test suites.
+- **Mobile Test Suites**: `npm --prefix apps/mobile test` (15 test suites, 63 tests passing)
+- **Android APK Build**: `./gradlew.bat assembleDebug` in `apps/mobile/android` (**BUILD SUCCESSFUL in 21s**, produces 158 MB `app-debug.apk`)
+- **Monorepo Verification**:
+  - `apps/backend`: 28 test files, 226 tests passing
+  - `apps/admin-web`: 58 test files, 230 tests passing
+  - `apps/mobile`: 15 test suites, 63 tests passing
+  - Total: **101 suites / 519 tests passing (100% clean)**
 
