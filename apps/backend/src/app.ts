@@ -27,6 +27,8 @@ import { AdminSpeakerService } from './modules/speakers/admin-speaker.service.js
 import { createAdminSpeakerRoutes } from './modules/speakers/admin-speaker.routes.js';
 import { AdminProgrammeService } from './modules/programme/admin-programme.service.js';
 import { createAdminProgrammeRoutes } from './modules/programme/admin-programme.routes.js';
+import { BookmarkService } from './modules/programme/bookmark.service.js';
+import { createBookmarkRoutes } from './modules/programme/bookmark.routes.js';
 import { AnnouncementService } from './modules/announcements/announcement.service.js';
 import { createAnnouncementRoutes } from './modules/announcements/announcement.routes.js';
 import { AttendanceService } from './modules/attendance/attendance.service.js';
@@ -54,6 +56,7 @@ export interface AppAuthenticationDependencies {
   transportService?: TransportService;
   volunteerService?: VolunteerService;
   accessService?: AccessService;
+  bookmarkService?: BookmarkService;
 }
 
 export function createApp(
@@ -77,6 +80,7 @@ export function createApp(
   const transportService = authentication.transportService ?? new TransportService(client);
   const volunteerService = authentication.volunteerService ?? new VolunteerService(client);
   const accessService = authentication.accessService ?? new AccessService(client);
+  const bookmarkService = authentication.bookmarkService ?? new BookmarkService(client);
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet({ ...(env.NODE_ENV === 'production' ? {} : { strictTransportSecurity: false }) }));
@@ -99,6 +103,8 @@ export function createApp(
   app.use('/api/v1/admin', createAdminParticipantRoutes(client, adminParticipantService));
   app.use('/api/v1/admin', createAdminSpeakerRoutes(client, adminSpeakerService));
   app.use('/api/v1/admin', createAdminProgrammeRoutes(client, adminProgrammeService));
+  app.use('/api/v1', createAdminProgrammeRoutes(client, adminProgrammeService));
+  app.use('/api/v1', createBookmarkRoutes(client, bookmarkService));
   app.use('/api/v1', createAnnouncementRoutes(client, announcementService));
   app.use('/api/v1', createAttendanceRoutes(client, attendanceService));
   app.use('/api/v1', createLocationRoutes(client, locationService));
