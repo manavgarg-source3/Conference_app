@@ -2,7 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
 import { secureStorage } from './secure-storage.service';
 
-const DEFAULT_PORT = 3000;
+const DEFAULT_PORT = 4000;
 export const getBaseUrl = (): string => {
   // Configurable base URL with sensible defaults per platform
   if (Platform.OS === 'android') {
