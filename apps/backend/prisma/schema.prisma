@@ -342,6 +342,7 @@ model ConferenceEdition {
   volunteerShiftAssignments VolunteerShiftAssignment[]
   volunteerShiftAttendances VolunteerShiftAttendance[]
   membershipPermissionOverrides MembershipPermissionOverride[]
+  sessionBookmarks     SessionBookmark[]
 
   @@unique([conferenceSeriesId, editionCode], map: "conference_edition_series_code_key")
   @@unique([id, organizationId], map: "conference_edition_id_organization_key")
@@ -409,6 +410,7 @@ model ConferenceMembership {
   transportAllocations   TransportAllocation[]
   permissionOverrides          MembershipPermissionOverride[] @relation("MembershipOverrides")
   grantedPermissionOverrides   MembershipPermissionOverride[] @relation("GrantedOverrides")
+  sessionBookmarks             SessionBookmark[]
 
   @@unique([userId, conferenceEditionId], map: "conference_membership_user_edition_key")
   @@unique([registrationId, conferenceEditionId], map: "conference_membership_registration_edition_key")
@@ -1102,6 +1104,7 @@ model Session {
   room               Room?               @relation(fields: [roomId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
   speakers           SessionSpeaker[]
   sessionAttendances SessionAttendance[]
+  sessionBookmarks   SessionBookmark[]
 
   @@unique([id, conferenceEditionId], map: "session_id_edition_key")
   @@index([conferenceEditionId, status], map: "session_edition_status_idx")
@@ -1397,4 +1400,20 @@ model VolunteerShiftAttendance {
   @@index([conferenceEditionId, status, checkInTime], map: "volunteer_shift_attendance_edition_status_idx")
   @@index([volunteerProfileId, conferenceEditionId], map: "volunteer_shift_attendance_volunteer_edition_idx")
   @@index([shiftId, conferenceEditionId], map: "volunteer_shift_attendance_shift_edition_idx")
+}
+
+model SessionBookmark {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  sessionId           String   @db.Uuid
+  membershipId        String   @db.Uuid
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  session           Session              @relation(fields: [sessionId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([sessionId, membershipId], map: "session_bookmark_session_membership_key")
+  @@index([membershipId, conferenceEditionId], map: "session_bookmark_membership_edition_idx")
+  @@index([conferenceEditionId, sessionId], map: "session_bookmark_edition_session_idx")
 }
