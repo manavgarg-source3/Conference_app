@@ -81,6 +81,16 @@ describe('ConferenceDashboardScreen', () => {
     expect(root.findByProps({ children: 'Programme & Schedule' })).toBeTruthy();
     expect(root.findByProps({ children: 'Announcements' })).toBeTruthy();
     expect(root.findByProps({ children: 'Attendance & Digital Pass' })).toBeTruthy();
+
+    // Schedule CTA button navigates to Schedule screen
+    const scheduleBtn = root.findByProps({ title: '📅 Browse Schedule & Bookmarks' });
+    expect(scheduleBtn).toBeTruthy();
+    ReactTestRenderer.act(() => {
+      scheduleBtn.props.onPress();
+    });
+    expect(mockNavigation.navigate).toHaveBeenCalledWith('Schedule', {
+      conferenceEditionId: 'ed-1',
+    });
   });
 
   it('renders error state when conference is not found', () => {
