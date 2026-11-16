@@ -5,6 +5,8 @@ import { useAuth } from '../features/auth/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { ConferencesScreen } from '../screens/conferences/ConferencesScreen';
 import { ConferenceDashboardScreen } from '../screens/dashboard/ConferenceDashboardScreen';
+import { ScheduleScreen, SessionDetailScreen } from '../screens/schedule';
+import { AnnouncementsScreen, AnnouncementDetailScreen } from '../screens/announcements';
 import { LoadingScreen } from '../components/LoadingScreen';
 import type { RootStackParamList } from '../types/navigation';
 
@@ -34,10 +36,25 @@ export const RootNavigator: React.FC = () => {
               name="ConferenceDashboard"
               component={ConferenceDashboardScreen}
             />
+            <Stack.Screen
+              name="Schedule"
+              component={ScheduleScreen}
+            />
+            <Stack.Screen
+              name="SessionDetail"
+              component={SessionDetailScreen}
+            />
+            <Stack.Screen
+              name="Announcements"
+              component={AnnouncementsScreen}
+            />
+            <Stack.Screen
+              name="AnnouncementDetail"
+              component={AnnouncementDetailScreen}
+            />
           </>
         )}
       </Stack.Navigator>
     </NavigationContainer>
   );
 };
-

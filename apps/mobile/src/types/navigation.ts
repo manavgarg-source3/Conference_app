@@ -5,5 +5,19 @@ export type RootStackParamList = {
     membershipId: string;
     conferenceEditionId: string;
   };
+  Schedule: {
+    conferenceEditionId: string;
+  };
+  SessionDetail: {
+    conferenceEditionId: string;
+    sessionId: string;
+    sessionTitle?: string;
+  };
+  Announcements: {
+    conferenceEditionId: string;
+  };
+  AnnouncementDetail: {
+    conferenceEditionId: string;
+    announcementId: string;
+  };
 };
-

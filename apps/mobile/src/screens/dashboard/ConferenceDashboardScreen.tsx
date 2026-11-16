@@ -118,6 +118,16 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
           <Text style={styles.heroDates}>
             {formatDate(conference.startDate)} – {formatDate(conference.endDate)}
           </Text>
+
+          <Button
+            title="📅 Browse Schedule & Bookmarks"
+            onPress={() =>
+              navigation.navigate('Schedule', {
+                conferenceEditionId: conference.id,
+              })
+            }
+            style={styles.heroScheduleBtn}
+          />
         </Card>
 
         {/* Participant Identity Badge Card */}
@@ -160,13 +170,40 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
         {/* Conference Features Section */}
         <Text style={styles.featuresTitle}>Conference Hub</Text>
         <View style={styles.featureGrid}>
-          {featureCards.map((feature) => (
-            <Card key={feature.id} variant="outlined" style={styles.featureCard}>
-              <Text style={styles.featureIcon}>{feature.icon}</Text>
-              <Text style={styles.featureCardTitle}>{feature.title}</Text>
-              <Text style={styles.featureCardDesc}>{feature.description}</Text>
-            </Card>
-          ))}
+          {featureCards.map((feature) => {
+            const isSchedule = feature.id === 'schedule';
+            return (
+              <TouchableOpacity
+                key={feature.id}
+                activeOpacity={isSchedule ? 0.7 : 1}
+                disabled={!isSchedule}
+                onPress={() => {
+                  if (isSchedule) {
+                    navigation.navigate('Schedule', {
+                      conferenceEditionId: conference.id,
+                    });
+                  }
+                }}
+              >
+                <Card
+                  variant="outlined"
+                  style={[
+                    styles.featureCard,
+                    isSchedule && styles.featureCardActive,
+                  ]}
+                >
+                  <View style={styles.featureCardTop}>
+                    <Text style={styles.featureIcon}>{feature.icon}</Text>
+                    {isSchedule ? (
+                      <Badge label="Explore" variant="primary" />
+                    ) : null}
+                  </View>
+                  <Text style={styles.featureCardTitle}>{feature.title}</Text>
+                  <Text style={styles.featureCardDesc}>{feature.description}</Text>
+                </Card>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Actions */}
@@ -216,6 +253,10 @@ const styles = StyleSheet.create({
   heroDates: {
     ...typography.subtitle,
     color: 'rgba(255, 255, 255, 0.85)',
+  },
+  heroScheduleBtn: {
+    marginTop: spacing.md,
+    backgroundColor: colors.surface,
   },
   participantCard: {
     padding: spacing.lg,
@@ -310,6 +351,16 @@ const styles = StyleSheet.create({
   },
   featureCard: {
     padding: spacing.lg,
+  },
+  featureCardActive: {
+    borderColor: colors.primary,
+    borderWidth: 1.5,
+  },
+  featureCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
   },
   featureIcon: {
     fontSize: 26,
