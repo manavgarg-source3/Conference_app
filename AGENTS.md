@@ -123,9 +123,9 @@ conference-platform/
 | **Step 9.1** | Participant Mobile Foundation (RN CLI, Dynamic discovery, Dual auth, Dashboard) | **Complete & Verified** |
 | **Step 9.2** | Participant Mobile Offline Sync & Local Storage (Persistence, NetInfo, Revalidation) | **Complete & Verified** |
 | **Step 9.3** | Participant Personal Schedule & Session Bookmarks (Multi-day, Timezones, Conflicts) | **Complete & Verified** |
-| **Step 9.4** | **Announcements & Real-Time Alerts (Push Notifications) (NEXT ACTIVE TASK)** | **Planned** |
-| **Step 9.5** | Digital Credential, High-contrast QR Badge & Offline Attendance Verification | Planned |
-| **Step 9.6** | Venue Navigation & Transport Logistics (Floorplans, Shuttles) | Planned |
+| **Step 9.4** | Announcements & In-App Alerts (Priority badges, Unread tracking, Polling) | **Complete & Verified** |
+| **Step 9.5** | Digital Credential, High-contrast QR Badge & Offline Attendance Verification | **Complete & Verified** |
+| **Step 9.6** | Venue Navigation & Transport Logistics (Floorplans, Shuttles, Transfers) | **Complete & Verified** |
 
 ### Features Intentionally Postponed / Out of Scope
 - **Admin Mobile App**: Organizers and staff must use Admin Web.

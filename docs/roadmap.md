@@ -33,18 +33,18 @@ This document tracks the end-to-end implementation status of all architectural a
 flowchart LR
     Step9_1["Step 9.1: Mobile Foundation (DONE)"] --> Step9_2["Step 9.2: Offline Sync & Local Storage (DONE)"]
     Step9_2 --> Step9_3["Step 9.3: Personal Schedule & Bookmarks (DONE)"]
-    Step9_3 --> Step9_4["Step 9.4: Announcements & Alerts (NEXT)"]
-    Step9_4 --> Step9_5["Step 9.5: Attendance & QR Credential"]
-    Step9_5 --> Step9_6["Step 9.6: Venue Navigation & Transport"]
+    Step9_3 --> Step9_4["Step 9.4: Announcements & Alerts (DONE)"]
+    Step9_4 --> Step9_5["Step 9.5: Attendance & QR Credential (DONE)"]
+    Step9_5 --> Step9_6["Step 9.6: Venue Navigation & Transport (DONE)"]
 ```
 
 | Step | Scope | Status | Description |
 | :--- | :--- | :--- | :--- |
 | **Step 9.2** | **Offline Sync & Local Storage** | **Implemented, verified** | Persistent storage engine (`@react-native-async-storage/async-storage`), TanStack Query persistence adapter (`@tanstack/react-query-persist-client`), offline caching, NetInfo connection listener with automatic `onlineManager` revalidation, and accessible `OfflineBanner` UI component. |
 | **Step 9.3** | **Personal Schedule & Bookmarks** | **Implemented, verified** | Participant personal agenda builder, session bookmarking (idempotent REST APIs + offline mutation queue), advisory conflict warning badges ($start_A < end_B \land start_B < end_A$), conference IANA timezone formatting, track/session-type filtering, and full session details view. |
-| **Step 9.4** | **Announcements & Real-Time Alerts** | **Next Active Task** | Push notification listener, conference broadcast feed, read tracking, and high-priority urgent alert banners. |
-| **Step 9.5** | **Digital Credential & QR Attendance** | Planned | High-contrast QR badge for scanner check-ins, attendance history log, and certificate eligibility tracker. |
-| **Step 9.6** | **Venue Navigation & Transport Logistics** | Planned | Interactive floorplans, room wayfinding, shuttle bus schedules, and personal airport pickup/drop status. |
+| **Step 9.4** | **Announcements & In-App Alerts** | **Implemented, verified** | Conference broadcast feed, priority indicators (`URGENT`, `HIGH`, `NORMAL`), urgent alert banner, read tracking, unread count badge on dashboard, and 60-second polling. |
+| **Step 9.5** | **Digital Credential & QR Attendance** | **Implemented, verified** | High-contrast visual QR badge with live signed token & offline fallback (`encodeQRCode`), participant identity card, event check-in verification, session attendance log, and certificate eligibility tracker. |
+| **Step 9.6** | **Venue Navigation & Transport Logistics** | **Implemented, verified** | Campus venue & building hierarchy with room capacities and accessibility badges, shuttle routes & scheduled timeline stops, and personal airport/station transfer requests with cancellation. |
 
 ---
 
