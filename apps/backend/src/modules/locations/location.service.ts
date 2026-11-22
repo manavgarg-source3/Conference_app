@@ -332,4 +332,37 @@ export class LocationService {
       facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
     } });
   }
+
+  async getParticipantHierarchy(editionId: string) {
+    return this.db.venue.findMany({
+      where: { conferenceEditionId: editionId, isActive: true },
+      orderBy: { name: 'asc' },
+      include: {
+        buildings: {
+          where: { isActive: true },
+          orderBy: { name: 'asc' },
+          include: {
+            rooms: {
+              where: { isActive: true },
+              orderBy: [{ floorNumber: 'asc' }, { name: 'asc' }],
+              include: {
+                facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
+                _count: { select: { sessions: true } },
+              },
+            },
+            facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
+          },
+        },
+        rooms: {
+          where: { buildingId: null, isActive: true },
+          orderBy: [{ floorNumber: 'asc' }, { name: 'asc' }],
+          include: {
+            facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
+            _count: { select: { sessions: true } },
+          },
+        },
+        facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
+      },
+    });
+  }
 }

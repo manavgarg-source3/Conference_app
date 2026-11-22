@@ -24,6 +24,16 @@ export function createLocationRoutes(client: PrismaClient, service: LocationServ
   const read = (permission: string) => createPermissionMiddleware(client, [permission]);
   const manage = (permission: string) => createPermissionMiddleware(client, [permission]);
 
+  router.get('/conferences/:conferenceEditionId/locations/hierarchy', authenticate, async (req, res, next) => {
+    try {
+      requireAuthenticated(req);
+      const data = await service.getParticipantHierarchy(parseId(req.params.conferenceEditionId));
+      res.json({ success: true, message: 'Location hierarchy retrieved', data, requestId: req.requestId });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   router.get(`${base}/hierarchy`, authenticate, authorization, read('venue.read'), endpoint(service, (req) => service.hierarchy(req.authorization!)));
 
   router.get(`${base}/venues`, authenticate, authorization, read('venue.read'), endpoint(service, (req) => service.listVenues(req.authorization!, directoryQuerySchema.parse(req.query))));
