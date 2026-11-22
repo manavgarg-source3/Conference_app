@@ -1,4 +1,4 @@
-﻿import { Router, type Request, type RequestHandler } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { createAuthenticationMiddleware, createAuthorizationContextMiddleware, createPermissionMiddleware } from '../../middleware/authentication.middleware.js';
@@ -18,6 +18,16 @@ export function createTransportRoutes(client: PrismaClient, service: TransportSe
   const edition = (req: Request) => typeof req.params.conferenceEditionId === 'string' ? req.params.conferenceEditionId : undefined;
   const authorization = createAuthorizationContextMiddleware(client, edition);
   const protect = (permissions: string[], mode: 'ALL' | 'ANY' = 'ALL') => createPermissionMiddleware(client, permissions, mode);
+
+  router.get('/conferences/:conferenceEditionId/transport/routes', authenticate, async (req, res, next) => {
+    try {
+      requireAuthenticated(req);
+      const data = await service.getParticipantRoutes(id(req.params.conferenceEditionId));
+      res.json({ success: true, message: 'Transport routes retrieved', data, requestId: req.requestId });
+    } catch (error) {
+      next(error);
+    }
+  });
 
   router.get(`${memberBase}`, authenticate, authorization, protect(['transport.request.create']), handler((r) => service.listRequests(r.authorization!, query(r), true)));
   router.post(`${memberBase}`, authenticate, authorization, protect(['transport.request.create']), handler((r) => service.createRequest(r.authorization!, createRequestSchema.parse(r.body), true), 201));

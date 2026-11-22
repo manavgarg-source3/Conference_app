@@ -153,6 +153,21 @@ export class TransportService {
     this.require(ctx, 'transport.read'); const where: Prisma.TransportRouteWhereInput = { conferenceEditionId: ctx.conferenceEditionId, ...(query.isActive === undefined ? {} : { isActive: query.isActive }), ...(query.q ? { OR: [{ name: { contains: query.q, mode: 'insensitive' } }, { routeCode: { contains: query.q, mode: 'insensitive' } }] } : {}) };
     const [items, total] = await Promise.all([this.db.transportRoute.findMany({ where, include: { originLocation: true, destinationLocation: true, stops: { orderBy: { sequence: 'asc' }, include: { location: true } }, _count: { select: { trips: true } } }, orderBy: [{ name: 'asc' }, { id: 'asc' }], ...this.query(query) }), this.db.transportRoute.count({ where })]); return { items, pagination: this.page(query.page, query.limit, total) };
   }
+
+  async getParticipantRoutes(editionId: string) {
+    return this.db.transportRoute.findMany({
+      where: { conferenceEditionId: editionId, isActive: true },
+      include: {
+        originLocation: true,
+        destinationLocation: true,
+        stops: {
+          orderBy: { sequence: 'asc' },
+          include: { location: true },
+        },
+      },
+      orderBy: [{ name: 'asc' }, { routeCode: 'asc' }],
+    });
+  }
   async createRoute(ctx: AuthorizationContext, input: CreateTransportRoute) {
     this.require(ctx, 'transport.route.manage');
     try { return await this.db.$transaction(async (tx) => {
