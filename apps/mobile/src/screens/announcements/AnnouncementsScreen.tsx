@@ -119,7 +119,7 @@ export const AnnouncementsScreen: React.FC<AnnouncementsScreenProps> = ({
               filter === 'unread' && styles.filterTabTextActive,
             ]}
           >
-            Unread Only{unreadCount > 0 ? ` (${unreadCount})` : ''}
+            {`Unread Only${unreadCount > 0 ? ` (${unreadCount})` : ''}`}
           </Text>
         </TouchableOpacity>
       </View>
