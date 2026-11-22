@@ -7,6 +7,8 @@ import { ConferencesScreen } from '../screens/conferences/ConferencesScreen';
 import { ConferenceDashboardScreen } from '../screens/dashboard/ConferenceDashboardScreen';
 import { ScheduleScreen, SessionDetailScreen } from '../screens/schedule';
 import { AnnouncementsScreen, AnnouncementDetailScreen } from '../screens/announcements';
+import { AttendanceScreen } from '../screens/attendance';
+import { VenuesScreen } from '../screens/venues';
 import { LoadingScreen } from '../components/LoadingScreen';
 import type { RootStackParamList } from '../types/navigation';
 
@@ -51,6 +53,14 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen
               name="AnnouncementDetail"
               component={AnnouncementDetailScreen}
+            />
+            <Stack.Screen
+              name="Attendance"
+              component={AttendanceScreen}
+            />
+            <Stack.Screen
+              name="Venues"
+              component={VenuesScreen}
             />
           </>
         )}

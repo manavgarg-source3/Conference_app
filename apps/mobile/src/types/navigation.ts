@@ -20,4 +20,10 @@ export type RootStackParamList = {
     conferenceEditionId: string;
     announcementId: string;
   };
+  Attendance: {
+    conferenceEditionId: string;
+  };
+  Venues: {
+    conferenceEditionId: string;
+  };
 };

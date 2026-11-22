@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useUnreadCount } from '../../features/announcements/hooks/useUnreadCount';
 import { Card, Badge, Button, Header } from '../../components';
 import { colors, spacing, borderRadius, typography } from '../../theme';
 import type { RootStackParamList } from '../../types/navigation';
@@ -23,8 +24,9 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
   navigation,
   route,
 }) => {
-  const { membershipId } = route.params;
+  const { membershipId, conferenceEditionId } = route.params;
   const { user, memberships, logout } = useAuth();
+  const { unreadCount } = useUnreadCount(conferenceEditionId);
 
   const membership = memberships.find((m) => m.id === membershipId);
 
@@ -172,14 +174,30 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
         <View style={styles.featureGrid}>
           {featureCards.map((feature) => {
             const isSchedule = feature.id === 'schedule';
+            const isAnnouncements = feature.id === 'announcements';
+            const isAttendance = feature.id === 'attendance';
+            const isVenues = feature.id === 'venues';
+            const isEnabled = isSchedule || isAnnouncements || isAttendance || isVenues;
             return (
               <TouchableOpacity
                 key={feature.id}
-                activeOpacity={isSchedule ? 0.7 : 1}
-                disabled={!isSchedule}
+                activeOpacity={isEnabled ? 0.7 : 1}
+                disabled={!isEnabled}
                 onPress={() => {
                   if (isSchedule) {
                     navigation.navigate('Schedule', {
+                      conferenceEditionId: conference.id,
+                    });
+                  } else if (isAnnouncements) {
+                    navigation.navigate('Announcements', {
+                      conferenceEditionId: conference.id,
+                    });
+                  } else if (isAttendance) {
+                    navigation.navigate('Attendance', {
+                      conferenceEditionId: conference.id,
+                    });
+                  } else if (isVenues) {
+                    navigation.navigate('Venues', {
                       conferenceEditionId: conference.id,
                     });
                   }
@@ -189,13 +207,23 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
                   variant="outlined"
                   style={[
                     styles.featureCard,
-                    isSchedule && styles.featureCardActive,
+                    isEnabled && styles.featureCardActive,
                   ]}
                 >
                   <View style={styles.featureCardTop}>
                     <Text style={styles.featureIcon}>{feature.icon}</Text>
                     {isSchedule ? (
                       <Badge label="Explore" variant="primary" />
+                    ) : isAnnouncements ? (
+                      unreadCount > 0 ? (
+                        <Badge label={`${unreadCount} new`} variant="error" />
+                      ) : (
+                        <Badge label="Updates" variant="neutral" />
+                      )
+                    ) : isAttendance ? (
+                      <Badge label="QR Pass" variant="success" />
+                    ) : isVenues ? (
+                      <Badge label="Map & Routes" variant="neutral" />
                     ) : null}
                   </View>
                   <Text style={styles.featureCardTitle}>{feature.title}</Text>
