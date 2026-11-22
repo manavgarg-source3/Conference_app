@@ -154,4 +154,15 @@ describe('attendance lifecycle', () => {
     await expect(service.checkIn(context, `ATT-${suffix}`, 'MANUAL')).rejects.toMatchObject({ statusCode: 404 });
     expect(await db.eventAttendance.count({ where: { membershipId } })).toBeGreaterThan(0);
   });
+
+  it('retrieves participant own attendance and certificate eligibility', async () => {
+    // Reactivate membership for participant query
+    await db.conferenceMembership.update({ where: { id: membershipId }, data: { status: 'ACTIVE' } });
+    const result = await service.getParticipantAttendance(participantUserId, editionId);
+    expect(result.membership.registrationId).toBe(`ATT-${suffix}`);
+    expect(result.eventAttendance).toBeTruthy();
+    expect(result.certificateEligibility.eventCheckedIn).toBe(true);
+    expect(result.certificateEligibility.isEligible).toBe(true);
+    expect(Array.isArray(result.sessionAttendances)).toBe(true);
+  });
 });
