@@ -24,6 +24,10 @@ export function createAttendanceRoutes(client: PrismaClient, service: Attendance
     try { requireAuthenticated(req); const result = await service.issueToken(req.auth.userId, parseId(req.params.conferenceEditionId)); res.set({ 'Cache-Control': 'no-store' }).json({ success: true, message: 'Attendance token issued', data: result, requestId: req.requestId }); }
     catch (error) { next(error); }
   });
+  router.get('/conferences/:conferenceEditionId/me/attendance', authenticate, async (req, res, next) => {
+    try { requireAuthenticated(req); const result = await service.getParticipantAttendance(req.auth.userId, parseId(req.params.conferenceEditionId)); res.set({ 'Cache-Control': 'no-store' }).json({ success: true, message: 'Participant attendance retrieved', data: result, requestId: req.requestId }); }
+    catch (error) { next(error); }
+  });
   router.get(`${base}/overview`, authenticate, authorization, permission('attendance.report.read'), handler((req) => service.overview(req.authorization!)));
   router.get(`${base}/reports`, authenticate, authorization, permission('attendance.report.read'), handler((req) => {
     const dateFilter = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);

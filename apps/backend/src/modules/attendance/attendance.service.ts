@@ -47,6 +47,122 @@ export class AttendanceService {
     return { token, expiresIn: 120 };
   }
 
+  async getParticipantAttendance(userId: string, editionId: string) {
+    const membership = await this.db.conferenceMembership.findFirst({
+      where: { userId, conferenceEditionId: editionId, status: { not: 'CANCELLED' } },
+      include: {
+        participantProfile: true,
+        membershipRoles: {
+          include: {
+            conferenceRole: true,
+          },
+        },
+        conferenceEdition: {
+          select: {
+            id: true,
+            name: true,
+            editionCode: true,
+            startDate: true,
+            endDate: true,
+            timezone: true,
+          },
+        },
+      },
+    });
+
+    if (!membership) throw notFound();
+
+    const [eventAttendance, sessionAttendances, totalSessions] = await Promise.all([
+      this.db.eventAttendance.findFirst({
+        where: { membershipId: membership.id, conferenceEditionId: editionId },
+        orderBy: { checkInAt: 'desc' },
+      }),
+      this.db.sessionAttendance.findMany({
+        where: { membershipId: membership.id, conferenceEditionId: editionId },
+        include: {
+          session: {
+            select: {
+              id: true,
+              title: true,
+              sessionDate: true,
+              startTime: true,
+              endTime: true,
+              room: {
+                select: {
+                  id: true,
+                  name: true,
+                  roomCode: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: [{ checkInAt: 'desc' }, { createdAt: 'desc' }],
+      }),
+      this.db.session.count({
+        where: { conferenceEditionId: editionId, status: 'PUBLISHED' },
+      }),
+    ]);
+
+    const sessionsAttended = sessionAttendances.filter(
+      (sa) => sa.status === 'PRESENT' || sa.status === 'LATE'
+    ).length;
+
+    const isEventCheckedIn = Boolean(eventAttendance);
+    const isEligible = isEventCheckedIn;
+
+    return {
+      membership: {
+        id: membership.id,
+        registrationId: membership.registrationId,
+        membershipType: membership.membershipType,
+        status: membership.status,
+        roles: membership.membershipRoles.map((mr) => ({
+          code: mr.conferenceRole.code,
+          name: mr.conferenceRole.name,
+        })),
+      },
+      participantProfile: membership.participantProfile
+        ? {
+            affiliation: membership.participantProfile.affiliation,
+            designation: membership.participantProfile.designation,
+            department: membership.participantProfile.department,
+            country: membership.participantProfile.country,
+            participantCategory: membership.participantProfile.participantCategory,
+          }
+        : null,
+      eventAttendance: eventAttendance
+        ? {
+            id: eventAttendance.id,
+            checkInAt: eventAttendance.checkInAt.toISOString(),
+            checkOutAt: eventAttendance.checkOutAt ? eventAttendance.checkOutAt.toISOString() : null,
+            checkInMethod: eventAttendance.checkInMethod,
+            status: eventAttendance.status,
+          }
+        : null,
+      sessionAttendances: sessionAttendances.map((sa) => ({
+        id: sa.id,
+        sessionId: sa.sessionId,
+        sessionTitle: sa.session.title,
+        sessionDate: sa.session.sessionDate,
+        startTime: sa.session.startTime.toISOString(),
+        endTime: sa.session.endTime.toISOString(),
+        roomName: sa.session.room?.name ?? null,
+        status: sa.status,
+        checkInAt: sa.checkInAt ? sa.checkInAt.toISOString() : null,
+      })),
+      certificateEligibility: {
+        isEligible,
+        eventCheckedIn: isEventCheckedIn,
+        sessionsAttended,
+        totalSessions,
+        statusMessage: isEligible
+          ? 'Certificate criteria met: Conclave check-in verified'
+          : 'Pending event check-in at registration desk',
+      },
+    };
+  }
+
   private async membership(ctx: AuthorizationContext, registrationId: string) {
     const member = await this.db.conferenceMembership.findFirst({
       where: { conferenceEditionId: ctx.conferenceEditionId, registrationId, status: 'ACTIVE', participantProfile: { isNot: null } },
