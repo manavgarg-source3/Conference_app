@@ -4,16 +4,57 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/components/providers/session-provider';
 import { speakerApi } from '../api/speaker-api';
 import type {
+  CreatedExternalSpeaker,
   CreateSpeakerFromMemberInput,
-  CreatedExternalSpeakerResponse,
   EligibleMemberRecord,
   InviteExternalSpeakerInput,
+  SpeakerDetailRecord,
   SpeakerDirectoryFilters,
-  SpeakerDirectoryResponse,
+  SpeakerDirectoryPage,
+  SpeakerOverviewAnalytics,
   SpeakerRecord,
   TransitionSpeakerStatusInput,
   UpdateSpeakerProfileInput,
 } from '../api/speaker-types';
+
+export function useSpeakerOverviewQuery(
+  conferenceEditionId: string | undefined | null,
+) {
+  const { accessToken, hasPermission } = useSession();
+  const canRead = hasPermission('speaker.read') || hasPermission('speaker.manage');
+
+  return useQuery<SpeakerOverviewAnalytics, Error>({
+    queryKey: ['speaker-overview', conferenceEditionId],
+    queryFn: async ({ signal }) => {
+      if (!accessToken || !conferenceEditionId) {
+        throw new Error('Authentication and conference edition context required.');
+      }
+      return speakerApi.overview(accessToken, conferenceEditionId, signal);
+    },
+    enabled: Boolean(accessToken && conferenceEditionId && canRead),
+    staleTime: 30_000,
+  });
+}
+
+export function useNextSpeakerIdQuery(
+  conferenceEditionId: string | undefined | null,
+  enabled = true,
+) {
+  const { accessToken, hasPermission } = useSession();
+  const canCreate = hasPermission('speaker.create') || hasPermission('speaker.manage');
+
+  return useQuery<{ prefix: string; previewSpeakerId: string }, Error>({
+    queryKey: ['next-speaker-id', conferenceEditionId],
+    queryFn: async ({ signal }) => {
+      if (!accessToken || !conferenceEditionId) {
+        throw new Error('Authentication and conference edition context required.');
+      }
+      return speakerApi.previewNextSpeakerId(accessToken, conferenceEditionId, signal);
+    },
+    enabled: Boolean(accessToken && conferenceEditionId && canCreate && enabled),
+    staleTime: 10_000,
+  });
+}
 
 export function useSpeakersQuery(
   conferenceEditionId: string | undefined | null,
@@ -22,7 +63,7 @@ export function useSpeakersQuery(
   const { accessToken, hasPermission } = useSession();
   const canRead = hasPermission('speaker.read') || hasPermission('speaker.manage');
 
-  return useQuery<SpeakerDirectoryResponse, Error>({
+  return useQuery<SpeakerDirectoryPage, Error>({
     queryKey: ['speakers', conferenceEditionId, filters],
     queryFn: async ({ signal }) => {
       if (!accessToken || !conferenceEditionId) {
@@ -42,7 +83,7 @@ export function useSpeakerDetailQuery(
   const { accessToken, hasPermission } = useSession();
   const canRead = hasPermission('speaker.read') || hasPermission('speaker.manage');
 
-  return useQuery<SpeakerRecord, Error>({
+  return useQuery<SpeakerDetailRecord, Error>({
     queryKey: ['speaker-detail', conferenceEditionId, speakerId],
     queryFn: async ({ signal }) => {
       if (!accessToken || !conferenceEditionId || !speakerId) {
@@ -77,6 +118,8 @@ export function useEligibleMembersQuery(
 
 function invalidateSpeakerCaches(queryClient: ReturnType<typeof useQueryClient>, editionId: string, speakerId?: string) {
   void queryClient.invalidateQueries({ queryKey: ['speakers', editionId] });
+  void queryClient.invalidateQueries({ queryKey: ['speaker-overview', editionId] });
+  void queryClient.invalidateQueries({ queryKey: ['next-speaker-id', editionId] });
   void queryClient.invalidateQueries({ queryKey: ['eligible-members', editionId] });
   if (speakerId) void queryClient.invalidateQueries({ queryKey: ['speaker-detail', editionId, speakerId] });
 }
@@ -104,7 +147,7 @@ export function useInviteExternalSpeakerMutation(conferenceEditionId: string | u
   const { accessToken } = useSession();
   const queryClient = useQueryClient();
 
-  return useMutation<CreatedExternalSpeakerResponse, Error, InviteExternalSpeakerInput>({
+  return useMutation<CreatedExternalSpeaker, Error, InviteExternalSpeakerInput>({
     mutationFn: async (input) => {
       if (!accessToken || !conferenceEditionId) {
         throw new Error('Authentication and conference edition context required.');
@@ -131,7 +174,7 @@ export function useUpdateSpeakerProfileMutation(
       if (!accessToken || !conferenceEditionId || !speakerId) {
         throw new Error('Authentication, conference edition and speaker identifier required.');
       }
-      return speakerApi.update(accessToken, conferenceEditionId, speakerId, input);
+      return speakerApi.updateProfile(accessToken, conferenceEditionId, speakerId, input);
     },
     onSuccess: (data) => {
       if (conferenceEditionId) {
@@ -178,8 +221,53 @@ export function useResendSpeakerInvitationMutation(
       return speakerApi.resendInvitation(accessToken, conferenceEditionId, speakerId);
     },
     onSuccess: () => {
-      if (conferenceEditionId && speakerId) invalidateSpeakerCaches(queryClient, conferenceEditionId, speakerId);
+      if (conferenceEditionId && speakerId) {
+        invalidateSpeakerCaches(queryClient, conferenceEditionId, speakerId);
+      }
     },
   });
 }
 
+export function useRevokeSpeakerAccountMutation(
+  conferenceEditionId: string | undefined | null,
+  speakerId: string | undefined | null,
+) {
+  const { accessToken } = useSession();
+  const queryClient = useQueryClient();
+
+  return useMutation<SpeakerDetailRecord, Error, string>({
+    mutationFn: async (reason) => {
+      if (!accessToken || !conferenceEditionId || !speakerId) {
+        throw new Error('Authentication, conference edition and speaker identifier required.');
+      }
+      return speakerApi.revokeAccount(accessToken, conferenceEditionId, speakerId, reason);
+    },
+    onSuccess: () => {
+      if (conferenceEditionId && speakerId) {
+        invalidateSpeakerCaches(queryClient, conferenceEditionId, speakerId);
+      }
+    },
+  });
+}
+
+export function useReactivateSpeakerAccountMutation(
+  conferenceEditionId: string | undefined | null,
+  speakerId: string | undefined | null,
+) {
+  const { accessToken } = useSession();
+  const queryClient = useQueryClient();
+
+  return useMutation<SpeakerDetailRecord, Error, string | undefined>({
+    mutationFn: async (reason) => {
+      if (!accessToken || !conferenceEditionId || !speakerId) {
+        throw new Error('Authentication, conference edition and speaker identifier required.');
+      }
+      return speakerApi.reactivateAccount(accessToken, conferenceEditionId, speakerId, reason);
+    },
+    onSuccess: () => {
+      if (conferenceEditionId && speakerId) {
+        invalidateSpeakerCaches(queryClient, conferenceEditionId, speakerId);
+      }
+    },
+  });
+}

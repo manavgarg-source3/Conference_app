@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import { Download, FileBarChart2, LockKeyhole } from 'lucide-react';
@@ -41,6 +41,8 @@ export default function ReportsPage() {
   const [loadedScope, setLoadedScope] = useState('');
   const [loading, setLoading] = useState(false); const [error, setError] = useState('');
   const active = categories.find((item) => item.id === category);
+  const canExport = permissions.has('report.export') &&
+    (category !== 'participants' || permissions.has('participant.export'));
   const csvName = active?.label.toLowerCase() ?? 'report';
   const scopeKey = JSON.stringify([user?.id, activeConference?.id, category, page, from, to, [...permissions].sort()]);
   const visibleRows = useMemo(() => loadedScope === scopeKey ? rows : [], [loadedScope, rows, scopeKey]);
@@ -92,8 +94,6 @@ export default function ReportsPage() {
           const result = await announcementApi.list(accessToken, id, { page, limit: 25, publishedFrom: from ? `${from}T00:00:00.000Z` : undefined, publishedTo: to ? `${to}T23:59:59.999Z` : undefined });
           nextRows = result.announcements.map(({ title, status, priority, publishedAt, recipientCount, authorName }) => ({ title, status, priority, publishedAt, recipientCount, author: authorName })); count = result.pagination.total;
           nextSummary = [{ label: 'Announcements', value: result.metrics.total }, { label: 'Published', value: result.metrics.published }, { label: 'Unread recipients', value: result.metrics.unreadRecipients }];
-        } else if (category === 'volunteers') {
-          nextSummary = [{ label: 'Availability', value: 'No volunteer reporting endpoint is exposed yet' }];
         }
         if (!cancelled) { setRows(nextRows); setSummary(nextSummary); setTotal(count); setLoadedScope(scopeKey); }
       } catch (reason) { if (!cancelled) { setRows([]); setSummary([]); setTotal(0); setError(reason instanceof Error ? reason.message : 'Report could not be loaded.'); } }
@@ -112,7 +112,7 @@ export default function ReportsPage() {
         <h2 className="report-future-heading">Planned</h2>{future.map((label) => <div className="report-future" key={label}><LockKeyhole size={14} />{label}<span>Later</span></div>)}
       </nav><section className="report-content"><Card className="content-card">
         <div className="card-heading"><div><h2>{active?.label ?? 'Select a report'}</h2><p className="muted">{active ? `${visibleTotal} matching records` : 'Choose an authorized report category.'}</p></div><FileBarChart2 size={19} /></div>
-        <div className="report-filters">{supportsDateRange ? <><label>From<input type="date" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} /></label><label>To<input type="date" value={to} onChange={(e) => { setPage(1); setTo(e.target.value); }} /></label></> : supportsSingleDate ? <label>Report date<input type="date" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} /></label> : <span className="muted">Date filters are not available for this source API.</span>}<button className="button button--secondary" disabled={!visibleRows.length} onClick={() => downloadCsv(csvName, visibleRows)}><Download size={16} /> Export current page CSV</button></div>
+        <div className="report-filters">{supportsDateRange ? <><label>From<input type="date" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} /></label><label>To<input type="date" value={to} onChange={(e) => { setPage(1); setTo(e.target.value); }} /></label></> : supportsSingleDate ? <label>Report date<input type="date" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} /></label> : <span className="muted">Date filters are not available for this source API.</span>}{canExport && <button className="button button--secondary" disabled={!visibleRows.length} onClick={() => downloadCsv(csvName, visibleRows)}><Download size={16} /> Export current page CSV</button>}</div>
         {visibleSummary.length > 0 && <div className="report-metrics">{visibleSummary.map((metric) => <div className="report-metric" key={String(metric.label)}><span>{metric.label}</span><strong>{metric.value}</strong></div>)}</div>}
         {error && <p className="form-error" role="alert">{error}</p>}
         {reportBody}

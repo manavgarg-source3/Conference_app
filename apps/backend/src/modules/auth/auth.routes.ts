@@ -217,6 +217,26 @@ export function createAuthRoutes(client: PrismaClient, loginService: LoginServic
     }
   });
 
+  router.get('/permissions', authenticate, async (request, response, next) => {
+    response.set({ 'Cache-Control': 'no-store', Pragma: 'no-cache' });
+    try {
+      requireAuthenticated(request);
+      const editionParse = z.string().uuid().safeParse(request.query.conferenceEditionId);
+      if (!editionParse.success) {
+        next(new AppError('A valid conferenceEditionId query parameter is required', 400, 'VALIDATION_ERROR'));
+        return;
+      }
+      const data = await authApi.effectivePermissions(
+        request.auth.userId,
+        request.auth.sessionId,
+        editionParse.data,
+      );
+      response.json({ success: true, message: 'Effective permissions', data, requestId: request.requestId });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   router.get('/sessions', authenticate, async (request, response, next) => {
     response.set({ 'Cache-Control': 'no-store', Pragma: 'no-cache' });
     try {

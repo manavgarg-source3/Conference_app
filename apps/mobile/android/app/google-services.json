@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "843613429131",
+    "project_id": "confrence-2dc76",
+    "storage_bucket": "confrence-2dc76.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:843613429131:android:49f26ccbe23333d523e38e",
+        "android_client_info": {
+          "package_name": "com.conferenceplatform.participant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAt6qcWkx2XCZeFsANTsNSa1qpZFUbg0JM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

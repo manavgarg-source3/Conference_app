@@ -29,3 +29,30 @@ export const colors = {
   errorText: '#b91c1c', // Red 700
 };
 
+export type ThemeColors = typeof colors;
+
+export const darkColors: ThemeColors = {
+  primary: '#6366f1',
+  primaryDark: '#4f46e5',
+  primaryLight: '#312e81',
+  accent: '#22d3ee',
+  background: '#0b1220',
+  surface: '#111827',
+  surfaceSubtle: '#1e293b',
+  textPrimary: '#f8fafc',
+  textSecondary: '#cbd5e1',
+  textMuted: '#94a3b8',
+  textInverse: '#ffffff',
+  border: '#334155',
+  borderFocus: '#818cf8',
+  success: '#34d399',
+  successLight: '#064e3b',
+  successText: '#6ee7b7',
+  warning: '#fbbf24',
+  warningLight: '#78350f',
+  warningText: '#fcd34d',
+  error: '#f87171',
+  errorLight: '#7f1d1d',
+  errorText: '#fca5a5',
+};
+

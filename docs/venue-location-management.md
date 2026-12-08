@@ -1,4 +1,4 @@
-﻿# Venue and Location Management
+# Venue and Location Management
 
 ## Architecture extension strategy
 
@@ -60,3 +60,16 @@ Migration `20261105150000_venue_location_management` is forward-only. It adds nu
 ## Future mobile use
 
 The hierarchy endpoint is currently in the authenticated admin API. A member-facing mobile location API should be designed separately with publication and privacy rules. Paid mapping APIs, live GPS, indoor positioning, transport, accommodation, and catering are out of scope.
+
+
+---
+
+## Single Source of Truth Consolidation (Venues → Programme)
+
+- **Exclusive Master-Data Owner**: The **Venues & Locations** module (`apps/backend/src/modules/locations/` and `/dashboard/venues`) is the sole owner of `Venue`, `Building`, `Floor`, `Room`, and `Facility` master data.
+- **Removed Duplicate Programme CRUD**: Duplicate `POST/PATCH` venue and room endpoints under `/api/v1/admin/conferences/:editionId/programme/venues` and `/programme/rooms`, along with duplicate Admin Web create/edit modals in `VenueManagementView`, have been removed.
+- **Shared Read & Assignment Flow**:
+  - Programme reads active hierarchy records via `GET /programme/venues?activeOnly=true` and `/locations/hierarchy`.
+  - Session creation/editing uses `SharedRoomSelector` (`Venue → Building → Floor → Room` with active-hierarchy filtering and historical inactive-room preservation).
+  - Backend `createSession` / `updateSession` validates `roomId` server-side for tenant/edition ownership and active `Room → Building → Venue` hierarchy on new assignments, while preserving existing historical assignments on unrelated edits.
+- **Database Integrity**: Both modules share the same Prisma `Venue`, `Building`, `Floor`, `Room`, and `Facility` tables (`Session.roomId → Room.id`). No duplicate tables existed, so zero destructive table/data migration was needed.

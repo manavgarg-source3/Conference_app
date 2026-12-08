@@ -10,19 +10,18 @@ import {
 } from '../../middleware/authentication.middleware.js';
 import type { AdminProgrammeService } from './admin-programme.service.js';
 import {
+  applySessionDelaySchema,
   assignSpeakerSchema,
-  createRoomSchema,
   createSessionSchema,
   createTrackSchema,
-  createVenueSchema,
+  schedulePublishSchema,
   scheduleQuerySchema,
   sessionDirectoryQuerySchema,
   transitionSessionStatusSchema,
-  updateRoomSchema,
+  unpublishSessionSchema,
   updateSessionSchema,
   updateSpeakerAssignmentSchema,
   updateTrackSchema,
-  updateVenueSchema,
 } from './programme-validation.js';
 
 function createLimiter(limit: number, message: string) {
@@ -50,10 +49,10 @@ export function createAdminProgrammeRoutes(client: PrismaClient, service: AdminP
 
   const authorizeRead = createPermissionMiddleware(client, ['programme.read', 'programme.manage', 'agenda.read', 'programme.schedule.read.own'], 'ANY');
   const authorizeTrack = createPermissionMiddleware(client, ['programme.track.manage', 'programme.manage'], 'ANY');
-  const authorizeVenue = createPermissionMiddleware(client, ['programme.venue.manage', 'programme.manage'], 'ANY');
   const authorizeSessionCreate = createPermissionMiddleware(client, ['programme.session.create', 'programme.manage'], 'ANY');
   const authorizeSessionUpdate = createPermissionMiddleware(client, ['programme.session.update', 'programme.manage'], 'ANY');
-  const authorizeSessionPublish = createPermissionMiddleware(client, ['programme.session.publish', 'programme.session.update', 'programme.manage'], 'ANY');
+  const authorizeSessionStatus = createPermissionMiddleware(client, ['programme.session.update', 'programme.session.publish', 'programme.manage'], 'ANY');
+  const authorizeSessionPublish = createPermissionMiddleware(client, ['programme.session.publish', 'programme.manage'], 'ANY');
   const authorizeSpeakerAssign = createPermissionMiddleware(client, ['programme.speaker.assign', 'programme.manage'], 'ANY');
 
   const baseLimiter = createLimiter(200, 'Too many programme read requests; please try again later');
@@ -207,7 +206,7 @@ export function createAdminProgrammeRoutes(client: PrismaClient, service: AdminP
     },
   );
 
-  // Venues & Rooms
+  // Shared Venues & Rooms (Read-only for Programme; master data owned by Locations/Venues module)
   router.get(
     '/conferences/:conferenceEditionId/programme/venues',
     authenticate,
@@ -220,120 +219,9 @@ export function createAdminProgrammeRoutes(client: PrismaClient, service: AdminP
         return;
       }
       try {
-        const venues = await service.listVenues(request.authorization);
+        const activeOnly = request.query.activeOnly === 'true';
+        const venues = await service.listVenues(request.authorization, { activeOnly });
         response.status(200).json({ success: true, data: { venues }, requestId: request.requestId });
-      } catch (error) {
-        next(error);
-      }
-    },
-  );
-
-  router.post(
-    '/conferences/:conferenceEditionId/programme/venues',
-    authenticate,
-    resolveAuthorization,
-    authorizeVenue,
-    actionLimiter,
-    async (request, response, next) => {
-      if (!request.authorization) {
-        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
-        return;
-      }
-      const parsed = createVenueSchema.safeParse(request.body);
-      if (!parsed.success) {
-        next(parsed.error);
-        return;
-      }
-      try {
-        const venue = await service.createVenue(request.authorization, parsed.data);
-        response.status(201).json({ success: true, data: venue, requestId: request.requestId });
-      } catch (error) {
-        next(error);
-      }
-    },
-  );
-
-  router.patch(
-    '/conferences/:conferenceEditionId/programme/venues/:venueId',
-    authenticate,
-    resolveAuthorization,
-    authorizeVenue,
-    actionLimiter,
-    async (request, response, next) => {
-      if (!request.authorization) {
-        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
-        return;
-      }
-      const parsed = updateVenueSchema.safeParse(request.body);
-      if (!parsed.success) {
-        next(parsed.error);
-        return;
-      }
-      try {
-        const venue = await service.updateVenue(
-          request.authorization,
-          request.params.venueId as string,
-          parsed.data,
-        );
-        response.status(200).json({ success: true, data: venue, requestId: request.requestId });
-      } catch (error) {
-        next(error);
-      }
-    },
-  );
-
-  router.post(
-    '/conferences/:conferenceEditionId/programme/venues/:venueId/rooms',
-    authenticate,
-    resolveAuthorization,
-    authorizeVenue,
-    actionLimiter,
-    async (request, response, next) => {
-      if (!request.authorization) {
-        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
-        return;
-      }
-      const parsed = createRoomSchema.safeParse(request.body);
-      if (!parsed.success) {
-        next(parsed.error);
-        return;
-      }
-      try {
-        const room = await service.createRoom(
-          request.authorization,
-          request.params.venueId as string,
-          parsed.data,
-        );
-        response.status(201).json({ success: true, data: room, requestId: request.requestId });
-      } catch (error) {
-        next(error);
-      }
-    },
-  );
-
-  router.patch(
-    '/conferences/:conferenceEditionId/programme/rooms/:roomId',
-    authenticate,
-    resolveAuthorization,
-    authorizeVenue,
-    actionLimiter,
-    async (request, response, next) => {
-      if (!request.authorization) {
-        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
-        return;
-      }
-      const parsed = updateRoomSchema.safeParse(request.body);
-      if (!parsed.success) {
-        next(parsed.error);
-        return;
-      }
-      try {
-        const room = await service.updateRoom(
-          request.authorization,
-          request.params.roomId as string,
-          parsed.data,
-        );
-        response.status(200).json({ success: true, data: room, requestId: request.requestId });
       } catch (error) {
         next(error);
       }
@@ -385,6 +273,31 @@ export function createAdminProgrammeRoutes(client: PrismaClient, service: AdminP
       try {
         const session = await service.createSession(request.authorization, parsed.data);
         response.status(201).json({ success: true, data: session, requestId: request.requestId });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.post(
+    '/conferences/:conferenceEditionId/programme/sessions/apply-delay',
+    authenticate,
+    resolveAuthorization,
+    authorizeSessionUpdate,
+    actionLimiter,
+    async (request, response, next) => {
+      if (!request.authorization) {
+        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
+        return;
+      }
+      const parsed = applySessionDelaySchema.safeParse(request.body);
+      if (!parsed.success) {
+        next(parsed.error);
+        return;
+      }
+      try {
+        const result = await service.applySessionDelay(request.authorization, parsed.data);
+        response.status(200).json({ success: true, data: result, requestId: request.requestId });
       } catch (error) {
         next(error);
       }
@@ -447,7 +360,7 @@ export function createAdminProgrammeRoutes(client: PrismaClient, service: AdminP
     '/conferences/:conferenceEditionId/programme/sessions/:sessionId/status',
     authenticate,
     resolveAuthorization,
-    authorizeSessionPublish,
+    authorizeSessionStatus,
     actionLimiter,
     async (request, response, next) => {
       if (!request.authorization) {
@@ -466,6 +379,133 @@ export function createAdminProgrammeRoutes(client: PrismaClient, service: AdminP
           parsed.data,
         );
         response.status(200).json({ success: true, data: session, requestId: request.requestId });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.post(
+    '/conferences/:conferenceEditionId/programme/sessions/:sessionId/schedule-publish',
+    authenticate,
+    resolveAuthorization,
+    authorizeSessionPublish,
+    actionLimiter,
+    async (request, response, next) => {
+      if (!request.authorization) {
+        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
+        return;
+      }
+      const parsed = schedulePublishSchema.safeParse(request.body);
+      if (!parsed.success) {
+        next(parsed.error);
+        return;
+      }
+      try {
+        const session = await service.schedulePublish(
+          request.authorization,
+          request.params.sessionId as string,
+          parsed.data,
+        );
+        response.status(200).json({ success: true, data: session, requestId: request.requestId });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.post(
+    '/conferences/:conferenceEditionId/programme/sessions/:sessionId/cancel-schedule',
+    authenticate,
+    resolveAuthorization,
+    authorizeSessionPublish,
+    actionLimiter,
+    async (request, response, next) => {
+      if (!request.authorization) {
+        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
+        return;
+      }
+      try {
+        const session = await service.cancelScheduledPublish(
+          request.authorization,
+          request.params.sessionId as string,
+        );
+        response.status(200).json({ success: true, data: session, requestId: request.requestId });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.post(
+    '/conferences/:conferenceEditionId/programme/sessions/:sessionId/publish-now',
+    authenticate,
+    resolveAuthorization,
+    authorizeSessionPublish,
+    actionLimiter,
+    async (request, response, next) => {
+      if (!request.authorization) {
+        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
+        return;
+      }
+      try {
+        const session = await service.publishNow(
+          request.authorization,
+          request.params.sessionId as string,
+        );
+        response.status(200).json({ success: true, data: session, requestId: request.requestId });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.post(
+    '/conferences/:conferenceEditionId/programme/sessions/:sessionId/unpublish',
+    authenticate,
+    resolveAuthorization,
+    authorizeSessionPublish,
+    actionLimiter,
+    async (request, response, next) => {
+      if (!request.authorization) {
+        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
+        return;
+      }
+      const parsed = unpublishSessionSchema.safeParse(request.body ?? {});
+      if (!parsed.success) {
+        next(parsed.error);
+        return;
+      }
+      try {
+        const session = await service.unpublishSession(
+          request.authorization,
+          request.params.sessionId as string,
+          parsed.data,
+        );
+        response.status(200).json({ success: true, data: session, requestId: request.requestId });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.get(
+    '/conferences/:conferenceEditionId/programme/sessions/:sessionId/publishing-history',
+    authenticate,
+    resolveAuthorization,
+    authorizeRead,
+    baseLimiter,
+    async (request, response, next) => {
+      if (!request.authorization) {
+        next(new AppError('Conference access is not authorized', 403, 'FORBIDDEN'));
+        return;
+      }
+      try {
+        const history = await service.getSessionPublishingHistory(
+          request.authorization,
+          request.params.sessionId as string,
+        );
+        response.status(200).json({ success: true, data: { history }, requestId: request.requestId });
       } catch (error) {
         next(error);
       }

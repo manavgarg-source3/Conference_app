@@ -1,18 +1,17 @@
+import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import React, { useState, useMemo } from 'react';
 import {
   View,
-  Text,
   FlatList,
   RefreshControl,
   StyleSheet,
-  ActivityIndicator,
-  TextInput,
+  ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, OfflineBanner, Button } from '../../components';
-import { colors, spacing, typography, borderRadius } from '../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import {
   useConferenceSchedule,
@@ -28,7 +27,6 @@ import {
 import { buildDayTabLabels } from '../../features/schedule/utils/timezone';
 import { detectScheduleConflicts } from '../../features/schedule/utils/conflict-detector';
 import type { RootStackParamList } from '../../types/navigation';
-import type { SessionItem } from '../../types/schedule';
 
 interface ScheduleScreenProps {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Schedule'>;
@@ -39,6 +37,8 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
   navigation,
   route,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { conferenceEditionId } = route.params;
   const { memberships } = useAuth();
 
@@ -50,7 +50,6 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
 
   // Schedule & Tracks queries
   const {
-    schedule,
     allSessions,
     dates,
     isLoading: isScheduleLoading,
@@ -284,7 +283,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

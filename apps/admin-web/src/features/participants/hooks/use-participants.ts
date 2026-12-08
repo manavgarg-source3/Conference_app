@@ -4,13 +4,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/components/providers/session-provider';
 import { participantApi } from '../api/participant-api';
 import type {
+  CreateParticipantCategoryInput,
   CreateParticipantInput,
   CreatedParticipant,
+  ParticipantCategoryRecord,
   ParticipantDirectoryFilters,
   ParticipantDirectoryPage,
   ParticipantDetailRecord,
   ParticipantImportReport,
   ParticipantImportRowInput,
+  UpdateParticipantCategoryInput,
   UpdateParticipantProfileInput,
 } from '../api/participant-types';
 
@@ -31,6 +34,89 @@ export function useParticipantsQuery(
     },
     enabled: Boolean(accessToken && conferenceEditionId && canRead),
     staleTime: 30_000,
+  });
+}
+
+export function useNextRegistrationIdQuery(
+  conferenceEditionId: string | undefined | null,
+  enabled = true,
+) {
+  const { accessToken, hasPermission } = useSession();
+  const canCreate = hasPermission('participant.create');
+
+  return useQuery<{ prefix: string; previewRegistrationId: string }, Error>({
+    queryKey: ['next-registration-id', conferenceEditionId],
+    queryFn: async ({ signal }) => {
+      if (!accessToken || !conferenceEditionId) {
+        throw new Error('Authentication and conference edition context required.');
+      }
+      return participantApi.previewNextRegistrationId(accessToken, conferenceEditionId, signal);
+    },
+    enabled: Boolean(accessToken && conferenceEditionId && canCreate && enabled),
+    staleTime: 10_000,
+  });
+}
+
+export function useParticipantCategoriesQuery(
+  conferenceEditionId: string | undefined | null,
+  options: { search?: string; includeInactive?: boolean } = {},
+) {
+  const { accessToken, hasPermission } = useSession();
+  const canRead = hasPermission('participant.read');
+
+  return useQuery<ParticipantCategoryRecord[], Error>({
+    queryKey: ['participant-categories', conferenceEditionId, options],
+    queryFn: async ({ signal }) => {
+      if (!accessToken || !conferenceEditionId) {
+        throw new Error('Authentication and conference edition context required.');
+      }
+      return participantApi.listCategories(accessToken, conferenceEditionId, options, signal);
+    },
+    enabled: Boolean(accessToken && conferenceEditionId && canRead),
+    staleTime: 60_000,
+  });
+}
+
+export function useCreateCategoryMutation(conferenceEditionId: string) {
+  const { accessToken } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation<ParticipantCategoryRecord, Error, CreateParticipantCategoryInput>({
+    mutationFn: (input) => {
+      if (!accessToken) throw new Error('Authentication required.');
+      return participantApi.createCategory(accessToken, conferenceEditionId, input);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['participant-categories', conferenceEditionId] });
+    },
+  });
+}
+
+export function useUpdateCategoryMutation(conferenceEditionId: string) {
+  const { accessToken } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation<ParticipantCategoryRecord, Error, { categoryId: string; input: UpdateParticipantCategoryInput }>({
+    mutationFn: ({ categoryId, input }) => {
+      if (!accessToken) throw new Error('Authentication required.');
+      return participantApi.updateCategory(accessToken, conferenceEditionId, categoryId, input);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['participant-categories', conferenceEditionId] });
+      void queryClient.invalidateQueries({ queryKey: ['participants', conferenceEditionId] });
+    },
+  });
+}
+
+export function useDeleteCategoryMutation(conferenceEditionId: string) {
+  const { accessToken } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: (categoryId) => {
+      if (!accessToken) throw new Error('Authentication required.');
+      return participantApi.deleteCategory(accessToken, conferenceEditionId, categoryId);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['participant-categories', conferenceEditionId] });
+    },
   });
 }
 
@@ -56,6 +142,7 @@ export function useParticipantDetailQuery(
 
 function invalidateParticipantCaches(queryClient: ReturnType<typeof useQueryClient>, editionId: string, membershipId?: string) {
   void queryClient.invalidateQueries({ queryKey: ['participants', editionId] });
+  void queryClient.invalidateQueries({ queryKey: ['next-registration-id', editionId] });
   if (membershipId) void queryClient.invalidateQueries({ queryKey: ['participant-detail', editionId, membershipId] });
 }
 
@@ -78,6 +165,30 @@ export function useResendParticipantInvitationMutation(conferenceEditionId: stri
     mutationFn: () => {
       if (!accessToken) throw new Error('Authentication required.');
       return participantApi.resendInvitation(accessToken, conferenceEditionId, membershipId);
+    },
+    onSuccess: () => invalidateParticipantCaches(queryClient, conferenceEditionId, membershipId),
+  });
+}
+
+export function useRevokeAccountMutation(conferenceEditionId: string, membershipId: string) {
+  const { accessToken } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation<ParticipantDetailRecord, Error, string>({
+    mutationFn: (reason) => {
+      if (!accessToken) throw new Error('Authentication required.');
+      return participantApi.revokeAccount(accessToken, conferenceEditionId, membershipId, reason);
+    },
+    onSuccess: () => invalidateParticipantCaches(queryClient, conferenceEditionId, membershipId),
+  });
+}
+
+export function useReactivateAccountMutation(conferenceEditionId: string, membershipId: string) {
+  const { accessToken } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation<ParticipantDetailRecord, Error, string | undefined>({
+    mutationFn: (reason) => {
+      if (!accessToken) throw new Error('Authentication required.');
+      return participantApi.reactivateAccount(accessToken, conferenceEditionId, membershipId, reason);
     },
     onSuccess: () => invalidateParticipantCaches(queryClient, conferenceEditionId, membershipId),
   });
@@ -120,11 +231,9 @@ export function useCreateParticipantMutation(conferenceEditionId: string | undef
     },
     onSuccess: () => {
       if (conferenceEditionId) {
-        void queryClient.invalidateQueries({
-          queryKey: ['participants', conferenceEditionId],
-        });
+        invalidateParticipantCaches(queryClient, conferenceEditionId);
+        void queryClient.invalidateQueries({ queryKey: ['participant-categories', conferenceEditionId] });
       }
     },
   });
 }
-

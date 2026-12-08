@@ -1,14 +1,22 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { secureStorage } from './secure-storage.service';
 
 const DEFAULT_PORT = 4000;
-export const getBaseUrl = (): string => {
-  // Configurable base URL with sensible defaults per platform
-  if (Platform.OS === 'android') {
-    return `http://10.0.2.2:${DEFAULT_PORT}/api/v1`;
-  }
-  return `http://localhost:${DEFAULT_PORT}/api/v1`;
+const BACKEND_MODE_KEY = '@conference/backend-mode';
+export type BackendMode = 'local' | 'ngrok';
+export const NGROK_BASE_URL = 'https://annie-witnesses-dogs-nascar.trycloudflare.com/api/v1';
+export const getLocalBaseUrl = (): string => Platform.OS === 'android'
+  ? `http://10.0.2.2:${DEFAULT_PORT}/api/v1`
+  : `http://localhost:${DEFAULT_PORT}/api/v1`;
+export const getBaseUrl = (): string => NGROK_BASE_URL;
+
+export const getBackendMode = async (): Promise<BackendMode> =>
+  (await AsyncStorage.getItem(BACKEND_MODE_KEY)) === 'local' ? 'local' : 'ngrok';
+
+export const setBackendMode = async (mode: BackendMode): Promise<void> => {
+  await AsyncStorage.setItem(BACKEND_MODE_KEY, mode);
 };
 
 export const apiClient = axios.create({
@@ -45,6 +53,14 @@ export const setOnLogoutCallback = (cb: () => void) => {
 // Request Interceptor: Attach Bearer access token
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    const backendMode = await getBackendMode();
+    config.baseURL = backendMode === 'ngrok' ? NGROK_BASE_URL : getLocalBaseUrl();
+    if (backendMode === 'ngrok') {
+      config.headers.set('ngrok-skip-browser-warning', 'true');
+    }
+    if (config.url?.startsWith('/api/v1')) {
+      config.url = config.url.replace(/^\/api\/v1/, '');
+    }
     const { accessToken } = await secureStorage.getTokens();
     if (accessToken && config.headers) {
       config.headers.Authorization = `Bearer ${accessToken}`;
@@ -58,7 +74,24 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = error.config as InternalAxiosRequestConfig & {
+      _retry?: boolean;
+      _backendRetry?: boolean;
+    };
+
+    // A local development server can temporarily rate-limit the emulator.
+    // Retry that request once through the public tunnel so login and API calls
+    // remain usable while the local limit window expires.
+    if (
+      originalRequest &&
+      error.response?.status === 429 &&
+      !originalRequest._backendRetry &&
+      originalRequest.baseURL === getLocalBaseUrl()
+    ) {
+      originalRequest._backendRetry = true;
+      await setBackendMode('ngrok');
+      return apiClient(originalRequest);
+    }
 
     if (!originalRequest || !error.response || error.response.status !== 401 || originalRequest._retry) {
       return Promise.reject(error);
@@ -87,7 +120,7 @@ apiClient.interceptors.response.use(
       }
 
       // Call native refresh endpoint
-      const refreshResponse = await axios.post(`${apiClient.defaults.baseURL}/auth/refresh`, {
+      const refreshResponse = await axios.post(`${originalRequest.baseURL || apiClient.defaults.baseURL}/auth/refresh`, {
         refreshToken,
       });
 

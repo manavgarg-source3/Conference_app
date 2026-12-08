@@ -1,11 +1,23 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity
+} from 'react-native';
 import { Card, Badge } from '../../../components';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import type { TransportRouteItem } from '../../../types/venue-transport';
 
 interface ShuttleRouteCardProps {
   route: TransportRouteItem;
+  onViewOnMap?: (focus: {
+    latitude: number;
+    longitude: number;
+    title: string;
+    subtitle?: string;
+    category?: string;
+  }) => void;
 }
 
 function formatMinuteOfDay(minutes: number | null): string {
@@ -18,7 +30,14 @@ function formatMinuteOfDay(minutes: number | null): string {
   return `${displayH}:${displayM} ${ampm}`;
 }
 
-export const ShuttleRouteCard: React.FC<ShuttleRouteCardProps> = ({ route }) => {
+export const ShuttleRouteCard: React.FC<ShuttleRouteCardProps> = ({ route, onViewOnMap }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
+
+  const firstStopWithCoords = route.stops.find(
+    (s) => s.latitude != null || s.location.latitude != null
+  );
+
   return (
     <Card variant="outlined" style={styles.card}>
       {/* Route Header */}
@@ -29,7 +48,28 @@ export const ShuttleRouteCard: React.FC<ShuttleRouteCardProps> = ({ route }) => 
             <Text style={styles.routeDesc}>{route.description}</Text>
           ) : null}
         </View>
-        <Badge label={route.routeCode} variant="primary" />
+        <View style={styles.badgeColumn}>
+          <Badge label={route.routeCode} variant="primary" />
+          {firstStopWithCoords && onViewOnMap ? (
+            <TouchableOpacity
+              style={styles.mapBtn}
+              onPress={() => {
+                const sLat = firstStopWithCoords.latitude ?? firstStopWithCoords.location.latitude ?? 0;
+                const sLng = firstStopWithCoords.longitude ?? firstStopWithCoords.location.longitude ?? 0;
+                onViewOnMap({
+                  latitude: Number(sLat),
+                  longitude: Number(sLng),
+                  title: `${route.name} (${route.routeCode})`,
+                  subtitle: `Shuttle Stop: ${firstStopWithCoords.location.name}`,
+                  category: 'stop',
+                });
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.mapBtnText}>📍 View Map</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
 
       {/* Origin -> Destination Banner */}
@@ -104,7 +144,7 @@ export const ShuttleRouteCard: React.FC<ShuttleRouteCardProps> = ({ route }) => 
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   card: {
     padding: spacing.md,
     borderRadius: borderRadius.lg,
@@ -116,6 +156,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: spacing.sm,
+  },
+  badgeColumn: {
+    alignItems: 'flex-end',
+    gap: 4,
+  },
+  mapBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: colors.primaryLight,
+    borderRadius: borderRadius.sm,
+  },
+  mapBtnText: {
+    ...typography.caption,
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primary,
   },
   titleGroup: {
     flex: 1,

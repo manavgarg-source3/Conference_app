@@ -1,7 +1,11 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import {
+  View,
+  StyleSheet
+} from 'react-native';
 import { Card, Badge } from '../../../components';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import type { CertificateEligibility } from '../../../types/attendance';
 
 interface CertificateEligibilityCardProps {
@@ -11,6 +15,8 @@ interface CertificateEligibilityCardProps {
 export const CertificateEligibilityCard: React.FC<CertificateEligibilityCardProps> = ({
   eligibility,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   if (!eligibility) return null;
 
   const { isEligible, eventCheckedIn, sessionsAttended, totalSessions, statusMessage } =
@@ -60,7 +66,7 @@ export const CertificateEligibilityCard: React.FC<CertificateEligibilityCardProp
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   card: {
     padding: spacing.md,
     borderRadius: borderRadius.md,

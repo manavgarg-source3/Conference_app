@@ -1,7 +1,12 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  StyleSheet
+} from 'react-native';
 import { Card } from '../../../components';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import { PriorityBadge } from './PriorityBadge';
 import { formatConferenceDate, formatSessionTime } from '../../schedule/utils/timezone';
 import type { AnnouncementItem } from '../../../types/announcement';
@@ -17,6 +22,8 @@ export const AnnouncementCard: React.FC<AnnouncementCardProps> = ({
   timeZone = 'UTC',
   onPress,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const isUnread = announcement.readAt === null;
   const isUrgent = announcement.priority === 'URGENT';
   const isImportant = announcement.priority === 'IMPORTANT';
@@ -74,7 +81,7 @@ export const AnnouncementCard: React.FC<AnnouncementCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   card: {
     padding: spacing.md,
     marginBottom: spacing.md,

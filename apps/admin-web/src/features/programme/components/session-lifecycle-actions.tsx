@@ -1,23 +1,27 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Clock, Globe, Undo2, XCircle } from 'lucide-react';
+import { AlertCircle, CalendarClock, CheckCircle2, Clock, Globe, Undo2, XCircle } from 'lucide-react';
 import { useToast } from '@/components/providers/toast-provider';
-import type { SessionStatus } from '../api/programme-types';
+import type { PublishJobStatus, SessionStatus } from '../api/programme-types';
 import { useTransitionSessionStatusMutation } from '../hooks/use-programme';
 
 interface SessionLifecycleActionsProps {
   editionId: string;
   sessionId: string;
   currentStatus: SessionStatus;
+  publishJobStatus?: PublishJobStatus;
   canPublish?: boolean;
+  onSchedulePublish?: () => void;
 }
 
 export function SessionLifecycleActions({
   editionId,
   sessionId,
   currentStatus,
+  publishJobStatus,
   canPublish = true,
+  onSchedulePublish,
 }: SessionLifecycleActionsProps) {
   const { notify } = useToast();
   const transitionMutation = useTransitionSessionStatusMutation(editionId);
@@ -73,6 +77,16 @@ export function SessionLifecycleActions({
             <Globe className="w-3.5 h-3.5" />
             Publish Session
           </button>
+          {onSchedulePublish && (
+            <button
+              type="button"
+              onClick={onSchedulePublish}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md"
+            >
+              <CalendarClock className="w-3.5 h-3.5" />
+              {publishJobStatus === 'PENDING' ? 'Edit Schedule' : 'Schedule Publish'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => handleOpenConfirm('CANCELLED')}
@@ -94,6 +108,26 @@ export function SessionLifecycleActions({
             <Globe className="w-3.5 h-3.5" />
             Publish Session
           </button>
+          {onSchedulePublish && (
+            <button
+              type="button"
+              onClick={onSchedulePublish}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md"
+            >
+              <CalendarClock className="w-3.5 h-3.5" />
+              {publishJobStatus === 'PENDING' ? 'Edit Schedule' : 'Schedule Publish'}
+            </button>
+          )}
+          {onSchedulePublish && (
+            <button
+              type="button"
+              onClick={onSchedulePublish}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md"
+            >
+              <CalendarClock className="w-3.5 h-3.5" />
+              {publishJobStatus === 'PENDING' ? 'Edit Schedule' : 'Schedule Publish'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => handleOpenConfirm('DRAFT')}

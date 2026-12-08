@@ -1,6 +1,6 @@
 'use client';
 
-import type { SessionStatus, SessionType, SpeakerSessionRole } from '../api/programme-types';
+import type { PublishJobStatus, SessionStatus, SessionType, SpeakerSessionRole } from '../api/programme-types';
 
 export function SessionStatusBadge({ status }: { status: SessionStatus }) {
   const styles: Record<SessionStatus, string> = {
@@ -45,6 +45,49 @@ export function SessionTypeBadge({ sessionType }: { sessionType: SessionType }) 
       {sessionType}
     </span>
   );
+}
+
+export function PublishJobBadge({
+  publishJobStatus,
+  scheduledPublishAt,
+  timezone,
+}: {
+  publishJobStatus?: PublishJobStatus;
+  scheduledPublishAt?: string | null;
+  timezone?: string;
+}) {
+  if (!publishJobStatus || publishJobStatus === 'NONE') return null;
+
+  if (publishJobStatus === 'PENDING' && scheduledPublishAt) {
+    const formatted = new Date(scheduledPublishAt).toLocaleString(undefined, {
+      timeZone: timezone || undefined,
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-indigo-50 text-indigo-700 border-indigo-200"
+        data-testid="session-publish-job-pending"
+      >
+        Auto-publish: {formatted}
+      </span>
+    );
+  }
+
+  if (publishJobStatus === 'FAILED') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-rose-50 text-rose-700 border-rose-200"
+        data-testid="session-publish-job-failed"
+      >
+        Publish Failed
+      </span>
+    );
+  }
+
+  return null;
 }
 
 export function SpeakerRoleBadge({ role, isModerator }: { role: SpeakerSessionRole; isModerator?: boolean }) {

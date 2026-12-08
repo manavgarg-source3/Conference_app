@@ -1,12 +1,18 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import {
+  View,
+  StyleSheet
+} from 'react-native';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 
 export interface ConflictBannerProps {
   conflictsCount: number;
 }
 
 export const ConflictBanner: React.FC<ConflictBannerProps> = ({ conflictsCount }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   if (conflictsCount <= 0) return null;
 
   return (
@@ -24,7 +30,7 @@ export const ConflictBanner: React.FC<ConflictBannerProps> = ({ conflictsCount }
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'flex-start',

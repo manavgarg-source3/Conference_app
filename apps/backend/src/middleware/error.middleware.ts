@@ -49,7 +49,12 @@ export const errorMiddleware: ErrorRequestHandler = (error: unknown, request, re
   response.status(statusCode).json({
     success: false,
     message,
-    error: { code },
+    error: {
+      code,
+      ...(error instanceof ZodError ? {
+        details: error.issues.map((issue) => ({ path: issue.path.map(String).join('.'), message: issue.message })),
+      } : {}),
+    },
     requestId: request.requestId,
   });
 };

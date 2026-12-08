@@ -1,7 +1,11 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import {
+  View,
+  StyleSheet
+} from 'react-native';
 import { Card, Badge, Button } from '../../../components';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import {
   formatConferenceDate,
   formatSessionTime,
@@ -21,6 +25,8 @@ export const TransportRequestCard: React.FC<TransportRequestCardProps> = ({
   onCancel,
   isCancelling,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const isCancellable =
     request.status === 'REQUESTED' || request.status === 'APPROVED';
 
@@ -114,7 +120,7 @@ export const TransportRequestCard: React.FC<TransportRequestCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   card: {
     padding: spacing.md,
     borderRadius: borderRadius.md,

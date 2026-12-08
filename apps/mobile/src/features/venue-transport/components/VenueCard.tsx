@@ -1,14 +1,32 @@
+import { AppText as Text } from '../../../components/AppText';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity
+} from 'react-native';
 import { Card, Badge } from '../../../components';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
-import type { VenueHierarchyItem, BuildingItem, RoomItem } from '../../../types/venue-transport';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
+import type { VenueHierarchyItem } from '../../../types/venue-transport';
 
 interface VenueCardProps {
   venue: VenueHierarchyItem;
+  onViewDetails?: (venueId: string) => void;
+  onViewOnMap?: (focus: {
+    latitude: number;
+    longitude: number;
+    title: string;
+    subtitle?: string;
+    category?: string;
+    floorPlanUrl?: string | null;
+    indoorX?: number | null;
+    indoorY?: number | null;
+  }) => void;
 }
 
-export const VenueCard: React.FC<VenueCardProps> = ({ venue }) => {
+export const VenueCard: React.FC<VenueCardProps> = ({ venue, onViewDetails, onViewOnMap }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const [expandedBuildingId, setExpandedBuildingId] = useState<string | null>(
     venue.buildings[0]?.id || null
   );
@@ -32,7 +50,37 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue }) => {
             ) : null}
           </View>
         </View>
-        <Badge label={venue.venueCode} variant="primary" />
+        <View style={styles.venueBadgeGroup}>
+          <Badge label={venue.venueCode} variant="primary" />
+          {onViewDetails ? (
+            <TouchableOpacity
+              style={styles.mapPinChip}
+              onPress={() => onViewDetails(venue.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`View details for ${venue.name}`}
+            >
+              <Text style={styles.mapPinChipText}>Details</Text>
+            </TouchableOpacity>
+          ) : null}
+          {venue.latitude != null && venue.longitude != null && onViewOnMap ? (
+            <TouchableOpacity
+              style={styles.mapPinChip}
+              onPress={() =>
+                onViewOnMap({
+                  latitude: Number(venue.latitude),
+                  longitude: Number(venue.longitude),
+                  title: venue.name,
+                  subtitle: venue.address || undefined,
+                  category: 'venue',
+                })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`View ${venue.name} on map`}
+            >
+              <Text style={styles.mapPinChipText}>📍 Map</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
 
       {/* Venue Facilities */}
@@ -97,6 +145,28 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue }) => {
                             ) : null}
                           </View>
                         </View>
+                        {onViewOnMap && (room.latitude != null || b.latitude != null || venue.latitude != null) ? (
+                          <TouchableOpacity
+                            style={styles.roomMapBtn}
+                            onPress={() =>
+                              onViewOnMap({
+                                latitude: Number(room.latitude || b.latitude || venue.latitude),
+                                longitude: Number(room.longitude || b.longitude || venue.longitude),
+                                title: room.name,
+                                subtitle: `${b.name} · Floor ${room.floorNumber}`,
+                                category: 'room',
+                                floorPlanUrl: room.floor?.floorPlanUrl || b.floorPlanUrl,
+                                indoorX: room.indoorX != null ? Number(room.indoorX) : null,
+                                indoorY: room.indoorY != null ? Number(room.indoorY) : null,
+                              })
+                            }
+                            accessibilityRole="button"
+                          >
+                            <Text style={styles.roomMapBtnText}>
+                              {room.indoorX != null ? '🗺️ Plan' : '📍 Map'}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null}
                       </View>
                     ))
                   )}
@@ -123,7 +193,7 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   card: {
     padding: spacing.md,
     marginBottom: spacing.md,
@@ -236,13 +306,48 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontStyle: 'italic',
   },
+  venueBadgeGroup: {
+    alignItems: 'flex-end',
+    gap: 4,
+  },
+  mapPinChip: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: colors.primaryLight,
+    borderRadius: borderRadius.sm,
+  },
+  mapPinChipText: {
+    ...typography.caption,
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primary,
+  },
   roomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingBottom: spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   roomMain: {
+    flex: 1,
     gap: 2,
+  },
+  roomMapBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginLeft: spacing.xs,
+  },
+  roomMapBtnText: {
+    ...typography.caption,
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.primary,
   },
   roomName: {
     ...typography.bodySmall,

@@ -1,12 +1,12 @@
+import { AppText as Text } from './AppText';
 import React from 'react';
 import {
   TouchableOpacity,
-  Text,
   ActivityIndicator,
   StyleSheet,
-  TouchableOpacityProps,
+  TouchableOpacityProps
 } from 'react-native';
-import { colors, spacing, borderRadius, typography } from '../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface ButtonProps extends TouchableOpacityProps {
   title: string;
@@ -22,6 +22,8 @@ export const Button: React.FC<ButtonProps> = ({
   style,
   ...rest
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const isActionDisabled = disabled || isLoading;
 
   return (
@@ -59,7 +61,7 @@ export const Button: React.FC<ButtonProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   base: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,

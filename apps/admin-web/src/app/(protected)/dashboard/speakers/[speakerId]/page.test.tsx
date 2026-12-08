@@ -18,6 +18,8 @@ vi.mock('@/features/speakers/hooks/use-speakers', () => ({
   useUpdateSpeakerProfileMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useTransitionSpeakerStatusMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useResendSpeakerInvitationMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRevokeSpeakerAccountMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useReactivateSpeakerAccountMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 describe('SpeakerDetailPage', () => {
@@ -126,7 +128,7 @@ describe('SpeakerDetailPage', () => {
     render(<SpeakerDetailPage params={{ speakerId: 'spk-1' }} />);
 
     expect(screen.getByText('Prof. Albert Einstein')).toBeInTheDocument();
-    expect(screen.getByText('Account Name: Albert Einstein')).toBeInTheDocument();
+    expect(screen.getByText('Albert Einstein')).toBeInTheDocument();
     expect(screen.getAllByText('Institute for Advanced Study').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Relativity')).toBeInTheDocument();
   });

@@ -1,418 +1,405 @@
 'use client';
 
-import { useState } from 'react';
-import { AlertCircle, Check, X } from 'lucide-react';
-import { useToast } from '@/components/providers/toast-provider';
-import { ApiError } from '@/lib/api/client';
-import type { SpeakerRecord } from '../api/speaker-types';
+import { useState, type FormEvent } from 'react';
+import { AlertCircle, LoaderCircle, Save, X } from 'lucide-react';
+import type { SpeakerRecord, SpeakerStatus } from '../api/speaker-types';
 import { useUpdateSpeakerProfileMutation } from '../hooks/use-speakers';
-import { updateSpeakerProfileFormSchema } from '../schemas/speaker-schema';
+import { updateSpeakerProfileFormSchema, type UpdateSpeakerProfileFormValues } from '../schemas/speaker-schema';
+import { useToast } from '@/components/providers/toast-provider';
 
 interface SpeakerEditDialogProps {
+  open?: boolean;
+  isOpen?: boolean;
+  onClose: () => void;
   conferenceEditionId: string;
   speaker: SpeakerRecord;
-  isOpen: boolean;
-  onClose: () => void;
-  canEditNotes?: boolean;
+  canManageNotes?: boolean;
+}
+
+function initialValues(speaker: SpeakerRecord): UpdateSpeakerProfileFormValues {
+  return {
+    name: speaker.name ?? '',
+    phone: speaker.phone ?? '',
+    displayName: speaker.displayName ?? '',
+    bio: speaker.bio ?? '',
+    designation: speaker.designation ?? '',
+    affiliation: speaker.affiliation ?? '',
+    department: speaker.department ?? '',
+    country: speaker.country ?? '',
+    city: speaker.city ?? '',
+    expertiseInput: speaker.expertise.join(', '),
+    experience: speaker.experience ?? '',
+    speakerType: speaker.speakerType ?? '',
+    linkedinUrl: speaker.linkedinUrl ?? '',
+    websiteUrl: speaker.websiteUrl ?? '',
+    photoUrl: speaker.photoUrl ?? '',
+    status: speaker.status,
+    internalNotes: speaker.internalNotes ?? '',
+  };
 }
 
 export function SpeakerEditDialog({
-  conferenceEditionId,
-  speaker,
+  open,
   isOpen,
   onClose,
-  canEditNotes = true,
+  conferenceEditionId,
+  speaker,
+  canManageNotes = true,
 }: SpeakerEditDialogProps) {
   const { notify } = useToast();
+  const mutation = useUpdateSpeakerProfileMutation(conferenceEditionId, speaker.id);
+  const baseline = initialValues(speaker);
+  const [values, setValues] = useState<UpdateSpeakerProfileFormValues>(baseline);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const [displayName, setDisplayName] = useState(speaker.displayName ?? '');
-  const [bio, setBio] = useState(speaker.bio ?? '');
-  const [designation, setDesignation] = useState(speaker.designation ?? '');
-  const [affiliation, setAffiliation] = useState(speaker.affiliation ?? '');
-  const [department, setDepartment] = useState(speaker.department ?? '');
-  const [country, setCountry] = useState(speaker.country ?? '');
-  const [expertiseInput, setExpertiseInput] = useState(speaker.expertise?.join(', ') ?? '');
-  const [websiteUrl, setWebsiteUrl] = useState(speaker.websiteUrl ?? '');
-  const [internalNotes, setInternalNotes] = useState(speaker.internalNotes ?? '');
+  if (!open && !isOpen) return null;
 
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const [generalError, setGeneralError] = useState<string | null>(null);
+  const isDirty = JSON.stringify(values) !== JSON.stringify(baseline);
 
-  const updateMutation = useUpdateSpeakerProfileMutation(conferenceEditionId, speaker.id);
-
-  if (!isOpen) return null;
-
-  const parseExpertise = (input: string): string[] => {
-    return input
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+  const attemptClose = () => {
+    if (mutation.isPending) return;
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    onClose();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const updateField = <K extends keyof UpdateSpeakerProfileFormValues>(
+    field: K,
+    value: UpdateSpeakerProfileFormValues[K],
+  ) => {
+    setValues((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
+    if (confirmDiscard) setConfirmDiscard(false);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setFormErrors({});
-    setGeneralError(null);
+    setServerError('');
 
-    const parseResult = updateSpeakerProfileFormSchema.safeParse({
-      displayName,
-      bio,
-      designation,
-      affiliation,
-      department,
-      country,
-      websiteUrl,
-      internalNotes,
-    });
-
-    if (!parseResult.success) {
-      const errors: Record<string, string> = {};
-      for (const issue of parseResult.error.issues) {
-        if (issue.path[0]) errors[String(issue.path[0])] = issue.message;
+    const parsed = updateSpeakerProfileFormSchema.safeParse(values);
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        nextErrors[String(issue.path[0] ?? 'form')] = issue.message;
       }
-      setFormErrors(errors);
+      setErrors(nextErrors);
       return;
     }
 
-    const expertise = parseExpertise(expertiseInput);
+    setErrors({});
+    const expertise = (parsed.data.expertiseInput ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
 
     try {
-      await updateMutation.mutateAsync({
-        displayName: parseResult.data.displayName ?? null,
-        bio: parseResult.data.bio ?? null,
-        designation: parseResult.data.designation ?? null,
-        affiliation: parseResult.data.affiliation ?? null,
-        department: parseResult.data.department ?? null,
-        country: parseResult.data.country ?? null,
+      await mutation.mutateAsync({
+        name: parsed.data.name,
+        phone: parsed.data.phone || null,
+        displayName: parsed.data.displayName || null,
+        bio: parsed.data.bio || null,
+        designation: parsed.data.designation || null,
+        affiliation: parsed.data.affiliation || null,
+        department: parsed.data.department || null,
+        country: parsed.data.country || null,
+        city: parsed.data.city || null,
         expertise,
-        websiteUrl: parseResult.data.websiteUrl ?? null,
-        internalNotes: canEditNotes ? (parseResult.data.internalNotes ?? null) : undefined,
+        experience: parsed.data.experience || null,
+        speakerType: parsed.data.speakerType || null,
+        linkedinUrl: parsed.data.linkedinUrl || null,
+        websiteUrl: parsed.data.websiteUrl || null,
+        photoUrl: parsed.data.photoUrl || null,
+        status: parsed.data.status,
+        ...(canManageNotes ? { internalNotes: parsed.data.internalNotes || null } : {}),
       });
-
-      notify('Speaker profile details have been successfully saved.');
+      notify('Speaker profile updated.');
+      setConfirmDiscard(false);
       onClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setGeneralError(err.message);
-      } else {
-        setGeneralError('An unexpected error occurred while updating the speaker profile.');
-      }
+      setServerError(err instanceof Error ? err.message : 'Could not update speaker profile.');
     }
   };
 
-  const isSubmitting = updateMutation.isPending;
-
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-speaker-title"
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(11, 25, 44, 0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 50,
-        padding: '16px',
+        zIndex: 70,
+        backgroundColor: 'rgba(15, 23, 42, 0.55)',
         backdropFilter: 'blur(2px)',
+        display: 'grid',
+        placeItems: 'center',
+        padding: '16px',
       }}
     >
-      <div
+      <section
         style={{
-          backgroundColor: '#ffffff',
-          borderRadius: 'var(--radius-card)',
-          width: '100%',
-          maxWidth: '640px',
+          width: 'min(760px, 100%)',
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+          backgroundColor: '#ffffff',
+          borderRadius: '14px',
+          boxShadow: '0 24px 48px -12px rgba(15, 23, 42, 0.25)',
           overflow: 'hidden',
         }}
       >
-        {/* Header */}
-        <div
+        <header
           style={{
-            padding: '16px 24px',
-            borderBottom: '1px solid #e2e8f0',
             display: 'flex',
-            alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: '#f8fafc',
+            alignItems: 'center',
+            padding: '18px 24px',
+            borderBottom: '1px solid #e2e8f0',
           }}
         >
           <div>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#0b192c', margin: 0 }}>
+            <h2 id="edit-speaker-title" style={{ margin: 0, fontSize: '1.1rem', color: '#0f172a' }}>
               Edit Speaker Profile
             </h2>
-            <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0 0 0' }}>
-              Updating profile for {speaker.name} ({speaker.email})
+            <p className="muted" style={{ margin: '2px 0 0', fontSize: '0.8rem' }}>
+              {speaker.name} · <span style={{ fontFamily: 'monospace' }}>{speaker.registrationId}</span>
             </p>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b' }}
+            className="button"
+            onClick={attemptClose}
+            aria-label="Close edit speaker dialog"
+            disabled={mutation.isPending}
+            style={{ padding: '6px', borderRadius: '8px' }}
           >
-            <X style={{ width: '20px', height: '20px' }} />
+            <X size={18} />
           </button>
-        </div>
+        </header>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ overflowY: 'auto', padding: '20px 24px', flex: 1 }}>
-          {generalError && (
-            <div
-              style={{
-                padding: '12px 14px',
-                backgroundColor: '#fef2f2',
-                border: '1px solid #fee2e2',
-                borderRadius: 'var(--radius-control)',
-                marginBottom: '16px',
-                display: 'flex',
-                gap: '8px',
-                alignItems: 'flex-start',
-                color: '#991b1b',
-                fontSize: '0.85rem',
-              }}
-            >
-              <AlertCircle style={{ width: '16px', height: '16px', flexShrink: 0, marginTop: '2px' }} />
-              <div>{generalError}</div>
-            </div>
-          )}
+        <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            {serverError && (
+              <div role="alert" className="form-error" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AlertCircle size={16} />
+                <span>{serverError}</span>
+              </div>
+            )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Display / Stage Name
-              </label>
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder={speaker.name}
+            {confirmDiscard && (
+              <div
+                role="alert"
                 style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  backgroundColor: '#fffbeb',
+                  border: '1px solid #fde68a',
+                  fontSize: '0.82rem',
+                  color: '#92400e',
                 }}
-              />
+              >
+                <span>You have unsaved changes. Discard them?</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button type="button" className="button" onClick={() => setConfirmDiscard(false)}>Keep Editing</button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => {
+                      setConfirmDiscard(false);
+                      onClose();
+                    }}
+                    style={{ color: '#b91c1c', borderColor: '#fecaca' }}
+                  >
+                    Discard
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-name">Full Name *</label>
+                <div className={`field-wrap${errors.name ? ' field-wrap--error' : ''}`}>
+                  <input id="edit-spk-name" value={values.name} onChange={(e) => updateField('name', e.target.value)} disabled={mutation.isPending} />
+                </div>
+                {errors.name && <p className="field-error">{errors.name}</p>}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-phone">Mobile Number</label>
+                <div className={`field-wrap${errors.phone ? ' field-wrap--error' : ''}`}>
+                  <input id="edit-spk-phone" value={values.phone ?? ''} onChange={(e) => updateField('phone', e.target.value)} disabled={mutation.isPending} />
+                </div>
+                {errors.phone && <p className="field-error">{errors.phone}</p>}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-display">Display Name</label>
+                <div className="field-wrap">
+                  <input id="edit-spk-display" value={values.displayName ?? ''} onChange={(e) => updateField('displayName', e.target.value)} disabled={mutation.isPending} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-designation">Designation</label>
+                <div className="field-wrap">
+                  <input id="edit-spk-designation" value={values.designation ?? ''} onChange={(e) => updateField('designation', e.target.value)} disabled={mutation.isPending} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-affiliation">Organization</label>
+                <div className="field-wrap">
+                  <input id="edit-spk-affiliation" value={values.affiliation ?? ''} onChange={(e) => updateField('affiliation', e.target.value)} disabled={mutation.isPending} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-department">Department</label>
+                <div className="field-wrap">
+                  <input id="edit-spk-department" value={values.department ?? ''} onChange={(e) => updateField('department', e.target.value)} disabled={mutation.isPending} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-city">City</label>
+                <div className="field-wrap">
+                  <input id="edit-spk-city" value={values.city ?? ''} onChange={(e) => updateField('city', e.target.value)} disabled={mutation.isPending} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-country">Country</label>
+                <div className="field-wrap">
+                  <input id="edit-spk-country" value={values.country ?? ''} onChange={(e) => updateField('country', e.target.value)} disabled={mutation.isPending} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-type">Speaker Type</label>
+                <div className="field-wrap">
+                  <select
+                    id="edit-spk-type"
+                    value={values.speakerType ?? ''}
+                    onChange={(e) => updateField('speakerType', e.target.value)}
+                    disabled={mutation.isPending}
+                    style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.875rem' }}
+                  >
+                    <option value="">Unspecified</option>
+                    <option value="KEYNOTE">Keynote Speaker</option>
+                    <option value="PANELIST">Panelist</option>
+                    <option value="WORKSHOP_LEAD">Workshop Lead</option>
+                    <option value="MODERATOR">Moderator</option>
+                    <option value="PRESENTER">Presenter</option>
+                    <option value="GUEST">Guest Speaker</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-status">Participation Status</label>
+                <div className="field-wrap">
+                  <select
+                    id="edit-spk-status"
+                    value={values.status}
+                    onChange={(e) => updateField('status', e.target.value as SpeakerStatus)}
+                    disabled={mutation.isPending}
+                    style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.875rem' }}
+                  >
+                    <option value="DRAFT">Draft</option>
+                    <option value="INVITED">Invited</option>
+                    <option value="CONFIRMED">Confirmed</option>
+                    <option value="DECLINED">Declined</option>
+                    <option value="WITHDRAWN">Withdrawn</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-linkedin">LinkedIn URL</label>
+                <div className={`field-wrap${errors.linkedinUrl ? ' field-wrap--error' : ''}`}>
+                  <input id="edit-spk-linkedin" value={values.linkedinUrl ?? ''} onChange={(e) => updateField('linkedinUrl', e.target.value)} disabled={mutation.isPending} />
+                </div>
+                {errors.linkedinUrl && <p className="field-error">{errors.linkedinUrl}</p>}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-website">Website URL</label>
+                <div className={`field-wrap${errors.websiteUrl ? ' field-wrap--error' : ''}`}>
+                  <input id="edit-spk-website" value={values.websiteUrl ?? ''} onChange={(e) => updateField('websiteUrl', e.target.value)} disabled={mutation.isPending} />
+                </div>
+                {errors.websiteUrl && <p className="field-error">{errors.websiteUrl}</p>}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-photo">Photo URL (HTTPS)</label>
+                <div className={`field-wrap${errors.photoUrl ? ' field-wrap--error' : ''}`}>
+                  <input id="edit-spk-photo" value={values.photoUrl ?? ''} onChange={(e) => updateField('photoUrl', e.target.value)} disabled={mutation.isPending} />
+                </div>
+                {errors.photoUrl && <p className="field-error">{errors.photoUrl}</p>}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="edit-spk-expertise">Expertise (comma-separated)</label>
+                <div className="field-wrap">
+                  <input id="edit-spk-expertise" value={values.expertiseInput ?? ''} onChange={(e) => updateField('expertiseInput', e.target.value)} disabled={mutation.isPending} />
+                </div>
+              </div>
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Designation / Title
-              </label>
-              <input
-                type="text"
-                value={designation}
-                onChange={(e) => setDesignation(e.target.value)}
-                placeholder="e.g. Lead Researcher"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
+              <label className="field-label" htmlFor="edit-spk-experience">Professional Experience</label>
+              <div className="field-wrap">
+                <input id="edit-spk-experience" value={values.experience ?? ''} onChange={(e) => updateField('experience', e.target.value)} disabled={mutation.isPending} />
+              </div>
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Organization / Affiliation
-              </label>
-              <input
-                type="text"
-                value={affiliation}
-                onChange={(e) => setAffiliation(e.target.value)}
-                placeholder="e.g. Oxford University"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Department
-              </label>
-              <input
-                type="text"
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                placeholder="e.g. Department of Computer Science"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Country
-              </label>
-              <input
-                type="text"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                placeholder="e.g. United Kingdom"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-          </div>
-
-          <div style={{ marginBottom: '14px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-              Biography
-            </label>
-            <textarea
-              rows={3}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Speaker professional biography..."
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                border: '1px solid #d8e0e9',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.825rem',
-                fontFamily: 'inherit',
-              }}
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Areas of Expertise (Comma-separated)
-              </label>
-              <input
-                type="text"
-                value={expertiseInput}
-                onChange={(e) => setExpertiseInput(e.target.value)}
-                placeholder="e.g. Cloud, Security, AI"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Website / Profile URL
-              </label>
-              <input
-                type="url"
-                value={websiteUrl}
-                onChange={(e) => setWebsiteUrl(e.target.value)}
-                placeholder="https://example.com"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-              {formErrors.websiteUrl && (
-                <div style={{ color: '#dc2626', fontSize: '0.75rem', marginTop: '2px' }}>{formErrors.websiteUrl}</div>
-              )}
-            </div>
-          </div>
-
-          {canEditNotes && (
-            <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Internal Coordination Notes (Private to administrators)
-              </label>
+              <label className="field-label" htmlFor="edit-spk-bio">Biography</label>
               <textarea
-                rows={2}
-                value={internalNotes}
-                onChange={(e) => setInternalNotes(e.target.value)}
-                placeholder="Private travel arrangements, VIP notes..."
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                  fontFamily: 'inherit',
-                  backgroundColor: '#fffdf5',
-                }}
+                id="edit-spk-bio"
+                value={values.bio ?? ''}
+                onChange={(e) => updateField('bio', e.target.value)}
+                rows={3}
+                disabled={mutation.isPending}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', resize: 'vertical' }}
               />
             </div>
-          )}
 
-          {/* Footer Controls */}
-          <div
+            {canManageNotes && (
+              <div>
+                <label className="field-label" htmlFor="edit-spk-notes">Internal Notes</label>
+                <textarea
+                  id="edit-spk-notes"
+                  value={values.internalNotes ?? ''}
+                  onChange={(e) => updateField('internalNotes', e.target.value)}
+                  rows={2}
+                  disabled={mutation.isPending}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', resize: 'vertical' }}
+                />
+              </div>
+            )}
+
+            <p className="field-help" style={{ margin: 0 }}>
+              Passwords cannot be edited from this form. Session assignments remain preserved when updating speaker details.
+            </p>
+          </div>
+
+          <footer
             style={{
               display: 'flex',
-              alignItems: 'center',
               justifyContent: 'flex-end',
               gap: '10px',
-              paddingTop: '16px',
+              padding: '16px 24px',
               borderTop: '1px solid #e2e8f0',
+              backgroundColor: '#f8fafc',
             }}
           >
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              style={{
-                padding: '8px 16px',
-                border: '1px solid #d1d5db',
-                backgroundColor: '#ffffff',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.85rem',
-                fontWeight: 500,
-                color: '#374151',
-                cursor: 'pointer',
-              }}
-            >
+            <button type="button" className="button" onClick={attemptClose} disabled={mutation.isPending}>
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              style={{
-                padding: '8px 18px',
-                backgroundColor: isSubmitting ? '#94a3b8' : '#0b192c',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Check style={{ width: '16px', height: '16px' }} />
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
+            <button type="submit" className="button button--primary" disabled={mutation.isPending || !isDirty}>
+              {mutation.isPending ? <><LoaderCircle size={15} className="spin" /> Saving…</> : <><Save size={15} /> Save Changes</>}
             </button>
-          </div>
+          </footer>
         </form>
-      </div>
+      </section>
     </div>
   );
 }

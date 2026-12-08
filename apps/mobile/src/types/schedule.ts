@@ -12,6 +12,33 @@ export interface SessionRoom {
   name: string;
   roomCode?: string | null;
   venueName?: string;
+  venue?: {
+    id: string;
+    name: string;
+    address?: string | null;
+    city?: string | null;
+    latitude?: number | string | null;
+    longitude?: number | string | null;
+    mapZoom?: number | null;
+  } | null;
+  building?: {
+    id: string;
+    name: string;
+    buildingCode?: string | null;
+    latitude?: number | string | null;
+    longitude?: number | string | null;
+    floorPlanUrl?: string | null;
+  } | null;
+  floor?: {
+    id: string;
+    name: string;
+    floorNumber: number;
+    floorPlanUrl?: string | null;
+  } | null;
+  indoorX?: number | string | null;
+  indoorY?: number | string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
 }
 
 export interface SessionTrack {

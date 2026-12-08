@@ -1,21 +1,22 @@
+import { AppText as Text } from '../../components/AppText';
 import React, { useState, useEffect } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  TouchableOpacity,
-  Alert,
+  TouchableOpacity
 } from 'react-native';
 import { useAuth } from '../../features/auth/AuthContext';
 import { authApi } from '../../api/auth.api';
 import { Button, Input, Card, Badge } from '../../components';
-import { colors, spacing, borderRadius, typography } from '../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import type { ConferenceEditionSummary } from '../../types/auth';
 
 export const LoginScreen: React.FC = () => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { login, isLoading } = useAuth();
 
   const [mode, setMode] = useState<'email' | 'registrationId'>('email');
@@ -206,7 +207,7 @@ export const LoginScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   keyboardView: {
     flex: 1,
     backgroundColor: colors.background,

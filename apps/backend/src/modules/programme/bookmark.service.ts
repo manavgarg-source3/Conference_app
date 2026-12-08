@@ -89,7 +89,7 @@ export class BookmarkService {
    * Idempotently delete a bookmark
    */
   async removeBookmark(context: AuthorizationContext, sessionId: string): Promise<{ sessionId: string; bookmarked: boolean }> {
-    const { conferenceEditionId, membershipId } = context;
+    const { conferenceEditionId, membershipId, userId } = context;
     if (!membershipId) {
       throw new AppError('Participant membership is required', 403, 'MEMBERSHIP_REQUIRED');
     }
@@ -101,6 +101,29 @@ export class BookmarkService {
         conferenceEditionId,
       },
     });
+
+    // Immediately cancel any unsent pending session reminders for this participant & session
+    if (userId) {
+      await this.client.notificationOutbox.updateMany({
+        where: {
+          type: 'SESSION_REMINDER',
+          recipientUserId: userId,
+          conferenceEditionId,
+          status: { in: ['PENDING', 'FAILED'] },
+          data: {
+            path: ['sessionId'],
+            equals: sessionId,
+          },
+        },
+        data: {
+          status: 'CANCELLED',
+          processedAt: new Date(),
+          lockedAt: null,
+          lockedBy: null,
+          lastError: 'Participant removed session bookmark',
+        },
+      });
+    }
 
     return { sessionId, bookmarked: false };
   }

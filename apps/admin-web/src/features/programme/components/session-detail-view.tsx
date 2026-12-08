@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Clock, Edit2, Layers, MapPin, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, CalendarClock, Clock, Edit2, History, Layers, MapPin, UserPlus, Users } from 'lucide-react';
 import type { ProgrammeTrack, SessionDetail, Venue } from '../api/programme-types';
-import { SessionStatusBadge, SessionTypeBadge, SpeakerRoleBadge } from './session-status-badge';
+import { PublishJobBadge, SessionStatusBadge, SessionTypeBadge, SpeakerRoleBadge } from './session-status-badge';
 import { SessionEditDialog } from './session-edit-dialog';
 import { SessionSpeakerAssignmentModal } from './session-speaker-assignment-modal';
 import { SessionLifecycleActions } from './session-lifecycle-actions';
+import { SchedulePublishDialog } from './schedule-publish-dialog';
+import { useSessionPublishingHistoryQuery } from '../hooks/use-programme';
 import { formatTimeInTimeZone } from '../utils/programme-time';
 
 interface SessionDetailViewProps {
@@ -31,6 +33,8 @@ export function SessionDetailView({
 }: SessionDetailViewProps) {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isSpeakerModalOpen, setIsSpeakerModalOpen] = useState(false);
+  const [isSchedulePublishOpen, setIsSchedulePublishOpen] = useState(false);
+  const { data: publishingHistory = [], isLoading: isLoadingHistory } = useSessionPublishingHistoryQuery(editionId, session.id);
 
   return (
     <div className="space-y-6" data-testid="session-detail-view">
@@ -49,6 +53,11 @@ export function SessionDetailView({
             <div className="flex items-center gap-2 flex-wrap">
               <SessionTypeBadge sessionType={session.sessionType} />
               <SessionStatusBadge status={session.status} />
+              <PublishJobBadge
+                publishJobStatus={session.publishJobStatus}
+                scheduledPublishAt={session.scheduledPublishAt}
+                timezone={session.timezone}
+              />
               {session.track && (
                 <span className="text-xs px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 font-medium">
                   {session.track.name}
@@ -76,7 +85,9 @@ export function SessionDetailView({
               editionId={editionId}
               sessionId={session.id}
               currentStatus={session.status}
+              publishJobStatus={session.publishJobStatus}
               canPublish={canPublish}
+              onSchedulePublish={() => setIsSchedulePublishOpen(true)}
             />
           </div>
         </div>
@@ -200,6 +211,48 @@ export function SessionDetailView({
         )}
       </div>
 
+      {/* Publishing History */}
+      <div className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <History className="w-5 h-5 text-[#0b192c]" />
+            <h3 className="text-base font-bold text-zinc-900">Publishing History</h3>
+          </div>
+          {canPublish && (session.status === 'DRAFT' || session.status === 'SCHEDULED') && (
+            <button
+              type="button"
+              onClick={() => setIsSchedulePublishOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded border border-indigo-200"
+            >
+              <CalendarClock className="w-3.5 h-3.5" />
+              {session.publishJobStatus === 'PENDING' ? 'Manage Schedule' : 'Schedule Publish'}
+            </button>
+          )}
+        </div>
+
+        {isLoadingHistory ? (
+          <p className="text-xs text-zinc-500">Loading publishing history...</p>
+        ) : publishingHistory.length === 0 ? (
+          <p className="text-xs text-zinc-500 italic">No publishing events recorded yet.</p>
+        ) : (
+          <div className="space-y-3">
+            {publishingHistory.map((entry) => (
+              <div key={entry.id} className="flex items-start justify-between gap-4 border-l-2 border-zinc-200 pl-3 py-1 text-xs">
+                <div>
+                  <p className="font-medium text-zinc-800">{entry.action.replace('programme.session.', '').replace(/_/g, ' ')}</p>
+                  {entry.actor && (
+                    <p className="text-zinc-500">by {entry.actor.name} ({entry.actor.email})</p>
+                  )}
+                </div>
+                <span className="text-zinc-400 whitespace-nowrap">
+                  {new Date(entry.createdAt).toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Edit Dialog */}
       {isEditOpen && (
         <SessionEditDialog
@@ -219,6 +272,15 @@ export function SessionDetailView({
           session={session}
           isOpen={isSpeakerModalOpen}
           onClose={() => setIsSpeakerModalOpen(false)}
+        />
+      )}
+
+      {/* Schedule Publish Dialog */}
+      {isSchedulePublishOpen && (
+        <SchedulePublishDialog
+          editionId={editionId}
+          session={session}
+          onClose={() => setIsSchedulePublishOpen(false)}
         />
       )}
     </div>

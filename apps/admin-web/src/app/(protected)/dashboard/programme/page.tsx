@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Calendar, CalendarDays, Layers, MapPin, Plus, ShieldAlert } from 'lucide-react';
+import { Calendar, CalendarDays, Clock, Layers, MapPin, Plus, ShieldAlert } from 'lucide-react';
 import { useSession } from '@/components/providers/session-provider';
 import { Card } from '@/components/ui/card';
 import type { SessionFilters, SessionRecord } from '@/features/programme/api/programme-types';
 import { ProgrammeOverviewCards } from '@/features/programme/components/programme-overview-card';
+import { SchedulePublishDialog } from '@/features/programme/components/schedule-publish-dialog';
 import { ScheduleView } from '@/features/programme/components/schedule-view';
 import { SessionCreateDialog } from '@/features/programme/components/session-create-dialog';
 import { SessionEditDialog } from '@/features/programme/components/session-edit-dialog';
@@ -13,6 +14,7 @@ import { SessionFiltersBar } from '@/features/programme/components/session-filte
 import { SessionPagination } from '@/features/programme/components/session-pagination';
 import { SessionSearch } from '@/features/programme/components/session-search';
 import { SessionTable } from '@/features/programme/components/session-table';
+import { SetDelayDialog } from '@/features/programme/components/set-delay-dialog';
 import { TrackManagementView } from '@/features/programme/components/track-management-view';
 import { VenueManagementView } from '@/features/programme/components/venue-management-view';
 import {
@@ -36,7 +38,9 @@ export default function ProgrammeHubPage() {
   const [activeTab, setActiveTab] = useState<'sessions' | 'schedule' | 'tracks' | 'venues'>('sessions');
   const [filters, setFilters] = useState<SessionFilters>({ page: 1, limit: 20 });
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isDelayOpen, setIsDelayOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<SessionRecord | null>(null);
+  const [schedulingSession, setSchedulingSession] = useState<SessionRecord | null>(null);
 
   const { data: overview, isLoading: isLoadingOverview } = useProgrammeOverviewQuery(activeConference?.id);
   const { data: tracks = [] } = useTracksQuery(activeConference?.id);
@@ -75,22 +79,42 @@ export default function ProgrammeHubPage() {
           </p>
         </div>
 
-        {canCreate && (
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="button button--primary"
-            disabled={!overview?.timezone}
-            title={!overview?.timezone ? 'Loading conference timezone' : undefined}
-          >
-            <Plus className="h-4 w-4" />
-            Add Session
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setIsDelayOpen(true)}
+              className="button button--secondary"
+              disabled={!overview?.timezone}
+            >
+              <Clock className="h-4 w-4" />
+              Set Delay
+            </button>
+          )}
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="button button--primary"
+              disabled={!overview?.timezone}
+              title={!overview?.timezone ? 'Loading conference timezone' : undefined}
+            >
+              <Plus className="h-4 w-4" />
+              Add Session
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Metrics Overview */}
-      <ProgrammeOverviewCards overview={overview} isLoading={isLoadingOverview} />
+      <ProgrammeOverviewCards
+        overview={overview}
+        isLoading={isLoadingOverview}
+        onFilterStatus={(status, publishJobStatus) => {
+          setActiveTab('sessions');
+          setFilters((prev) => ({ ...prev, status, publishJobStatus, page: 1 }));
+        }}
+      />
 
       {/* Navigation Tabs */}
       <Card className="overflow-hidden p-0">
@@ -170,6 +194,7 @@ export default function ProgrammeHubPage() {
               filters={filters}
               onChange={(updated) => setFilters((prev) => ({ ...prev, ...updated }))}
               tracks={tracks}
+              venues={venues}
               rooms={allRooms}
               onReset={() => setFilters({ page: 1, limit: filters.limit ?? 20 })}
             />
@@ -180,7 +205,9 @@ export default function ProgrammeHubPage() {
             isLoading={isLoadingSessions}
             error={sessionsError}
             onEdit={(session) => setEditingSession(session)}
+            onSchedulePublish={(session) => setSchedulingSession(session)}
             canEdit={canEdit}
+            canPublish={canSchedule}
           />
 
           {sessionsData && (
@@ -205,7 +232,7 @@ export default function ProgrammeHubPage() {
       )}
 
       {activeTab === 'venues' && activeConference?.id && (
-        <VenueManagementView editionId={activeConference.id} canManage={canManageVenues} />
+        <VenueManagementView editionId={activeConference.id} />
       )}
 
       {/* Create Session Dialog */}
@@ -230,6 +257,25 @@ export default function ProgrammeHubPage() {
           onClose={() => setEditingSession(null)}
           tracks={tracks}
           venues={venues}
+        />
+      )}
+
+      {/* Schedule Publish Dialog */}
+      {schedulingSession && activeConference?.id && (
+        <SchedulePublishDialog
+          editionId={activeConference.id}
+          session={schedulingSession}
+          onClose={() => setSchedulingSession(null)}
+        />
+      )}
+
+      {/* Set Delay Dialog */}
+      {isDelayOpen && activeConference?.id && (
+        <SetDelayDialog
+          editionId={activeConference.id}
+          isOpen={isDelayOpen}
+          onClose={() => setIsDelayOpen(false)}
+          sessions={sessionsData?.sessions ?? []}
         />
       )}
     </div>

@@ -1,16 +1,16 @@
+import { AppText as Text } from '../../components/AppText';
 import React, { useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   StyleSheet,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Card, Badge, Button, OfflineBanner } from '../../components';
-import { colors, spacing, borderRadius, typography } from '../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useAnnouncements } from '../../features/announcements/hooks/useAnnouncements';
 import { PriorityBadge } from '../../features/announcements/components';
@@ -29,6 +29,8 @@ export const AnnouncementDetailScreen: React.FC<AnnouncementDetailScreenProps> =
   navigation,
   route,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { conferenceEditionId, announcementId } = route.params;
   const { memberships } = useAuth();
 
@@ -158,7 +160,7 @@ export const AnnouncementDetailScreen: React.FC<AnnouncementDetailScreenProps> =
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

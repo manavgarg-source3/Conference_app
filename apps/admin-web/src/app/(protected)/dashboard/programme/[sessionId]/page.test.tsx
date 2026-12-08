@@ -4,6 +4,7 @@ import SessionDetailPage from './page';
 import { useSession } from '@/components/providers/session-provider';
 import {
   useSessionDetailQuery,
+  useSessionPublishingHistoryQuery,
   useTracksQuery,
   useVenuesQuery,
 } from '@/features/programme/hooks/use-programme';
@@ -18,6 +19,7 @@ vi.mock('@/components/providers/session-provider', () => ({
 
 vi.mock('@/features/programme/hooks/use-programme', () => ({
   useSessionDetailQuery: vi.fn(),
+  useSessionPublishingHistoryQuery: vi.fn(() => ({ data: [], isLoading: false })),
   useTracksQuery: vi.fn(),
   useVenuesQuery: vi.fn(),
   useTransitionSessionStatusMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),

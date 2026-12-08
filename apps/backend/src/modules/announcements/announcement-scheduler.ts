@@ -1,6 +1,7 @@
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { logger } from '../../common/logger/logger.js';
 import { AnnouncementService } from './announcement.service.js';
+import type { NotificationService } from '../notifications/notification.service.js';
 
 export const ANNOUNCEMENT_POLL_INTERVAL_MS = 15_000;
 const BATCH_SIZE = 25;
@@ -10,7 +11,9 @@ export class AnnouncementScheduler {
   private running = false;
   private readonly service: AnnouncementService;
 
-  constructor(client: PrismaClient) { this.service = new AnnouncementService(client); }
+  constructor(client: PrismaClient, notificationService?: NotificationService) {
+    this.service = new AnnouncementService(client, notificationService);
+  }
 
   start() {
     if (this.timer) return;

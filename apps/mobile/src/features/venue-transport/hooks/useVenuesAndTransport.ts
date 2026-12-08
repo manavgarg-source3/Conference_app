@@ -13,7 +13,7 @@ export const venueTransportKeys = {
   requests: (editionId: string, userId: string) => ['transport', 'requests', editionId, userId] as const,
 };
 
-export function useVenuesAndTransport(conferenceEditionId: string) {
+export function useVenuesAndTransport(conferenceEditionId: string, includeTransport = true) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const userId = user?.id || 'anonymous';
@@ -28,14 +28,14 @@ export function useVenuesAndTransport(conferenceEditionId: string) {
   const routesQuery = useQuery<TransportRouteItem[]>({
     queryKey: venueTransportKeys.routes(conferenceEditionId),
     queryFn: () => venueTransportApi.getRoutes(conferenceEditionId),
-    enabled: Boolean(conferenceEditionId),
+    enabled: Boolean(conferenceEditionId && includeTransport),
     staleTime: 1000 * 60 * 10, // 10 minutes
   });
 
   const requestsQuery = useQuery<{ items: TransportRequestItem[]; pagination: unknown }>({
     queryKey: venueTransportKeys.requests(conferenceEditionId, userId),
     queryFn: () => venueTransportApi.getMyRequests(conferenceEditionId),
-    enabled: Boolean(conferenceEditionId && user?.id),
+    enabled: Boolean(conferenceEditionId && includeTransport && user?.id),
     staleTime: 1000 * 60 * 2, // 2 minutes
   });
 
@@ -52,8 +52,7 @@ export function useVenuesAndTransport(conferenceEditionId: string) {
   const refetchAll = async () => {
     await Promise.all([
       venuesQuery.refetch(),
-      routesQuery.refetch(),
-      requestsQuery.refetch(),
+      ...(includeTransport ? [routesQuery.refetch(), requestsQuery.refetch()] : []),
     ]);
   };
 
@@ -62,11 +61,10 @@ export function useVenuesAndTransport(conferenceEditionId: string) {
     routes: routesQuery.data ?? [],
     myRequests: requestsQuery.data?.items ?? [],
     isLoading:
-      venuesQuery.isLoading || routesQuery.isLoading || requestsQuery.isLoading,
+      venuesQuery.isLoading || (includeTransport && (routesQuery.isLoading || requestsQuery.isLoading)),
     isRefetching:
       venuesQuery.isRefetching ||
-      routesQuery.isRefetching ||
-      requestsQuery.isRefetching,
+      (includeTransport && (routesQuery.isRefetching || requestsQuery.isRefetching)),
     cancelRequest: cancelMutation.mutateAsync,
     isCancelling: cancelMutation.isPending,
     refetch: refetchAll,

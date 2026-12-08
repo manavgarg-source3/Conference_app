@@ -3,6 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { ConferenceDashboardScreen } from '../../src/screens/dashboard/ConferenceDashboardScreen';
 import * as AuthContextModule from '../../src/features/auth/AuthContext';
 import * as UnreadCountModule from '../../src/features/announcements/hooks/useUnreadCount';
+import * as NotificationsModule from '../../src/features/notifications/hooks/useNotifications';
 import type { ConferenceMembership } from '../../src/types/conference';
 
 const mockMembership: ConferenceMembership = {
@@ -42,7 +43,7 @@ describe('ConferenceDashboardScreen', () => {
     jest.clearAllMocks();
   });
 
-  it('renders dedicated conference dashboard with participant identity badge and features', () => {
+  it('renders premium conference dashboard with top header, hero card, identity card, quick pass, 3-column grid, and bottom tabs', () => {
     jest.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: {
         id: 'u-1',
@@ -69,6 +70,14 @@ describe('ConferenceDashboardScreen', () => {
       refetch: jest.fn(),
     } as any);
 
+    jest.spyOn(NotificationsModule, 'useUnreadNotificationCount').mockReturnValue({
+      data: { unreadCount: 2, totalCount: 5 },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: jest.fn(),
+    } as any);
+
     let renderer: ReactTestRenderer.ReactTestRenderer;
     ReactTestRenderer.act(() => {
       renderer = ReactTestRenderer.create(
@@ -80,69 +89,93 @@ describe('ConferenceDashboardScreen', () => {
     });
 
     const root = renderer!.root;
-    // Hero title matches dynamic conference name
+
+    // 1. Top Header with User Initials (Alex Rivera -> AR) and Unread Badges
+    expect(root.findAllByProps({ children: 'AR' }).length).toBeGreaterThanOrEqual(1);
+    expect(root.findAllByProps({ children: 'GTS-2026' }).length).toBeGreaterThanOrEqual(1);
+
+    // 2. Conference Hero Card matches dynamic conference name & live status
     expect(root.findAllByProps({ children: 'Global Tech Summit 2026' }).length).toBeGreaterThanOrEqual(1);
-    // Participant identity
+    expect(root.findByProps({ children: 'LIVE NOW' })).toBeTruthy();
+
+    // 3. Participant Identity Card (Phase 3.C)
     expect(root.findByProps({ children: 'Alex Rivera' })).toBeTruthy();
     expect(root.findByProps({ children: 'REG-1001' })).toBeTruthy();
-    expect(root.findByProps({ children: '2 active' })).toBeTruthy();
-    // Features
+    expect(root.findByProps({ children: 'ATTENDEE' })).toBeTruthy();
+
+    // 4. Quick Pass Banner (Phase 3.E)
+    expect(root.findByProps({ children: 'Digital Pass is Ready' })).toBeTruthy();
+
+    // 5. 3-Column Grid Modules (Phase 3.D)
+    expect(root.findByProps({ children: 'CONFERENCE HUB' })).toBeTruthy();
     expect(root.findByProps({ children: 'Programme & Schedule' })).toBeTruthy();
     expect(root.findByProps({ children: 'Announcements' })).toBeTruthy();
     expect(root.findByProps({ children: '3 new' })).toBeTruthy();
     expect(root.findByProps({ children: 'Attendance & Digital Pass' })).toBeTruthy();
+    expect(root.findByProps({ children: 'Venue Map' })).toBeTruthy();
+    expect(root.findByProps({ children: 'Feedback & Surveys' })).toBeTruthy();
+    expect(root.findByProps({ children: 'Speakers & People' })).toBeTruthy();
+    expect(root.findByProps({ children: 'Help & Support' })).toBeTruthy();
+    expect(root.findByProps({ children: 'Profile & Settings' })).toBeTruthy();
 
-    // Schedule CTA button navigates to Schedule screen
-    const scheduleBtn = root.findByProps({ title: '📅 Browse Schedule & Bookmarks' });
-    expect(scheduleBtn).toBeTruthy();
-    ReactTestRenderer.act(() => {
-      scheduleBtn.props.onPress();
-    });
-    expect(mockNavigation.navigate).toHaveBeenCalledWith('Schedule', {
-      conferenceEditionId: 'ed-1',
-    });
+    // 6. Test Navigation from Grid Modules
+    const pressFeature = (title: string, targetRoute: string) => {
+      const titleNode = root.findByProps({ children: title });
+      let touchable: any = titleNode;
+      while (touchable && touchable.props?.onPress === undefined && touchable.parent) {
+        touchable = touchable.parent;
+      }
+      expect(touchable).toBeTruthy();
+      expect(touchable.props.disabled).toBe(false);
+      ReactTestRenderer.act(() => touchable.props.onPress());
+      expect(mockNavigation.navigate).toHaveBeenCalledWith(targetRoute, {
+        conferenceEditionId: 'ed-1',
+      });
+    };
 
-    // Announcements card navigates to Announcements screen
-    const announcementsText = root.findByProps({ children: 'Announcements' });
-    let current: any = announcementsText;
-    while (current && current.props?.onPress === undefined && current.parent) {
-      current = current.parent;
+    pressFeature('Programme & Schedule', 'Schedule');
+    pressFeature('Announcements', 'Announcements');
+    pressFeature('Attendance & Digital Pass', 'Attendance');
+    pressFeature('Venue Map', 'Venues');
+    pressFeature('Feedback & Surveys', 'Surveys');
+    pressFeature('Help & Support', 'HelpdeskDashboard');
+    pressFeature('Profile & Settings', 'Profile');
+
+    // 7. Test Quick Pass Navigation
+    const quickPassText = root.findByProps({ children: 'Digital Pass is Ready' });
+    let quickPassTouchable: any = quickPassText;
+    while (quickPassTouchable && quickPassTouchable.props?.onPress === undefined && quickPassTouchable.parent) {
+      quickPassTouchable = quickPassTouchable.parent;
     }
-    expect(current).toBeTruthy();
-    ReactTestRenderer.act(() => {
-      current.props.onPress();
-    });
-    expect(mockNavigation.navigate).toHaveBeenCalledWith('Announcements', {
-      conferenceEditionId: 'ed-1',
-    });
-
-    // Attendance card navigates to Attendance screen
-    const attendanceText = root.findByProps({ children: 'Attendance & Digital Pass' });
-    let attBtn: any = attendanceText;
-    while (attBtn && attBtn.props?.onPress === undefined && attBtn.parent) {
-      attBtn = attBtn.parent;
-    }
-    expect(attBtn).toBeTruthy();
-    ReactTestRenderer.act(() => {
-      attBtn.props.onPress();
-    });
+    expect(quickPassTouchable).toBeTruthy();
+    ReactTestRenderer.act(() => quickPassTouchable.props.onPress());
     expect(mockNavigation.navigate).toHaveBeenCalledWith('Attendance', {
       conferenceEditionId: 'ed-1',
     });
 
-    // Venues card navigates to Venues screen
-    const venuesText = root.findByProps({ children: 'Venues & Locations' });
-    let venBtn: any = venuesText;
-    while (venBtn && venBtn.props?.onPress === undefined && venBtn.parent) {
-      venBtn = venBtn.parent;
+    // 8. Test Fixed Bottom Navigation Tabs (Phase 4)
+    const agendaTab = root.findByProps({ children: 'Agenda' });
+    let agendaBtn: any = agendaTab;
+    while (agendaBtn && agendaBtn.props?.onPress === undefined && agendaBtn.parent) {
+      agendaBtn = agendaBtn.parent;
     }
-    expect(venBtn).toBeTruthy();
-    ReactTestRenderer.act(() => {
-      venBtn.props.onPress();
-    });
-    expect(mockNavigation.navigate).toHaveBeenCalledWith('Venues', {
+    expect(agendaBtn).toBeTruthy();
+    ReactTestRenderer.act(() => agendaBtn.props.onPress());
+    expect(mockNavigation.navigate).toHaveBeenCalledWith('Schedule', {
       conferenceEditionId: 'ed-1',
     });
+
+    const peopleTab = root.findByProps({ children: 'People' });
+    let peopleBtn: any = peopleTab;
+    while (peopleBtn && peopleBtn.props?.onPress === undefined && peopleBtn.parent) {
+      peopleBtn = peopleBtn.parent;
+    }
+    expect(peopleBtn).toBeTruthy();
+    ReactTestRenderer.act(() => peopleBtn.props.onPress());
+    expect(mockNavigation.navigate).toHaveBeenCalledWith('Schedule', {
+      conferenceEditionId: 'ed-1',
+    });
+    ReactTestRenderer.act(() => renderer!.unmount());
   });
 
   it('renders error state when conference is not found', () => {
@@ -158,6 +191,14 @@ describe('ConferenceDashboardScreen', () => {
       refreshCurrentUser: jest.fn(),
     });
 
+    jest.spyOn(NotificationsModule, 'useUnreadNotificationCount').mockReturnValue({
+      data: { unreadCount: 0, totalCount: 0 },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: jest.fn(),
+    } as any);
+
     let renderer: ReactTestRenderer.ReactTestRenderer;
     ReactTestRenderer.act(() => {
       renderer = ReactTestRenderer.create(
@@ -170,5 +211,6 @@ describe('ConferenceDashboardScreen', () => {
 
     const root = renderer!.root;
     expect(root.findByProps({ children: 'Conference Not Found' })).toBeTruthy();
+    ReactTestRenderer.act(() => renderer!.unmount());
   });
 });

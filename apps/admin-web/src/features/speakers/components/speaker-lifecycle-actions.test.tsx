@@ -8,6 +8,8 @@ import type { SpeakerRecord } from '../api/speaker-types';
 vi.mock('../hooks/use-speakers', () => ({
   useTransitionSpeakerStatusMutation: vi.fn(),
   useResendSpeakerInvitationMutation: vi.fn(),
+  useRevokeSpeakerAccountMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useReactivateSpeakerAccountMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/components/providers/toast-provider', () => ({
@@ -26,14 +28,23 @@ describe('SpeakerLifecycleActions', () => {
     displayName: 'Dr. Jane Smith',
     name: 'Jane Smith',
     email: 'jane@example.com',
+    phone: null,
     registrationId: 'SPK-1',
     membershipStatus: 'ACTIVE',
+    accountStatus: 'ACTIVE',
+    activationStatus: 'ACTIVATED',
+    invitationStatus: 'ACCEPTED',
+    assignedSessionsCount: 0,
     bio: null,
     designation: null,
     affiliation: null,
     department: null,
     country: null,
+    city: null,
     expertise: [],
+    experience: null,
+    speakerType: null,
+    linkedinUrl: null,
     websiteUrl: null,
     photoUrl: null,
     status: 'DRAFT',
@@ -85,16 +96,16 @@ describe('SpeakerLifecycleActions', () => {
     const confirmBtn = screen.getByText(/Confirm Speaker/i);
     fireEvent.click(confirmBtn);
 
-    expect(screen.getByText(/Confirm Speaker Status Change/i)).toBeInTheDocument();
+    expect(screen.getByText(/Confirm Status Change/i)).toBeInTheDocument();
 
-    const submitConfirm = screen.getByRole('button', { name: /Confirm: CONFIRMED/i });
+    const submitConfirm = screen.getByRole('button', { name: /^Confirm$/i });
     fireEvent.click(submitConfirm);
 
     await waitFor(() => {
       expect(mutateTransition).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'CONFIRMED' }),
       );
-      expect(notifyMock).toHaveBeenCalledWith('Speaker status changed to CONFIRMED.');
+      expect(notifyMock).toHaveBeenCalledWith('Speaker status updated to CONFIRMED.');
     });
   });
 
@@ -115,18 +126,18 @@ describe('SpeakerLifecycleActions', () => {
     render(
       <SpeakerLifecycleActions
         conferenceEditionId="conf-1"
-        speaker={{ ...mockSpeaker, membershipStatus: 'PENDING' }}
+        speaker={{ ...mockSpeaker, membershipStatus: 'PENDING', accountStatus: 'PENDING' }}
         canManageStatus={false}
         canResendInvitation={true}
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Resend activation email/i }));
-    expect(screen.getByRole('alertdialog', { name: /Resend activation email/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Send new link/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Resend Invitation/i }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Confirm Resend/i }));
     await waitFor(() => {
       expect(mutateResend).toHaveBeenCalledOnce();
-      expect(notifyMock).toHaveBeenCalledWith('A new activation email was sent to the speaker.');
+      expect(notifyMock).toHaveBeenCalledWith('Speaker activation email sent.');
     });
   });
 
@@ -139,7 +150,7 @@ describe('SpeakerLifecycleActions', () => {
         canResendInvitation={true}
       />,
     );
-    expect(screen.queryByRole('button', { name: /Resend activation email/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Resend Invitation/i })).not.toBeInTheDocument();
   });
 });
 

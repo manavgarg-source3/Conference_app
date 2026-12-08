@@ -24,14 +24,23 @@ describe('SpeakerEditDialog', () => {
     displayName: 'Dr. Jane Smith',
     name: 'Jane Smith',
     email: 'jane@example.com',
+    phone: null,
     registrationId: 'SPK-1',
     membershipStatus: 'ACTIVE',
+    accountStatus: 'ACTIVE',
+    activationStatus: 'ACTIVATED',
+    invitationStatus: 'ACCEPTED',
+    assignedSessionsCount: 0,
     bio: 'Original biography.',
     designation: 'Fellow',
     affiliation: 'MIT',
     department: 'CS',
     country: 'USA',
+    city: null,
     expertise: ['AI'],
+    experience: null,
+    speakerType: null,
+    linkedinUrl: null,
     websiteUrl: 'https://jane.example.org',
     photoUrl: null,
     status: 'CONFIRMED',
@@ -62,7 +71,7 @@ describe('SpeakerEditDialog', () => {
       />,
     );
 
-    const bioInput = screen.getByPlaceholderText(/Speaker professional biography/i);
+    const bioInput = screen.getByLabelText(/Biography/i);
     expect(bioInput).toHaveValue('Original biography.');
 
     fireEvent.change(bioInput, { target: { value: 'Updated biography with new publications.' } });
@@ -76,7 +85,7 @@ describe('SpeakerEditDialog', () => {
           bio: 'Updated biography with new publications.',
         }),
       );
-      expect(notifyMock).toHaveBeenCalledWith('Speaker profile details have been successfully saved.');
+      expect(notifyMock).toHaveBeenCalledWith('Speaker profile updated.');
       expect(onClose).toHaveBeenCalled();
     });
   });

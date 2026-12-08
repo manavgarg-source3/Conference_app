@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, ViewProps } from 'react-native';
-import { colors, spacing, borderRadius } from '../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface CardProps extends ViewProps {
   variant?: 'elevated' | 'outlined' | 'flat';
@@ -12,6 +12,8 @@ export const Card: React.FC<CardProps> = ({
   style,
   ...rest
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   return (
     <View
       style={[
@@ -28,7 +30,7 @@ export const Card: React.FC<CardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   base: {
     borderRadius: borderRadius.lg,
     padding: spacing.lg,

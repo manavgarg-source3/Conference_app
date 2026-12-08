@@ -47,12 +47,13 @@ describe('programmeApi', () => {
       page: 1,
       limit: 20,
       q: 'Quantum',
+      venueId: '660e8400-e29b-41d4-a716-446655440009',
       status: 'SCHEDULED',
     });
 
     expect(result).toEqual(mockData);
     expect(spy).toHaveBeenCalledWith(
-      expect.stringContaining(`/admin/conferences/${editionId}/programme/sessions?`),
+      expect.stringContaining('venueId=660e8400-e29b-41d4-a716-446655440009'),
       expect.objectContaining({ method: 'GET' }),
     );
   });

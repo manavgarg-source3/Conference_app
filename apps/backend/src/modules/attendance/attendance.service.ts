@@ -145,8 +145,8 @@ export class AttendanceService {
         sessionId: sa.sessionId,
         sessionTitle: sa.session.title,
         sessionDate: sa.session.sessionDate,
-        startTime: sa.session.startTime.toISOString(),
-        endTime: sa.session.endTime.toISOString(),
+        startTime: sa.session.startTime ? sa.session.startTime.toISOString() : null,
+        endTime: sa.session.endTime ? sa.session.endTime.toISOString() : null,
         roomName: sa.session.room?.name ?? null,
         status: sa.status,
         checkInAt: sa.checkInAt ? sa.checkInAt.toISOString() : null,
@@ -305,8 +305,97 @@ export class AttendanceService {
     const session = await this.db.session.findFirst({ where: { id: sessionId, conferenceEditionId: ctx.conferenceEditionId, status: { in: ['PUBLISHED', 'COMPLETED'] } }, select: { id: true, title: true, status: true } });
     if (!session) throw notFound();
     const memberships = await this.db.conferenceMembership.findMany({ where: { conferenceEditionId: ctx.conferenceEditionId, status: 'ACTIVE', participantProfile: { isNot: null }, ...(q ? { OR: [{ registrationId: { contains: q, mode: 'insensitive' } }, { user: { name: { contains: q, mode: 'insensitive' } } }] } : {}) },
-      select: { id: true, registrationId: true, user: { select: { name: true } }, sessionAttendances: { where: { sessionId }, select: { id: true, status: true, checkInAt: true, checkOutAt: true } } }, take: 100, orderBy: { registrationId: 'asc' } });
+      select: { id: true, registrationId: true, user: { select: { name: true } }, sessionAttendances: { where: { sessionId }, select: { id: true, status: true, checkInAt: true, checkOutAt: true, checkInMethod: true } } }, take: 100, orderBy: { registrationId: 'asc' } });
     return { session, participants: memberships.map((m) => ({ membershipId: m.id, registrationId: m.registrationId, name: m.user.name, attendance: m.sessionAttendances[0] ?? null })) };
+  }
+
+  async scanSessionToken(ctx: AuthorizationContext, sessionId: string, token: string) {
+    let payload;
+    try {
+      ({ payload } = await jwtVerify(token, attendanceKey, {
+        issuer: 'conference-platform-attendance',
+        audience: 'attendance-scan',
+        algorithms: ['HS256'],
+      }));
+    } catch {
+      throw new AppError(
+        'Attendance QR token is invalid, expired, or for another conference.',
+        400,
+        'INVALID_ATTENDANCE_TOKEN',
+      );
+    }
+    if (
+      payload.eid !== ctx.conferenceEditionId ||
+      typeof payload.mid !== 'string' ||
+      typeof payload.exp !== 'number' ||
+      typeof payload.jti !== 'string' ||
+      !payload.jti
+    ) {
+      throw new AppError(
+        'Attendance QR token is invalid, expired, or for another conference.',
+        400,
+        'INVALID_ATTENDANCE_TOKEN',
+      );
+    }
+
+    const session = await this.db.session.findFirst({
+      where: { id: sessionId, conferenceEditionId: ctx.conferenceEditionId, status: 'PUBLISHED' },
+      select: { id: true },
+    });
+    if (!session) throw notFound();
+
+    const participant = await this.db.conferenceMembership.findFirst({
+      where: {
+        id: payload.mid,
+        conferenceEditionId: ctx.conferenceEditionId,
+        status: 'ACTIVE',
+        participantProfile: { isNot: null },
+      },
+      select: { id: true, registrationId: true, user: { select: { name: true } } },
+    });
+    if (!participant) {
+      throw new AppError(
+        'Attendance QR token is invalid, expired, or for another conference.',
+        400,
+        'INVALID_ATTENDANCE_TOKEN',
+      );
+    }
+
+    try {
+      return await this.db.$transaction(async (tx) => {
+        const existing = await tx.sessionAttendance.findUnique({
+          where: { sessionId_membershipId: { sessionId, membershipId: participant.id } },
+        });
+        if (existing) {
+          return { attendance: existing, duplicate: true, participant };
+        }
+        const attendance = await tx.sessionAttendance.create({
+          data: {
+            sessionId,
+            conferenceEditionId: ctx.conferenceEditionId,
+            membershipId: participant.id,
+            status: 'PRESENT',
+            operatorMembershipId: ctx.membershipId,
+            checkInMethod: 'QR_SCAN',
+            checkInAt: new Date(),
+          },
+        });
+        await this.audit(tx, ctx, 'attendance.session.mark', 'SessionAttendance', attendance.id, {
+          before: null,
+          after: 'PRESENT',
+          method: 'QR_SCAN',
+        });
+        return { attendance, duplicate: false, participant };
+      });
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+        const raced = await this.db.sessionAttendance.findUnique({
+          where: { sessionId_membershipId: { sessionId, membershipId: participant.id } },
+        });
+        if (raced) return { attendance: raced, duplicate: true, participant };
+      }
+      throw error;
+    }
   }
 
   async markSession(ctx: AuthorizationContext, sessionId: string, registrationId: string, status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED', reason?: string) {
@@ -372,4 +461,218 @@ export class AttendanceService {
       GROUP BY sa."sessionId", s."title", sa."status" ORDER BY s."title", sa."status"`);
     return { timezone: edition.timezone, eventByDate, sessionSummary };
   }
+
+  // ---------------------------------------------------------------------------
+  // GEOFENCING METHODS
+  // ---------------------------------------------------------------------------
+
+  async listGeofences(ctx: AuthorizationContext) {
+    return this.db.attendanceGeofence.findMany({
+      where: { conferenceEditionId: ctx.conferenceEditionId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        session: { select: { id: true, title: true } },
+      },
+    });
+  }
+
+  async createGeofence(
+    ctx: AuthorizationContext,
+    input: {
+      name: string;
+      latitude: number;
+      longitude: number;
+      radiusMeters?: number | undefined;
+      sessionId?: string | null | undefined;
+      isActive?: boolean | undefined;
+    },
+  ) {
+    if (input.sessionId) {
+      const session = await this.db.session.findFirst({
+        where: { id: input.sessionId, conferenceEditionId: ctx.conferenceEditionId },
+      });
+      if (!session) throw new AppError('Session not found.', 404, 'SESSION_NOT_FOUND');
+    }
+
+    const geofence = await this.db.attendanceGeofence.create({
+      data: {
+        conferenceEditionId: ctx.conferenceEditionId,
+        sessionId: input.sessionId ?? null,
+        name: input.name,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        radiusMeters: input.radiusMeters ?? 100,
+        isActive: input.isActive ?? true,
+      },
+    });
+
+    await this.audit(this.db, ctx, 'attendance.geofence.create', 'AttendanceGeofence', geofence.id, {
+      name: geofence.name,
+      radiusMeters: geofence.radiusMeters,
+      sessionId: geofence.sessionId,
+    });
+
+    return geofence;
+  }
+
+  async deleteGeofence(ctx: AuthorizationContext, id: string) {
+    const geofence = await this.db.attendanceGeofence.findFirst({
+      where: { id, conferenceEditionId: ctx.conferenceEditionId },
+    });
+    if (!geofence) throw notFound();
+
+    await this.db.attendanceGeofence.delete({ where: { id } });
+    await this.audit(this.db, ctx, 'attendance.geofence.delete', 'AttendanceGeofence', id, {
+      name: geofence.name,
+    });
+    return { success: true };
+  }
+
+  async geofenceCheckIn(
+    userId: string,
+    editionId: string,
+    input: {
+      latitude: number;
+      longitude: number;
+      accuracyMeters?: number | undefined;
+      sessionId?: string | undefined;
+    },
+  ) {
+    const membership = await this.db.conferenceMembership.findFirst({
+      where: { userId, conferenceEditionId: editionId, status: 'ACTIVE' },
+      select: { id: true, registrationId: true },
+    });
+    if (!membership) {
+      throw new AppError('Active conference membership required.', 403, 'MEMBERSHIP_REQUIRED');
+    }
+
+    if (input.accuracyMeters != null && input.accuracyMeters > 150) {
+      throw new AppError(
+        `GPS accuracy (${Math.round(input.accuracyMeters)}m) is too low for physical presence verification. Please move to an open area or seek staff assistance.`,
+        400,
+        'INACCURATE_GPS',
+      );
+    }
+
+    const geofences = await this.db.attendanceGeofence.findMany({
+      where: {
+        conferenceEditionId: editionId,
+        isActive: true,
+        ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+      },
+    });
+
+    if (geofences.length === 0) {
+      const generalGeofences = await this.db.attendanceGeofence.findMany({
+        where: { conferenceEditionId: editionId, isActive: true, sessionId: null },
+      });
+      if (generalGeofences.length === 0) {
+        throw new AppError('No active check-in geofences configured for this conference.', 404, 'NO_GEOFENCE_CONFIGURED');
+      }
+      geofences.push(...generalGeofences);
+    }
+
+    let closestDistance = Infinity;
+    let matchedGeofence: typeof geofences[0] | null = null;
+
+    for (const fence of geofences) {
+      const dist = calculateHaversineDistanceMeters(
+        input.latitude,
+        input.longitude,
+        Number(fence.latitude),
+        Number(fence.longitude),
+      );
+      if (dist < closestDistance) {
+        closestDistance = dist;
+      }
+      if (dist <= fence.radiusMeters) {
+        matchedGeofence = fence;
+        break;
+      }
+    }
+
+    if (!matchedGeofence) {
+      throw new AppError(
+        `Outside check-in perimeter. Distance is ${Math.round(closestDistance)}m from the check-in point (allowed radius is ${geofences[0]?.radiusMeters ?? 100}m).`,
+        400,
+        'OUTSIDE_GEOFENCE',
+      );
+    }
+
+    if (input.sessionId) {
+      const existing = await this.db.sessionAttendance.findUnique({
+        where: {
+          sessionId_membershipId: {
+            sessionId: input.sessionId,
+            membershipId: membership.id,
+          },
+        },
+      });
+      if (existing) {
+        throw new AppError('Already checked in for this session.', 409, 'ALREADY_CHECKED_IN');
+      }
+      const attendance = await this.db.sessionAttendance.create({
+        data: {
+          conferenceEditionId: editionId,
+          sessionId: input.sessionId,
+          membershipId: membership.id,
+          status: 'PRESENT',
+          checkInAt: new Date(),
+          checkInMethod: 'GEOFENCE',
+        },
+      });
+      return {
+        type: 'SESSION' as const,
+        sessionId: input.sessionId,
+        geofenceName: matchedGeofence.name,
+        distanceMeters: Math.round(closestDistance),
+        attendanceId: attendance.id,
+        checkInAt: attendance.checkInAt,
+      };
+    }
+
+    const latest = await this.db.eventAttendance.findFirst({
+      where: { conferenceEditionId: editionId, membershipId: membership.id },
+      orderBy: { checkInAt: 'desc' },
+    });
+    if (latest && latest.status === 'CHECKED_IN') {
+      throw new AppError('Participant is already checked in to the conference.', 409, 'ALREADY_CHECKED_IN');
+    }
+
+    const attendance = await this.db.eventAttendance.create({
+      data: {
+        conferenceEditionId: editionId,
+        membershipId: membership.id,
+        checkInMethod: 'GEOFENCE',
+        status: 'CHECKED_IN',
+      },
+    });
+
+    return {
+      type: 'EVENT' as const,
+      geofenceName: matchedGeofence.name,
+      distanceMeters: Math.round(closestDistance),
+      attendanceId: attendance.id,
+      checkInAt: attendance.checkInAt,
+    };
+  }
+}
+
+function calculateHaversineDistanceMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const R = 6371000;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
 }

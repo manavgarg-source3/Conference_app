@@ -58,6 +58,8 @@ describe('ReportsPage', () => {
   });
 
   it('exports only the displayed current-page rows', async () => {
+    permissions.add('report.export');
+    permissions.add('participant.export');
     const createObjectURL = vi.fn(() => 'blob:report');
     const revokeObjectURL = vi.fn();
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -74,6 +76,7 @@ describe('ReportsPage', () => {
 
   it('hides previous-category rows and disables export while the new report is loading', async () => {
     permissions.add('speaker.read');
+    permissions.add('report.export');
     let finishLoad!: (data: { speakers: never[]; pagination: { page: number; limit: number; total: number; totalPages: number } }) => void;
     vi.mocked(speakerApi.list).mockReturnValue(new Promise((resolve) => { finishLoad = resolve; }) as never);
     render(<ReportsPage />);
@@ -92,6 +95,24 @@ describe('ReportsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Volunteers' }));
     expect(await screen.findByText(/not connected to a backend endpoint yet/i)).toBeInTheDocument();
     expect(participantApi.list).not.toHaveBeenCalled();
+  });
+
+  it('requires report.export and participant.export to download participant records', async () => {
+    permissions.add('report.export');
+    const { rerender } = render(<ReportsPage />);
+    await screen.findByText('Asha Sharma');
+    expect(screen.queryByRole('button', { name: /Export current page CSV/ })).not.toBeInTheDocument();
+    permissions.add('participant.export');
+    // A permission change rerenders through the live session context in the app.
+    // Re-render with the updated permission set to verify the actual control contract.
+    rerender(<ReportsPage />);
+    expect(await screen.findByRole('button', { name: /Export current page CSV/ })).toBeInTheDocument();
+  });
+
+  it('does not offer report export to read-only users', async () => {
+    render(<ReportsPage />);
+    await screen.findByText('Asha Sharma');
+    expect(screen.queryByRole('button', { name: /Export current page CSV/ })).not.toBeInTheDocument();
   });
 
   it('does not render report categories when report access is absent', () => {

@@ -7,6 +7,9 @@ export const VALID_SPEAKER_TRANSITIONS: Record<SpeakerStatus, readonly SpeakerSt
   DECLINED: ['INVITED', 'WITHDRAWN'],
   WITHDRAWN: ['DRAFT', 'INVITED'],
 };
+export type AccountStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'LOCKED';
+export type ActivationStatus = 'ACTIVATED' | 'PENDING';
+export type SpeakerInvitationStatus = 'PENDING' | 'SENT' | 'FAILED' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED' | null;
 
 export interface SpeakerRecord {
   id: string;
@@ -15,20 +18,60 @@ export interface SpeakerRecord {
   displayName: string | null;
   name: string;
   email: string;
+  phone: string | null;
   registrationId: string;
   membershipStatus: string;
+  accountStatus: AccountStatus;
+  activationStatus: ActivationStatus;
+  invitationStatus: SpeakerInvitationStatus;
+  assignedSessionsCount: number;
   bio: string | null;
   designation: string | null;
   affiliation: string | null;
   department: string | null;
   country: string | null;
+  city: string | null;
   expertise: string[];
+  experience: string | null;
+  speakerType: string | null;
+  linkedinUrl: string | null;
   websiteUrl: string | null;
   photoUrl: string | null;
   status: SpeakerStatus;
   internalNotes: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SpeakerAssignedSession {
+  id: string;
+  title: string;
+  sessionType: string;
+  status: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  role: string;
+}
+
+export interface SpeakerAuditEntry {
+  id: string;
+  action: string;
+  actorName: string | null;
+  createdAt: string;
+  metadata: Record<string, unknown> | null;
+}
+
+export interface SpeakerDetailRecord extends SpeakerRecord {
+  joinedAt: string | null;
+  lastLoginAt: string | null;
+  invitation: {
+    status: SpeakerInvitationStatus;
+    sentAt: string | null;
+    expiresAt: string | null;
+    lastDeliveryStatus: 'SENT' | 'FAILED' | 'PENDING' | null;
+  };
+  assignedSessions: SpeakerAssignedSession[];
+  auditHistory: SpeakerAuditEntry[];
 }
 
 export interface SpeakerPagination {
@@ -38,7 +81,7 @@ export interface SpeakerPagination {
   totalPages: number;
 }
 
-export interface SpeakerDirectoryResponse {
+export interface SpeakerDirectoryPage {
   speakers: SpeakerRecord[];
   pagination: SpeakerPagination;
 }
@@ -48,7 +91,12 @@ export interface SpeakerDirectoryFilters {
   limit?: number;
   search?: string;
   status?: SpeakerStatus;
+  speakerType?: string;
   country?: string;
+  invitationStatus?: Exclude<SpeakerInvitationStatus, null>;
+  sessionFilter?: 'ASSIGNED' | 'UNASSIGNED';
+  accountStatus?: AccountStatus;
+  missingProfile?: 'true' | 'false';
   sortBy?: 'createdAt' | 'displayName' | 'name' | 'status';
   sortOrder?: 'asc' | 'desc';
 }
@@ -72,7 +120,11 @@ export interface CreateSpeakerFromMemberInput {
   affiliation?: string;
   department?: string;
   country?: string;
+  city?: string;
   expertise?: string[];
+  experience?: string;
+  speakerType?: string;
+  linkedinUrl?: string;
   websiteUrl?: string;
   photoUrl?: string;
   status?: 'DRAFT' | 'INVITED' | 'CONFIRMED';
@@ -90,13 +142,19 @@ export interface InviteExternalSpeakerInput {
   affiliation?: string;
   department?: string;
   country?: string;
+  city?: string;
   expertise?: string[];
+  experience?: string;
+  speakerType?: string;
+  linkedinUrl?: string;
   websiteUrl?: string;
   photoUrl?: string;
+  status?: 'DRAFT' | 'INVITED' | 'CONFIRMED';
   internalNotes?: string;
+  password?: string;
 }
 
-export interface CreatedExternalSpeakerResponse {
+export interface CreatedExternalSpeaker {
   speakerId: string;
   membershipId: string;
   userId: string;
@@ -104,19 +162,29 @@ export interface CreatedExternalSpeakerResponse {
   name: string;
   email: string;
   status: SpeakerStatus;
-  invitationDeliveryStatus: 'SENT' | 'FAILED';
+  accountStatus: 'PENDING' | 'ACTIVE';
+  membershipStatus: 'PENDING' | 'ACTIVE';
+  creationMethod: 'PASSWORD_CREATED' | 'INVITATION_SENT';
+  invitationDeliveryStatus: 'SENT' | 'FAILED' | 'NOT_REQUIRED';
 }
 
 export interface UpdateSpeakerProfileInput {
+  name?: string;
+  phone?: string | null;
   displayName?: string | null;
   bio?: string | null;
   designation?: string | null;
   affiliation?: string | null;
   department?: string | null;
   country?: string | null;
+  city?: string | null;
   expertise?: string[];
+  experience?: string | null;
+  speakerType?: string | null;
+  linkedinUrl?: string | null;
   websiteUrl?: string | null;
   photoUrl?: string | null;
+  status?: SpeakerStatus;
   internalNotes?: string | null;
 }
 
@@ -125,3 +193,33 @@ export interface TransitionSpeakerStatusInput {
   reason?: string;
 }
 
+export interface SpeakerOverviewAnalytics {
+  kpis: {
+    totalSpeakers: number;
+    activeSpeakers: number;
+    pendingInvitations: number;
+    acceptedInvitations: number;
+    expiredOrFailedInvitations: number;
+    speakersWithSessions: number;
+    speakersWithoutSessions: number;
+    revokedAccounts: number;
+  };
+  distribution: {
+    byStatus: Array<{ status: string; count: number }>;
+    byType: Array<{ speakerType: string; count: number }>;
+    byOrganization: Array<{ organization: string; count: number }>;
+  };
+  sessions: {
+    totalSessionAssignments: number;
+    upcomingSessionsCount: number;
+    multiSessionSpeakersCount: number;
+  };
+  needsAttention: {
+    pendingInvitationsCount: number;
+    expiredOrFailedInvitationsCount: number;
+    missingProfilesCount: number;
+    unassignedSpeakersCount: number;
+    revokedAccountsCount: number;
+  };
+  recentActivity: SpeakerAuditEntry[];
+}

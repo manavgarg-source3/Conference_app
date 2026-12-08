@@ -1,11 +1,23 @@
 'use client';
 
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ArrowUpDown, Eye, Inbox, LoaderCircle, ShieldAlert } from 'lucide-react';
+import {
+  ArrowUpDown,
+  Check,
+  Copy,
+  Edit2,
+  Eye,
+  Inbox,
+  Mail,
+  MoreHorizontal,
+  RotateCcw,
+  ShieldAlert,
+  ShieldBan,
+} from 'lucide-react';
 import type { ParticipantDirectoryRecord } from '../api/participant-types';
 import {
   AccountStatusBadge,
-  ActivationStatusBadge,
   MembershipStatusBadge,
 } from './participant-status-badge';
 
@@ -20,6 +32,49 @@ interface ParticipantTableProps {
   sortBy?: 'createdAt' | 'name' | 'registrationId';
   sortOrder?: 'asc' | 'desc';
   onSortChange?: (field: 'createdAt' | 'name' | 'registrationId') => void;
+  canUpdate?: boolean;
+  canInvite?: boolean;
+  canRevoke?: boolean;
+  onEdit?: (participant: ParticipantDirectoryRecord) => void;
+  onResendInvitation?: (participant: ParticipantDirectoryRecord) => void;
+  onRevokeAccount?: (participant: ParticipantDirectoryRecord) => void;
+  onReactivateAccount?: (participant: ParticipantDirectoryRecord) => void;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
+
+function InvitationStatusPill({ status }: { status: ParticipantDirectoryRecord['invitationStatus'] }) {
+  if (!status) {
+    return <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Direct Account</span>;
+  }
+  const palette: Record<NonNullable<typeof status>, { bg: string; fg: string; label: string }> = {
+    SENT: { bg: '#e0f2fe', fg: '#0369a1', label: 'Sent' },
+    ACCEPTED: { bg: '#dcfce7', fg: '#166534', label: 'Accepted' },
+    PENDING: { bg: '#fef3c7', fg: '#92400e', label: 'Pending' },
+    FAILED: { bg: '#fee2e2', fg: '#b91c1c', label: 'Failed' },
+    EXPIRED: { bg: '#f1f5f9', fg: '#475569', label: 'Expired' },
+    REVOKED: { bg: '#fee2e2', fg: '#991b1b', label: 'Revoked' },
+  };
+  const style = palette[status];
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        padding: '2px 8px',
+        borderRadius: '999px',
+        fontSize: '0.72rem',
+        fontWeight: 600,
+        backgroundColor: style.bg,
+        color: style.fg,
+      }}
+    >
+      {style.label}
+    </span>
+  );
 }
 
 export function ParticipantTable({
@@ -33,20 +88,52 @@ export function ParticipantTable({
   sortBy,
   sortOrder,
   onSortChange,
+  canUpdate = false,
+  canInvite = false,
+  canRevoke = false,
+  onEdit,
+  onResendInvitation,
+  onRevokeAccount,
+  onReactivateAccount,
 }: ParticipantTableProps) {
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleCopyRegId = async (regId: string) => {
+    try {
+      await navigator.clipboard.writeText(regId);
+      setCopiedId(regId);
+      setTimeout(() => setCopiedId(null), 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
   if (isLoading) {
     return (
-      <div
-        style={{
-          display: 'grid',
-          placeItems: 'center',
-          minHeight: '260px',
-          color: '#6b7280',
-          gap: '12px',
-        }}
-      >
-        <LoaderCircle className="spin" size={28} style={{ color: 'var(--color-brand-700)' }} />
-        <span style={{ fontSize: '0.85rem' }}>Loading participants…</span>
+      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }} aria-busy="true" aria-label="Loading participants">
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <div
+            key={idx}
+            style={{
+              height: '52px',
+              borderRadius: '8px',
+              backgroundColor: '#f1f5f9',
+              opacity: 1 - idx * 0.1,
+            }}
+          />
+        ))}
       </div>
     );
   }
@@ -105,61 +192,6 @@ export function ParticipantTable({
   }
 
   if (participants.length === 0) {
-    if (hasFilters) {
-      return (
-        <div
-          style={{
-            display: 'grid',
-            placeItems: 'center',
-            minHeight: '240px',
-            textAlign: 'center',
-            padding: '24px',
-            gap: '10px',
-            color: '#6b7280',
-          }}
-        >
-          <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '12px',
-              backgroundColor: '#f3f4f6',
-              display: 'grid',
-              placeItems: 'center',
-              color: '#9ca3af',
-            }}
-          >
-            <Inbox size={22} />
-          </div>
-          <div>
-            <strong style={{ display: 'block', color: '#374151', fontSize: '0.95rem' }}>
-              No matching participants found
-            </strong>
-            <p style={{ margin: '4px 0 0', fontSize: '0.82rem' }}>
-              No records match your active search or filter criteria. Try adjusting your query.
-            </p>
-          </div>
-          {onClearFilters && (
-            <button
-              type="button"
-              onClick={onClearFilters}
-              style={{
-                marginTop: '4px',
-                padding: '6px 12px',
-                borderRadius: '6px',
-                border: '1px solid #d1d5db',
-                backgroundColor: '#ffffff',
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-              }}
-            >
-              Clear filters
-            </button>
-          )}
-        </div>
-      );
-    }
-
     return (
       <div
         style={{
@@ -172,112 +204,118 @@ export function ParticipantTable({
           color: '#6b7280',
         }}
       >
-        <div
-          style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '12px',
-            backgroundColor: '#f3f4f6',
-            display: 'grid',
-            placeItems: 'center',
-            color: '#9ca3af',
-          }}
-        >
-          <Inbox size={22} />
-        </div>
+        <Inbox size={32} style={{ color: '#94a3b8' }} />
         <div>
-          <strong style={{ display: 'block', color: '#374151', fontSize: '0.95rem' }}>
-            No participants registered
+          <strong style={{ display: 'block', color: '#0f172a', fontSize: '0.95rem' }}>
+            {hasFilters ? 'No matching participants found' : 'No participants registered yet'}
           </strong>
           <p style={{ margin: '4px 0 0', fontSize: '0.82rem' }}>
-            There are currently no participants registered in this conference edition.
+            {hasFilters
+              ? 'Try adjusting your search query or clearing active filters.'
+              : 'Add your first participant or import a CSV batch to get started.'}
           </p>
         </div>
+        {hasFilters && onClearFilters && (
+          <button type="button" className="button" onClick={onClearFilters}>
+            Clear Filters
+          </button>
+        )}
       </div>
     );
   }
 
-  const renderSortIndicator = (field: 'createdAt' | 'name' | 'registrationId') => {
-    if (sortBy !== field) {
-      return <ArrowUpDown size={12} style={{ color: '#9ca3af', marginLeft: '4px' }} />;
-    }
-    return (
-      <span style={{ marginLeft: '4px', color: 'var(--color-brand-700)', fontWeight: 700 }}>
-        {sortOrder === 'asc' ? '↑' : '↓'}
-      </span>
-    );
-  };
+  const sortIcon = (field: 'createdAt' | 'name' | 'registrationId') => (
+    <ArrowUpDown
+      size={13}
+      style={{
+        opacity: sortBy === field ? 1 : 0.4,
+        color: sortBy === field ? 'var(--color-brand-700)' : 'currentColor',
+        transform: sortBy === field && sortOrder === 'asc' ? 'rotate(180deg)' : undefined,
+      }}
+    />
+  );
 
   return (
-    <div style={{ overflowX: 'auto', width: '100%' }}>
+    <div ref={menuContainerRef} style={{ width: '100%', overflowX: 'auto', position: 'relative' }}>
       <table
         style={{
           width: '100%',
-          borderCollapse: 'collapse',
-          textAlign: 'left',
+          minWidth: '1120px',
+          borderCollapse: 'separate',
+          borderSpacing: 0,
           fontSize: '0.83rem',
         }}
-        aria-label="Conference participants directory"
       >
         <thead>
-          <tr
-            style={{
-              backgroundColor: '#f8fafc',
-              borderBottom: '1px solid #e2e8f0',
-              color: '#475569',
-              fontSize: '0.74rem',
-              fontWeight: 700,
-              letterSpacing: '0.04em',
-              textTransform: 'uppercase',
-            }}
-          >
+          <tr style={{ backgroundColor: '#f8fafc', color: '#475569', textAlign: 'left' }}>
             <th
-              scope="col"
-              style={{ padding: '12px 16px', cursor: onSortChange ? 'pointer' : 'default' }}
-              onClick={() => onSortChange?.('name')}
+              style={{
+                position: 'sticky',
+                left: 0,
+                zIndex: 3,
+                backgroundColor: '#f8fafc',
+                padding: '12px 16px',
+                fontWeight: 600,
+                borderBottom: '1px solid #e2e8f0',
+                minWidth: '220px',
+                boxShadow: '2px 0 6px -4px rgba(15, 23, 42, 0.12)',
+              }}
             >
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                Participant {renderSortIndicator('name')}
-              </div>
+              <button
+                type="button"
+                onClick={() => onSortChange?.('name')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'inherit', cursor: 'pointer' }}
+              >
+                Participant {sortIcon('name')}
+              </button>
+            </th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>
+              <button
+                type="button"
+                onClick={() => onSortChange?.('registrationId')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'inherit', cursor: 'pointer' }}
+              >
+                Registration ID {sortIcon('registrationId')}
+              </button>
+            </th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>Email</th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Phone</th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>Organization</th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Category</th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Reg. Status</th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Account</th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Invitation</th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>
+              <button
+                type="button"
+                onClick={() => onSortChange?.('createdAt')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'inherit', cursor: 'pointer' }}
+              >
+                Registered {sortIcon('createdAt')}
+              </button>
             </th>
             <th
-              scope="col"
-              style={{ padding: '12px 16px', cursor: onSortChange ? 'pointer' : 'default' }}
-              onClick={() => onSortChange?.('registrationId')}
+              style={{
+                position: 'sticky',
+                right: 0,
+                zIndex: 3,
+                backgroundColor: '#f8fafc',
+                padding: '12px 16px',
+                fontWeight: 600,
+                borderBottom: '1px solid #e2e8f0',
+                textAlign: 'right',
+                boxShadow: '-2px 0 6px -4px rgba(15, 23, 42, 0.12)',
+              }}
             >
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                Reg ID {renderSortIndicator('registrationId')}
-              </div>
-            </th>
-            <th scope="col" style={{ padding: '12px 16px' }}>
-              Category
-            </th>
-            <th scope="col" style={{ padding: '12px 16px' }}>
-              Membership
-            </th>
-            <th scope="col" style={{ padding: '12px 16px' }}>
-              Account
-            </th>
-            <th scope="col" style={{ padding: '12px 16px' }}>
-              Activation
-            </th>
-            <th
-              scope="col"
-              style={{ padding: '12px 16px', cursor: onSortChange ? 'pointer' : 'default' }}
-              onClick={() => onSortChange?.('createdAt')}
-            >
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                Registered {renderSortIndicator('createdAt')}
-              </div>
-            </th>
-            <th scope="col" style={{ padding: '12px 16px', textAlign: 'right' }}>
               Actions
             </th>
           </tr>
         </thead>
         <tbody>
           {participants.map((p) => {
-            const formattedDate = new Date(p.createdAt).toLocaleDateString('en-GB', {
+            const isRevoked = p.membershipStatus === 'SUSPENDED' || p.accountStatus === 'SUSPENDED';
+            const canResend = canInvite && p.activationStatus === 'PENDING' && p.accountStatus === 'PENDING' && p.membershipStatus !== 'CANCELLED' && !isRevoked;
+            const registeredDate = new Date(p.createdAt).toLocaleDateString('en-GB', {
               day: '2-digit',
               month: 'short',
               year: 'numeric',
@@ -287,95 +325,251 @@ export function ParticipantTable({
               <tr
                 key={p.membershipId}
                 style={{
-                  borderBottom: '1px solid #f1f5f9',
-                  transition: 'background-color 100ms ease',
+                  backgroundColor: '#ffffff',
+                  transition: 'background-color 120ms ease',
                 }}
-                className="table-row-hover"
               >
-                <td style={{ padding: '12px 16px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {/* Sticky Participant Column */}
+                <td
+                  style={{
+                    position: 'sticky',
+                    left: 0,
+                    zIndex: 2,
+                    backgroundColor: '#ffffff',
+                    padding: '12px 16px',
+                    borderBottom: '1px solid #f1f5f9',
+                    boxShadow: '2px 0 6px -4px rgba(15, 23, 42, 0.1)',
+                  }}
+                >
+                  <Link
+                    href={`/dashboard/participants/${p.membershipId}`}
+                    style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: '#0f172a' }}
+                  >
                     <div
                       style={{
                         width: '32px',
                         height: '32px',
-                        borderRadius: '50%',
-                        backgroundColor: '#e8eef5',
-                        color: 'var(--color-brand-900)',
-                        fontWeight: 700,
-                        fontSize: '0.78rem',
+                        borderRadius: '8px',
+                        backgroundColor: '#eef2ff',
+                        color: '#3730a3',
                         display: 'grid',
                         placeItems: 'center',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
                         flexShrink: 0,
                       }}
-                      aria-hidden="true"
                     >
-                      {p.name.charAt(0).toUpperCase()}
+                      {getInitials(p.name)}
                     </div>
-                    <div>
-                      <strong style={{ display: 'block', color: 'var(--color-brand-950)' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '165px' }}>
                         {p.name}
-                      </strong>
-                      <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                        {p.email}
-                      </span>
+                      </div>
+                      {p.designation && (
+                        <div style={{ fontSize: '0.74rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '165px' }}>
+                          {p.designation}
+                        </div>
+                      )}
                     </div>
+                  </Link>
+                </td>
+
+                {/* Registration ID */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <code style={{ backgroundColor: '#f1f5f9', padding: '2px 7px', borderRadius: '5px', fontFamily: 'monospace', color: '#1e293b', fontWeight: 600 }}>
+                      {p.registrationId}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyRegId(p.registrationId)}
+                      aria-label={`Copy ${p.registrationId}`}
+                      style={{ border: 'none', background: 'none', padding: '2px', cursor: 'pointer', color: '#94a3b8' }}
+                    >
+                      {copiedId === p.registrationId ? <Check size={13} style={{ color: '#059669' }} /> : <Copy size={13} />}
+                    </button>
                   </div>
                 </td>
 
-                <td style={{ padding: '12px 16px' }}>
-                  <code
-                    style={{
-                      fontFamily: 'monospace',
-                      fontSize: '0.78rem',
-                      backgroundColor: '#f1f5f9',
-                      padding: '2px 6px',
-                      borderRadius: '4px',
-                      color: '#334155',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {p.registrationId}
-                  </code>
+                {/* Email */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', color: '#334155', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {p.email}
                 </td>
 
-                <td style={{ padding: '12px 16px', color: '#475569', fontSize: '0.8rem' }}>
-                  {p.participantCategory || '—'}
+                {/* Phone */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', color: '#475569', whiteSpace: 'nowrap' }}>
+                  {p.phone || <span style={{ color: '#cbd5e1' }}>—</span>}
                 </td>
 
-                <td style={{ padding: '12px 16px' }}>
+                {/* Organization */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', color: '#334155', maxWidth: '190px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {p.affiliation || <span style={{ color: '#cbd5e1' }}>—</span>}
+                </td>
+
+                {/* Category */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
+                  {p.participantCategory ? (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '2px 9px',
+                        borderRadius: '999px',
+                        fontSize: '0.74rem',
+                        fontWeight: 600,
+                        backgroundColor: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        color: '#1e293b',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '7px',
+                          height: '7px',
+                          borderRadius: '50%',
+                          backgroundColor: p.categoryColor || '#475569',
+                        }}
+                      />
+                      {p.participantCategory}
+                    </span>
+                  ) : (
+                    <span style={{ color: '#cbd5e1' }}>—</span>
+                  )}
+                </td>
+
+                {/* Registration Status */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
                   <MembershipStatusBadge status={p.membershipStatus} />
                 </td>
 
-                <td style={{ padding: '12px 16px' }}>
+                {/* Account Status */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
                   <AccountStatusBadge status={p.accountStatus} />
                 </td>
 
-                <td style={{ padding: '12px 16px' }}>
-                  <ActivationStatusBadge status={p.activationStatus} />
+                {/* Invitation Status */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
+                  <InvitationStatusPill status={p.invitationStatus} />
                 </td>
 
-                <td style={{ padding: '12px 16px', color: '#64748b', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-                  {formattedDate}
+                {/* Registered Date */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', color: '#64748b', whiteSpace: 'nowrap' }}>
+                  {registeredDate}
                 </td>
 
-                <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                  <Link
-                    href={`/dashboard/participants/${p.membershipId}`}
-                    aria-label={`View details for ${p.name}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      color: 'var(--color-brand-700)',
-                      fontWeight: 600,
-                      fontSize: '0.78rem',
-                      padding: '4px 8px',
-                      borderRadius: '4px',
-                      textDecoration: 'none',
-                    }}
-                  >
-                    <Eye size={14} /> View
-                  </Link>
+                {/* Sticky Actions Column */}
+                <td
+                  style={{
+                    position: 'sticky',
+                    right: 0,
+                    zIndex: openMenuId === p.membershipId ? 15 : 2,
+                    backgroundColor: '#ffffff',
+                    padding: '10px 16px',
+                    borderBottom: '1px solid #f1f5f9',
+                    textAlign: 'right',
+                    whiteSpace: 'nowrap',
+                    boxShadow: '-2px 0 6px -4px rgba(15, 23, 42, 0.1)',
+                  }}
+                >
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', position: 'relative' }}>
+                    <Link
+                      href={`/dashboard/participants/${p.membershipId}`}
+                      aria-label={`View ${p.name}`}
+                      className="button"
+                      style={{ padding: '5px 9px', fontSize: '0.76rem', gap: '4px', textDecoration: 'none' }}
+                    >
+                      <Eye size={13} /> View
+                    </Link>
+
+                    {(canUpdate || canResend || canRevoke) && (
+                      <button
+                        type="button"
+                        aria-label={`More actions for ${p.name}`}
+                        aria-expanded={openMenuId === p.membershipId}
+                        onClick={() => setOpenMenuId((prev) => (prev === p.membershipId ? null : p.membershipId))}
+                        className="button"
+                        style={{ padding: '5px 7px' }}
+                      >
+                        <MoreHorizontal size={15} />
+                      </button>
+                    )}
+
+                    {openMenuId === p.membershipId && (
+                      <div
+                        role="menu"
+                        style={{
+                          position: 'absolute',
+                          top: 'calc(100% + 4px)',
+                          right: 0,
+                          width: '190px',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                          boxShadow: '0 12px 24px -6px rgba(15, 23, 42, 0.18)',
+                          padding: '6px',
+                          zIndex: 30,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px',
+                          textAlign: 'left',
+                        }}
+                      >
+                        {canUpdate && onEdit && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onEdit(p);
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', border: 'none', background: 'none', borderRadius: '6px', fontSize: '0.8rem', color: '#0f172a', cursor: 'pointer', width: '100%' }}
+                          >
+                            <Edit2 size={14} /> Edit Participant
+                          </button>
+                        )}
+                        {canResend && onResendInvitation && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onResendInvitation(p);
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', border: 'none', background: 'none', borderRadius: '6px', fontSize: '0.8rem', color: '#0f172a', cursor: 'pointer', width: '100%' }}
+                          >
+                            <Mail size={14} /> Resend Invitation
+                          </button>
+                        )}
+                        {canRevoke && !isRevoked && p.membershipStatus !== 'CANCELLED' && onRevokeAccount && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onRevokeAccount(p);
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', border: 'none', background: 'none', borderRadius: '6px', fontSize: '0.8rem', color: '#dc2626', cursor: 'pointer', width: '100%' }}
+                          >
+                            <ShieldBan size={14} /> Revoke Account
+                          </button>
+                        )}
+                        {canRevoke && isRevoked && onReactivateAccount && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onReactivateAccount(p);
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', border: 'none', background: 'none', borderRadius: '6px', fontSize: '0.8rem', color: '#059669', cursor: 'pointer', width: '100%' }}
+                          >
+                            <RotateCcw size={14} /> Reactivate Account
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

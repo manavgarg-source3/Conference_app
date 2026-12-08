@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { createAuthenticationMiddleware, createAuthorizationContextMiddleware, createPermissionMiddleware } from '../../middleware/authentication.middleware.js';
 import type { LocationService } from './location.service.js';
-import { createBuildingSchema, createFacilitySchema, createRoomSchema, createVenueSchema, directoryQuerySchema, updateBuildingSchema, updateFacilitySchema, updateRoomSchema, updateVenueSchema } from './location-validation.js';
+import { createBuildingSchema, createFacilitySchema, createFloorSchema, createRoomSchema, createVenueSchema, directoryQuerySchema, updateBuildingSchema, updateFacilitySchema, updateFloorSchema, updateRoomSchema, updateVenueSchema } from './location-validation.js';
 
 const base = '/admin/conferences/:conferenceEditionId/locations';
 const idSchema = z.uuid();
@@ -24,10 +24,13 @@ export function createLocationRoutes(client: PrismaClient, service: LocationServ
   const read = (permission: string) => createPermissionMiddleware(client, [permission]);
   const manage = (permission: string) => createPermissionMiddleware(client, [permission]);
 
-  router.get('/conferences/:conferenceEditionId/locations/hierarchy', authenticate, async (req, res, next) => {
+  router.get('/conferences/:conferenceEditionId/locations/hierarchy', authenticate, authorization, async (req, res, next) => {
     try {
-      requireAuthenticated(req);
-      const data = await service.getParticipantHierarchy(parseId(req.params.conferenceEditionId));
+      if (!req.authorization) {
+        res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'Conference membership required' });
+        return;
+      }
+      const data = await service.getParticipantHierarchy(req.authorization.conferenceEditionId);
       res.json({ success: true, message: 'Location hierarchy retrieved', data, requestId: req.requestId });
     } catch (error) {
       next(error);
@@ -45,6 +48,12 @@ export function createLocationRoutes(client: PrismaClient, service: LocationServ
   router.post(`${base}/venues/:venueId/buildings`, authenticate, authorization, manage('building.manage'), endpoint(service, (req) => service.createBuilding(req.authorization!, parseId(req.params.venueId), createBuildingSchema.parse(req.body)), 201));
   router.get(`${base}/buildings/:buildingId`, authenticate, authorization, read('building.read'), endpoint(service, (req) => service.getBuilding(req.authorization!, parseId(req.params.buildingId))));
   router.patch(`${base}/buildings/:buildingId`, authenticate, authorization, manage('building.manage'), endpoint(service, (req) => service.updateBuilding(req.authorization!, parseId(req.params.buildingId), updateBuildingSchema.parse(req.body))));
+
+  router.get(`${base}/buildings/:buildingId/floors`, authenticate, authorization, read('building.read'), endpoint(service, (req) => service.listFloors(req.authorization!, parseId(req.params.buildingId))));
+  router.post(`${base}/buildings/:buildingId/floors`, authenticate, authorization, manage('building.manage'), endpoint(service, (req) => service.createFloor(req.authorization!, parseId(req.params.buildingId), createFloorSchema.parse(req.body)), 201));
+  router.get(`${base}/floors/:floorId`, authenticate, authorization, read('building.read'), endpoint(service, (req) => service.getFloor(req.authorization!, parseId(req.params.floorId))));
+  router.patch(`${base}/floors/:floorId`, authenticate, authorization, manage('building.manage'), endpoint(service, (req) => service.updateFloor(req.authorization!, parseId(req.params.floorId), updateFloorSchema.parse(req.body))));
+  router.delete(`${base}/floors/:floorId`, authenticate, authorization, manage('building.manage'), endpoint(service, (req) => service.deleteFloor(req.authorization!, parseId(req.params.floorId))));
 
   router.get(`${base}/rooms`, authenticate, authorization, read('room.read'), endpoint(service, (req) => service.listRooms(req.authorization!, directoryQuerySchema.parse(req.query))));
   router.post(`${base}/venues/:venueId/rooms`, authenticate, authorization, manage('room.manage'), endpoint(service, (req) => service.createRoom(req.authorization!, parseId(req.params.venueId), createRoomSchema.parse(req.body)), 201));

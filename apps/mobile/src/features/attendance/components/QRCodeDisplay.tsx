@@ -25,6 +25,8 @@ export const QRCodeDisplay: React.FC<QRCodeDisplayProps> = ({
   const matrixSize = matrix.length;
   const cellSize = Math.max(2, Math.floor(size / matrixSize));
   const actualSize = cellSize * matrixSize;
+  // ISO/IEC 18004 requires a four-module quiet zone around the symbol.
+  const quietZone = cellSize * 4;
 
   const darkColor = highContrast ? '#000000' : '#1A2B49';
   const lightColor = '#FFFFFF';
@@ -55,8 +57,8 @@ export const QRCodeDisplay: React.FC<QRCodeDisplayProps> = ({
       style={[
         styles.container,
         {
-          width: actualSize + 24,
-          height: actualSize + 24,
+          width: actualSize + quietZone * 2,
+          height: actualSize + quietZone * 2,
           backgroundColor: lightColor,
           borderColor: highContrast ? '#000000' : '#E2E8F0',
           borderWidth: highContrast ? 3 : 1,
@@ -101,7 +103,7 @@ export const QRCodeDisplay: React.FC<QRCodeDisplayProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    padding: 12,
+    padding: 0,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,

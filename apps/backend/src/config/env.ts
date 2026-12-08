@@ -39,6 +39,8 @@ export const envSchema = z.object({
   REFRESH_TOKEN_TTL: durationSchema.default('30d'),
   INVITATION_TTL: durationSchema.default('72h'),
   ACTIVATION_BASE_URL: z.string().url().default('http://localhost:3000/activate'),
+  CERTIFICATE_VERIFY_BASE_URL: z.string().url().optional(),
+  EMAIL_WEBHOOK_SECRET: z.string().min(16).optional(),
   JWT_ISSUER: z.string().trim().min(1).max(200).default('conference-platform'),
   JWT_AUDIENCE: z.string().trim().min(1).max(200).default('conference-platform-api'),
   JWT_CLOCK_TOLERANCE_SECONDS: z.coerce.number().int().min(0).max(60).default(5),
@@ -55,6 +57,12 @@ export const envSchema = z.object({
   SMTP_USER: z.string().trim().min(1).optional(),
   SMTP_PASS: z.string().min(1).optional(),
   SMTP_FROM: z.string().trim().email().optional(),
+  FCM_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  REDIS_URL: z.string().url().optional(),
+  FIREBASE_PROJECT_ID: z.string().trim().min(1).default('confrence-2dc76'),
+  FIREBASE_CLIENT_EMAIL: z.string().trim().email().optional(),
+  FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
+  FIREBASE_SERVICE_ACCOUNT_PATH: z.string().min(1).optional(),
 }).superRefine((value, context) => {
   if (value.EMAIL_DELIVERY_ENABLED) {
     for (const field of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'] as const) {

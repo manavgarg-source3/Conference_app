@@ -246,29 +246,137 @@ flowchart TD
   - Opposing offline mutations (e.g., ADD followed by REMOVE for the same session) automatically cancel out in the queue.
   - When network returns, `useBookmarks` automatically replays remaining operations against backend idempotent endpoints and invalidates the query cache to synchronize with server truth.
 
+### F. Step 9.8: Feedback & Surveys Management Architecture
+- **Dedicated Feedback & Survey Centre**:
+  - Located under `SurveysScreen` accessible directly from the `ConferenceDashboardScreen` quick actions and feature hub.
+  - Categorized tabbed browsing: `Pending`, `Completed`, and `All` with live badge counts and target type indicators (`Overall Event`, `Session`, `Speaker`).
+- **Flexible Multi-Question Survey Engine**:
+  - Supports 5 standardized question types:
+    - `RATING_5`: Interactive 1–5 numerical scale button matrix.
+    - `SINGLE_CHOICE`: Radio button selection with custom options.
+    - `MULTIPLE_CHOICE`: Checkbox multi-select with array collection.
+    - `TEXT`: Multi-line freeform commentary.
+    - `BOOLEAN`: High-contrast Yes / No choice buttons.
+  - Question ordering preserved via `displayOrder`.
+  - Question-level required badge indicators and client-side completeness validation.
+- **Session & Speaker Feedback Shortcuts**:
+  - Direct feedback entrypoint integrated inside `SessionDetailScreen` ("📝 Provide Session Feedback" button) with automatic survey discovery via `GET /conferences/:id/surveys/session/:sessionId`.
+- **Duplicate Prevention & Idempotency**:
+  - Surveys enforce `allowMultipleSubmissions` restriction; already completed surveys display a read-only confirmation state and suppress submission buttons.
+  - Submissions include a UUID `clientSubmissionId` for network retry idempotency.
+- **Durable Offline Storage & Automatic Sync**:
+  - Implemented via `SurveyOfflineService` using AsyncStorage key `@conference_platform_offline_surveys_${conferenceEditionId}`.
+  - When offline, participant responses are queued locally with immediate user confirmation.
+  - Upon reconnection, `useSurveys` detects online transition and replays queued payloads against backend endpoints, removing successfully delivered entries.
+
+### G. Step 9.9: Profile & Preferences Management Architecture
+- **Dedicated Profile Dashboard (`ProfileScreen`)**:
+  - Displays participant avatar, full name, email, phone, active conference badge, category, and an informative profile completion progress bar calculated across essential profile fields.
+  - High-level navigation hub into sub-screens: `EditProfile`, `ProfilePhoto`, `MyConferences`, `Preferences`, and `AccountSecurity`.
+- **Strict Data Ownership & Field Mutability Boundary**:
+  - Participant-Editable Global Fields: `name`, `phone`, `avatarUrl`, `preferences` (theme, language, accessibility).
+  - Participant-Editable Conference Fields: `affiliation`, `designation`, `department`, `country`, `city`, `bio`, `notificationPreferences`, `privacyPreferences`.
+  - Immutable & System-Managed Fields: `registrationId`, `membershipType`, `status`, `participantCategory`, `roles`, and `permissionCodes`. These are presented in the UI with distinct locked indicators and cannot be updated through the mobile profile endpoints.
+- **Profile Photo Management (`ProfilePhotoScreen`)**:
+  - Image upload with client and server MIME/magic-byte validation (JPEG `0xFF 0xD8 0xFF`, PNG `0x89 0x50 0x4E 0x47`, WebP `RIFF....WEBP`) and 2MB payload limits.
+  - Companion avatar selection supporting instant preset avatar selection without file uploads.
+  - Photo removal capability reverting to initials-based fallback avatar.
+- **Conference Membership Switcher (`MyConferencesScreen`)**:
+  - Inspects all registered conference editions, identifying the currently active edition and enabling seamless one-tap context switching.
+- **App & Notification Preferences (`PreferencesScreen`)**:
+  - Theme selection: `light`, `dark`, or `system` persisted in AsyncStorage and synchronized with backend preferences.
+  - Granular notification categories: `announcements`, `scheduleUpdates`, `sessionReminders`, `transportAlerts`.
+  - Privacy and networking toggles: `directoryVisible`, `showEmail`, `showPhone`, `allowNetworking`.
+  - Accessibility settings: `largerText`, `reduceMotion`.
+- **Account Security & Session Management (`AccountSecurityScreen`)**:
+  - Argon2id password change with verification of current password and revocation of all other active sessions upon password rotation.
+  - Active session device inspection (`GET /api/v1/auth/sessions`) displaying device client, OS, IP address, creation time, and current session tags.
+  - Remote session revocation (`DELETE /api/v1/auth/sessions/:sessionId`) and global sign-out everywhere.
+- **Offline Resilience & Draft Recovery**:
+  - Profile edit form drafts are preserved via `ProfileOfflineService` to protect against unsaved input loss.
+  - Offline profile update mutations are queued under `CONFERENCE_APP_PENDING_PROFILE_${userId}` and automatically replayed upon network reconnection.
+  - Strict logout purging clears drafts and mutation queues to prevent cross-account contamination.
+
+### H. Step 9.10: Helpdesk & Support Management Architecture
+- **Dedicated Participant Helpdesk Hub (`HelpdeskDashboardScreen`)**:
+  - Segmented status tabs (`All`, `Open`, `Awaiting Response`, `In Progress`, `Resolved`, `Closed`).
+  - Search query filtering across subjects, ticket numbers, and issue categories.
+  - Ticket cards displaying ticket reference (`TICK-000001`), category badge, priority badge, relative timestamp, message count, and status chip.
+  - Informative empty states with direct "Create New Ticket" action.
+- **Ticket Creation Experience (`CreateTicketScreen`)**:
+  - 11 categorized issue types (`REGISTRATION`, `LOGIN_ACCOUNT`, `PAYMENT_INVOICE`, `CONFERENCE_INFO`, `PROGRAMME_SCHEDULE`, `SESSION_SPEAKER`, `VENUE_FACILITIES`, `TRANSPORT_ACCOMMODATION`, `CERTIFICATE`, `TECHNICAL_PROBLEM`, `OTHER`).
+  - Priority selector (`LOW`, `NORMAL`, `HIGH`, `URGENT`) with default `NORMAL`.
+  - Optional session dropdown linking issue directly to a specific scheduled session.
+  - Client-side validation: subject (min 5, max 200 chars), description (min 10, max 2000 chars).
+  - Draft persistence to AsyncStorage preventing data loss when switching screens or multitasking.
+- **Two-Way Ticket Conversation & Lifecycle (`TicketDetailScreen`)**:
+  - Full chronological message thread with sender role badges (`👤 You`, `💬 Support Staff`).
+  - Attachment viewing and downloading links.
+  - Participant reply composer with auto-growing input.
+  - Participant ticket lifecycle actions: Resolve Ticket, Close Ticket, and Reopen Ticket.
+  - Strict privacy: Internal staff notes (`isInternal: true`) are never delivered to or rendered on participant clients.
+- **Admin Support Console (`apps/admin-web`)**:
+  - Live operational metrics cards at `/dashboard/helpdesk` (Open, Awaiting Support, Awaiting Participant, High Priority, Resolved, Total).
+  - Advanced ticket directory table with multi-field search and filters (Status, Priority, Category).
+  - Detailed management workspace at `/dashboard/helpdesk/[ticketId]` with participant profile sidebar, staff assignment selector, status/priority controls, public replies, internal staff diagnostic notes (`isInternal: true` with prominent amber highlighting), and audit history timeline.
+  - Navigation entry in global shell (`LifeBuoy` icon) protected by `helpdesk.ticket.read`, `helpdesk.ticket.manage`, or `conference.manage`.
+- **Offline Resilience & Sync Service (`HelpdeskOfflineService`)**:
+  - Draft preservation in AsyncStorage (`CONFERENCE_APP_HELPDESK_TICKET_DRAFT_${userId}_${editionId}`).
+  - Durable offline pending queues: `CONFERENCE_APP_PENDING_HELP_TICKETS_${userId}_${editionId}` and `CONFERENCE_APP_PENDING_HELP_REPLIES_${userId}_${editionId}`.
+  - Automatic reconciliation on reconnect via `useHelpdeskOfflineSync` hook with `clientSubmissionId` deduplication.
+  - Complete cache and queue purging on sign-out.
+
+### I. Step 9.FCM: Push Notification Infrastructure & In-App Notification Centre
+- **Push Notification Architecture (Firebase Cloud Messaging)**:
+  - Official Google Firebase configuration deployed at `apps/mobile/android/app/google-services.json` (Project ID: `confrence-2dc76`, Package: `com.conferenceplatform.participant`).
+  - Android Gradle integration with Google services plugin and Firebase BoM.
+  - 6 native Android Notification Channels: Announcements (High), Schedule Updates (High), Session Reminders (High), Transport Alerts (High), Help & Support (Default), General Updates (Default).
+  - Full support for foreground notifications (`onMessage`), background notifications (`setBackgroundMessageHandler`), killed state initial notification (`getInitialNotification`), and notification click navigation (`onNotificationOpenedApp`).
+- **Device Registration & Token Lifecycle**:
+  - Device token registration API (`POST /api/v1/me/devices/register`), token rotation listener, device listing (`GET /api/v1/me/devices`), and unregister on logout (`DELETE /api/v1/me/devices/:identifier`).
+  - Client device tracking with persistent device ID and automatic token rotation synchronization.
+  - Account switch protection: reassigns device token to new authenticated user to eliminate cross-account notification leakage.
+- **In-App Notification Centre (`NotificationsScreen`)**:
+  - Dedicated notification hub with segmented tabs (All, Unread), unread counts, and priority markers (`URGENT`).
+  - Category badge styling corresponding to notification types (`ANNOUNCEMENT`, `SCHEDULE_UPDATE`, `SESSION_REMINDER`, `TRANSPORT_ALERT`, `SUPPORT_TICKET`, `SURVEY_INVITE`, `GENERAL`).
+  - Tap interaction with automatic read marking and deep link routing to corresponding detail screens.
+  - "Mark all read" capability via `POST /api/v1/me/notifications/read-all`.
+  - Notification Centre card and unread badge integrated into `ConferenceDashboardScreen`.
+- **Backend Outbox & Multi-Tenant Event Triggers**:
+  - Database schema: `DeviceToken`, `Notification`, `NotificationDelivery`, `NotificationOutbox` with forward migration.
+  - Transactional outbox engine with row-level lease locking, retry counter with exponential backoff, and 500-token multicast batching via Firebase Admin SDK.
+  - Granular server-side preference checks respecting user notification toggles (`announcements`, `scheduleUpdates`, `reminders`, `transportUpdates`, `supportUpdates`) while preserving `URGENT` bypass for emergency safety broadcasts.
+  - Real-time event hooks: announcement publishing, schedule updates, session reminders, transport dispatch, support ticket replies.
+
 ---
 
-## 7. Identified Backend API Gaps
+## 7. Backend API Completeness
 
-During Step 9.1–9.3 discovery, the following gaps in backend contracts were identified for future participant mobile phases:
-
-1. **Self-Service Participant Profile**:
-   - `GET /api/v1/auth/me` provides general `user` details and `memberships` with conference details, but does not embed the participant's specific `ParticipantProfile` records (e.g., ticket type, dietary preferences, t-shirt size, emergency contact, or QR check-in token).
-   - *Recommendation for upcoming phase*: Add a participant self-service endpoint `GET /api/v1/conferences/:conferenceId/my-profile` or include profile metadata in `memberships`.
-2. **Push Notification Token Registration**:
-   - Participant device token registration endpoint (`POST /api/v1/me/push-tokens`) will be needed when announcements and real-time alerts are introduced (Step 9.4).
+All core participant mobile features and infrastructure are fully implemented with backend endpoints:
+1. **Authentication & Membership**: Login, session restore, switch conference, sign out.
+2. **Personal Schedule & Bookmarks**: Fetch schedule, tracks, toggle bookmarks, conflict detection.
+3. **Announcements**: List broadcasts, mark read, unread counts.
+4. **Attendance**: Digital pass, QR code signed token validation, attendance logging.
+5. **Venues & Transport**: Venues hierarchy, shuttle routes, vehicle dispatch requests.
+6. **Surveys & Feedback**: Surveys list, question types, submission with offline queue.
+7. **Profile & Preferences**: Participant profile, avatar upload/management, preferences, security.
+8. **Helpdesk & Support**: Support tickets, ticket creation, two-way messaging, resolution.
+9. **Push Notifications & Devices**: FCM device registration, unregistration, in-app notification centre, unread counts, mark read, mark all read.
 
 ---
 
 ## 8. Verification & Quality Gates
 
-The mobile application is fully covered by automated unit and integration tests:
-- **TypeScript**: `npm --prefix apps/mobile run typecheck` (0 errors)
-- **Mobile Test Suites**: `npm --prefix apps/mobile test` (15 test suites, 63 tests passing)
-- **Android APK Build**: `./gradlew.bat assembleDebug` in `apps/mobile/android` (**BUILD SUCCESSFUL in 21s**, produces 158 MB `app-debug.apk`)
+The complete monorepo is fully covered by automated unit and integration tests:
+- **Mobile TypeScript**: `npm --prefix apps/mobile run typecheck` (0 errors)
+- **Backend TypeScript**: `npm --prefix apps/backend run typecheck` (0 errors)
+- **Admin Web TypeScript**: `npm --prefix apps/admin-web run typecheck` (0 errors)
+- **Mobile Test Suites**: `npm --prefix apps/mobile test` (37 test suites, 154 tests passing)
+- **Backend Test Files**: `npm --prefix apps/backend test` (33 test files, 293 tests passing)
+- **Admin Web Test Files**: `npm --prefix apps/admin-web test` (61 test files, 246 tests passing)
 - **Monorepo Verification**:
-  - `apps/backend`: 28 test files, 226 tests passing
-  - `apps/admin-web`: 58 test files, 230 tests passing
-  - `apps/mobile`: 15 test suites, 63 tests passing
-  - Total: **101 suites / 519 tests passing (100% clean)**
+  - `apps/backend`: 33 test files, 293 tests passing
+  - `apps/admin-web`: 61 test files, 246 tests passing
+  - `apps/mobile`: 37 test suites, 154 tests passing
+  - Total: **131 suites / 693 tests passing (100% clean)**
 

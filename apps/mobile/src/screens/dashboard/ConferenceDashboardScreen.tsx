@@ -1,18 +1,40 @@
-import React from 'react';
+import { AppText as Text } from '../../components/AppText';
+import React, { useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
-import { useAuth } from '../../features/auth/AuthContext';
+import { useAuth, isMembershipStaffEligible } from '../../features/auth/AuthContext';
 import { useUnreadCount } from '../../features/announcements/hooks/useUnreadCount';
-import { Card, Badge, Button, Header } from '../../components';
-import { colors, spacing, borderRadius, typography } from '../../theme';
+import { useUnreadNotificationCount } from '../../features/notifications/hooks/useNotifications';
+import {
+  Button,
+  Header,
+  DashboardTopHeader,
+  ConferenceHeroCard,
+  ParticipantIdentityCard,
+  QuickPassBanner,
+  ModuleGrid,
+  FixedBottomNavBar,
+  DashboardMenuModal,
+  type ModuleGridTileItem,
+  type BottomNavTabId,
+  type DashboardMenuItem,
+  InfoDeskIcon,
+  FeedIcon,
+  VenueMapIcon,
+  ScheduleIcon,
+  DigitalBadgeIcon,
+  SurveyIcon,
+  PeopleIcon,
+  ProfileIcon,
+} from '../../components';
+import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import type { RootStackParamList } from '../../types/navigation';
 
 interface ConferenceDashboardScreenProps {
@@ -24,9 +46,25 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
   navigation,
   route,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { membershipId, conferenceEditionId } = route.params;
-  const { user, memberships, logout } = useAuth();
-  const { unreadCount } = useUnreadCount(conferenceEditionId);
+  const {
+    user,
+    memberships,
+    effectivePermissions,
+    isStaffActive,
+    setInterfaceMode,
+    logout,
+    refreshCurrentUser,
+  } = useAuth();
+  const { unreadCount: announcementUnreadCount, refetch: refetchAnnouncements } = useUnreadCount(conferenceEditionId);
+  const { data: notificationStats, refetch: refetchNotifications } = useUnreadNotificationCount(conferenceEditionId);
+  const notificationUnreadCount = notificationStats?.unreadCount ?? 0;
+
+  const [activeTab, setActiveTab] = useState<BottomNavTabId>('home');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const membership = memberships.find((m) => m.id === membershipId);
 
@@ -52,379 +90,321 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     );
   }
 
-  const { conference, roles, registrationId, permissionCodes } = membership;
+  const { conference, registrationId, roles } = membership;
+  const roleName = roles?.[0]?.name || membership.membershipType || 'Participant';
 
-  const formatDate = (dateStr: string) => {
+  const handleRefresh = async () => {
+    setRefreshing(true);
     try {
-      return new Date(dateStr).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      });
-    } catch {
-      return dateStr;
+      await Promise.allSettled([
+        refreshCurrentUser(),
+        refetchAnnouncements(),
+        refetchNotifications(),
+      ]);
+    } finally {
+      setRefreshing(false);
     }
   };
 
-  const featureCards = [
+  const getInitials = (name?: string) => {
+    if (!name) return 'MG';
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  const participantInitials = getInitials(user?.name);
+
+  // 3-Column Module Grid Items with tinted background containers (Zepto/Swiggy category pattern)
+  const gridModules: ModuleGridTileItem[] = [
     {
       id: 'schedule',
       title: 'Programme & Schedule',
-      description: 'Explore conference sessions, tracks, and speakers',
-      icon: '📅',
+      icon: <ScheduleIcon color={colors.primary} size={28} />,
+      iconTintBg: '#eef2ff',
+      badge: null,
       enabled: true,
+      onPress: () => navigation.navigate('Schedule', { conferenceEditionId }),
+      accessibilityLabel: 'Programme and Schedule',
     },
     {
       id: 'announcements',
       title: 'Announcements',
-      description: 'Latest official notices and updates from organizers',
-      icon: '📢',
+      icon: <FeedIcon color="#0284c7" size={28} />,
+      iconTintBg: '#e0f2fe',
+      badge: announcementUnreadCount > 0 ? `${announcementUnreadCount} new` : null,
+      badgeVariant: 'primary',
       enabled: true,
+      onPress: () => navigation.navigate('Announcements', { conferenceEditionId }),
+      accessibilityLabel: `Announcements, ${announcementUnreadCount} unread`,
     },
     {
       id: 'attendance',
       title: 'Attendance & Digital Pass',
-      description: 'Your check-in QR badge and verified sessions',
-      icon: '🎟️',
+      icon: <DigitalBadgeIcon color="#059669" size={28} />,
+      iconTintBg: '#ecfdf5',
+      badge: null,
       enabled: true,
+      onPress: () => navigation.navigate('Attendance', { conferenceEditionId }),
+      accessibilityLabel: 'Attendance and Digital QR Pass',
     },
     {
       id: 'venues',
-      title: 'Venues & Locations',
-      description: 'Campus buildings, halls, and transport routes',
-      icon: '📍',
+      title: 'Venue Map',
+      icon: <VenueMapIcon color="#2563eb" size={28} />,
+      iconTintBg: '#eff6ff',
+      badge: null,
       enabled: true,
+      onPress: () => navigation.navigate('Venues', { conferenceEditionId }),
+      accessibilityLabel: 'Venue Map and Campus Buildings',
+    },
+    {
+      id: 'surveys',
+      title: 'Feedback & Surveys',
+      icon: <SurveyIcon color="#7c3aed" size={28} />,
+      iconTintBg: '#f5f3ff',
+      badge: null,
+      enabled: true,
+      onPress: () => navigation.navigate('Surveys', { conferenceEditionId }),
+      accessibilityLabel: 'Feedback and Surveys',
+    },
+    {
+      id: 'people',
+      title: 'Speakers & People',
+      icon: <PeopleIcon color="#0891b2" size={28} />,
+      iconTintBg: '#ecfeff',
+      badge: null,
+      enabled: true,
+      onPress: () => navigation.navigate('Schedule', { conferenceEditionId }),
+      accessibilityLabel: 'Speakers and Conference Directory',
+    },
+    {
+      id: 'certificates',
+      title: 'My Certificates',
+      icon: <DigitalBadgeIcon color="#4f46e5" size={28} />,
+      iconTintBg: '#eef2ff',
+      badge: null,
+      enabled: true,
+      onPress: () => navigation.navigate('MyCertificates', { conferenceEditionId }),
+      accessibilityLabel: 'My Certificates and Credentials',
+    },
+    {
+      id: 'helpdesk',
+      title: 'Help & Support',
+      icon: <InfoDeskIcon color="#e11d48" size={28} />,
+      iconTintBg: '#ffe4e6',
+      badge: null,
+      enabled: true,
+      onPress: () => navigation.navigate('HelpdeskDashboard', { conferenceEditionId }),
+      accessibilityLabel: 'Helpdesk and Support',
+    },
+    {
+      id: 'profile',
+      title: 'Profile & Settings',
+      icon: <ProfileIcon color="#475569" size={28} />,
+      iconTintBg: '#f1f5f9',
+      badge: null,
+      enabled: true,
+      onPress: () => navigation.navigate('Profile', { conferenceEditionId }),
+      accessibilityLabel: 'Profile and Settings',
     },
   ];
 
+  const canOpenStaffPortal =
+    isStaffActive !== false &&
+    isMembershipStaffEligible(membership, effectivePermissions);
+
+  // Drawer / Bottom-sheet menu items
+  const menuItems: DashboardMenuItem[] = [
+    ...(canOpenStaffPortal
+      ? [
+          {
+            id: 'staff-portal',
+            title: 'Switch to Staff Portal',
+            subtitle: 'Open conference staff & check-in tools',
+            icon: '🛡️',
+            onPress: () => {
+              setInterfaceMode?.('admin');
+              navigation.navigate('AdminDashboard', {
+                membershipId,
+                conferenceEditionId,
+              });
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'switch',
+      title: 'Switch Conference',
+      subtitle: 'Browse other registered conference editions',
+      icon: '🔄',
+      onPress: () => navigation.navigate('Conferences'),
+    },
+    {
+      id: 'notifications',
+      title: 'Notification Centre',
+      subtitle: 'Push alerts and broadcast messages',
+      icon: '🔔',
+      badge: notificationUnreadCount > 0 ? notificationUnreadCount : null,
+      onPress: () => navigation.navigate('Notifications', { conferenceEditionId }),
+    },
+    {
+      id: 'map-full',
+      title: 'Interactive Campus Map',
+      subtitle: 'View live OpenStreetMap with room search & routing',
+      icon: '🗺️',
+      onPress: () => navigation.navigate('ConferenceMap', { conferenceEditionId }),
+    },
+    {
+      id: 'my-conferences',
+      title: 'My Conference History',
+      subtitle: 'View past and upcoming conferences',
+      icon: '📋',
+      onPress: () => navigation.navigate('MyConferences'),
+    },
+    {
+      id: 'preferences',
+      title: 'Preferences & Notifications',
+      subtitle: 'Sound, haptics, email and push preferences',
+      icon: '⚙️',
+      onPress: () => navigation.navigate('Preferences'),
+    },
+    {
+      id: 'security',
+      title: 'Account Security & Passwords',
+      subtitle: 'Change password and review active devices',
+      icon: '🔒',
+      onPress: () => navigation.navigate('AccountSecurity'),
+    },
+  ];
+
+  const handleTabPress = (tabId: BottomNavTabId) => {
+    setActiveTab(tabId);
+    if (tabId === 'home') {
+      // Already on home dashboard
+    } else if (tabId === 'people') {
+      navigation.navigate('Schedule', { conferenceEditionId });
+    } else if (tabId === 'agenda') {
+      navigation.navigate('Schedule', { conferenceEditionId });
+    } else if (tabId === 'menu') {
+      setIsMenuOpen(true);
+    }
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
-      <Header
-        title={conference.editionCode}
-        subtitle={conference.name}
-        onBack={() => navigation.navigate('Conferences')}
-        rightAction={{
-          label: 'Switch',
-          onPress: () => navigation.navigate('Conferences'),
-        }}
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      {/* 1. Compact Top App Header with Conference Selector */}
+      <DashboardTopHeader
+        conferenceName={conference.name}
+        editionCode={conference.editionCode}
+        unreadNotifications={notificationUnreadCount}
+        unreadAlerts={announcementUnreadCount}
+        userInitials={participantInitials}
+        onNotificationsPress={() =>
+          navigation.navigate('Notifications', { conferenceEditionId })
+        }
+        onHelpdeskPress={() =>
+          navigation.navigate('HelpdeskDashboard', { conferenceEditionId })
+        }
+        onProfilePress={() =>
+          navigation.navigate('Profile', { conferenceEditionId })
+        }
+        onSwitchConference={() => navigation.navigate('Conferences')}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Conference Header Card */}
-        <Card variant="elevated" style={styles.heroCard}>
-          <View style={styles.heroBadgeRow}>
-            <Badge label={conference.status} variant="success" />
-            <Badge label={conference.timezone} variant="neutral" />
-          </View>
-          <Text style={styles.heroTitle}>{conference.name}</Text>
-          <Text style={styles.heroDates}>
-            {formatDate(conference.startDate)} – {formatDate(conference.endDate)}
-          </Text>
-
-          <Button
-            title="📅 Browse Schedule & Bookmarks"
-            onPress={() =>
-              navigation.navigate('Schedule', {
-                conferenceEditionId: conference.id,
-              })
-            }
-            style={styles.heroScheduleBtn}
+      {/* Scrollable Dashboard Body */}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
           />
-        </Card>
+        }
+      >
+        {/* 2. Conference Banner / Hero Card */}
+        <ConferenceHeroCard
+          name={conference.name}
+          editionCode={conference.editionCode}
+          venueName={(conference as any).venueName}
+          venueAddress={(conference as any).venueAddress}
+          startDate={conference.startDate}
+          endDate={conference.endDate}
+          status={conference.status}
+          onPress={() => navigation.navigate('Conferences')}
+          onSwitchConference={() => navigation.navigate('Conferences')}
+        />
 
-        {/* Participant Identity Badge Card */}
-        <Card style={styles.participantCard}>
-          <Text style={styles.sectionHeader}>Participant Identity</Text>
-          <View style={styles.participantRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {user?.name ? user.name.charAt(0).toUpperCase() : 'P'}
-              </Text>
-            </View>
-            <View style={styles.participantDetails}>
-              <Text style={styles.participantName}>{user?.name}</Text>
-              <Text style={styles.participantEmail}>{user?.email}</Text>
-              <View style={styles.regBadgeRow}>
-                <Text style={styles.regCode}>{registrationId}</Text>
-                <Badge label={membership.membershipType} variant="primary" />
-              </View>
-            </View>
-          </View>
+        {/* 3. Participant Identity Card (Phase 3.C) */}
+        <ParticipantIdentityCard
+          name={user?.name ?? 'Conference Participant'}
+          registrationId={registrationId}
+          roleName={roleName}
+          onPressBadge={() => navigation.navigate('Attendance', { conferenceEditionId })}
+        />
 
-          <View style={styles.divider} />
+        {/* 4. Quick Access Digital Pass Banner */}
+        <QuickPassBanner
+          onPress={() => navigation.navigate('Attendance', { conferenceEditionId })}
+        />
 
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statLabel}>Assigned Roles</Text>
-              <View style={styles.rolesContainer}>
-                {roles.map((r) => (
-                  <Badge key={r.code} label={r.name} variant="neutral" />
-                ))}
-              </View>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statLabel}>Permissions</Text>
-              <Text style={styles.statValue}>{`${permissionCodes.length} active`}</Text>
-            </View>
-          </View>
-        </Card>
-
-        {/* Conference Features Section */}
-        <Text style={styles.featuresTitle}>Conference Hub</Text>
-        <View style={styles.featureGrid}>
-          {featureCards.map((feature) => {
-            const isSchedule = feature.id === 'schedule';
-            const isAnnouncements = feature.id === 'announcements';
-            const isAttendance = feature.id === 'attendance';
-            const isVenues = feature.id === 'venues';
-            const isEnabled = isSchedule || isAnnouncements || isAttendance || isVenues;
-            return (
-              <TouchableOpacity
-                key={feature.id}
-                activeOpacity={isEnabled ? 0.7 : 1}
-                disabled={!isEnabled}
-                onPress={() => {
-                  if (isSchedule) {
-                    navigation.navigate('Schedule', {
-                      conferenceEditionId: conference.id,
-                    });
-                  } else if (isAnnouncements) {
-                    navigation.navigate('Announcements', {
-                      conferenceEditionId: conference.id,
-                    });
-                  } else if (isAttendance) {
-                    navigation.navigate('Attendance', {
-                      conferenceEditionId: conference.id,
-                    });
-                  } else if (isVenues) {
-                    navigation.navigate('Venues', {
-                      conferenceEditionId: conference.id,
-                    });
-                  }
-                }}
-              >
-                <Card
-                  variant="outlined"
-                  style={[
-                    styles.featureCard,
-                    isEnabled && styles.featureCardActive,
-                  ]}
-                >
-                  <View style={styles.featureCardTop}>
-                    <Text style={styles.featureIcon}>{feature.icon}</Text>
-                    {isSchedule ? (
-                      <Badge label="Explore" variant="primary" />
-                    ) : isAnnouncements ? (
-                      unreadCount > 0 ? (
-                        <Badge label={`${unreadCount} new`} variant="error" />
-                      ) : (
-                        <Badge label="Updates" variant="neutral" />
-                      )
-                    ) : isAttendance ? (
-                      <Badge label="QR Pass" variant="success" />
-                    ) : isVenues ? (
-                      <Badge label="Map & Routes" variant="neutral" />
-                    ) : null}
-                  </View>
-                  <Text style={styles.featureCardTitle}>{feature.title}</Text>
-                  <Text style={styles.featureCardDesc}>{feature.description}</Text>
-                </Card>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {/* Actions */}
-        <View style={styles.bottomActions}>
-          <Button
-            title="Switch Conference"
-            variant="outline"
-            onPress={() => navigation.navigate('Conferences')}
-            style={styles.actionBtn}
-          />
-          <Button
-            title="Sign Out"
-            variant="secondary"
-            onPress={logout}
-            style={styles.actionBtn}
-          />
-        </View>
+        {/* 5. Responsive 3-Column Module Grid (Phase 3.D) */}
+        <ModuleGrid items={gridModules} columns={3} />
       </ScrollView>
+
+      {/* 6. Fixed Bottom Tab Navigation Bar (Phase 4) */}
+      <FixedBottomNavBar
+        activeTab={activeTab}
+        onTabPress={handleTabPress}
+        unreadNotifications={notificationUnreadCount}
+      />
+
+      {/* Menu / Drawer Modal for Additional Secondary Actions */}
+      <DashboardMenuModal
+        visible={isMenuOpen}
+        onClose={() => {
+          setIsMenuOpen(false);
+          setActiveTab('home');
+        }}
+        conferenceName={conference.name}
+        participantName={user?.name ?? 'Participant'}
+        registrationId={registrationId}
+        items={menuItems}
+        onSignOut={logout}
+      />
     </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContent: {
-    padding: spacing.lg,
-    paddingBottom: spacing.huge,
-  },
-  heroCard: {
-    padding: spacing.xl,
-    backgroundColor: colors.primary,
-    marginBottom: spacing.lg,
-  },
-  heroBadgeRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    marginBottom: spacing.sm,
-  },
-  heroTitle: {
-    ...typography.h2,
-    color: colors.textInverse,
-    marginBottom: spacing.xs,
-  },
-  heroDates: {
-    ...typography.subtitle,
-    color: 'rgba(255, 255, 255, 0.85)',
-  },
-  heroScheduleBtn: {
-    marginTop: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  participantCard: {
-    padding: spacing.lg,
-    marginBottom: spacing.xl,
-  },
-  sectionHeader: {
-    ...typography.caption,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    marginBottom: spacing.md,
-  },
-  participantRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: borderRadius.xl,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  avatarText: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  participantDetails: {
-    flex: 1,
-  },
-  participantName: {
-    ...typography.h3,
-    marginBottom: 2,
-  },
-  participantEmail: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginBottom: spacing.xs,
-  },
-  regBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  regCode: {
-    ...typography.caption,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
-    borderRadius: borderRadius.sm,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: spacing.md,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  statItem: {
-    flex: 1,
-  },
-  statLabel: {
-    ...typography.caption,
-    color: colors.textMuted,
-    marginBottom: spacing.xs,
-  },
-  statValue: {
-    ...typography.bodySecondary,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  rolesContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  featuresTitle: {
-    ...typography.h3,
-    marginBottom: spacing.md,
-  },
-  featureGrid: {
-    gap: spacing.md,
-    marginBottom: spacing.xxl,
-  },
-  featureCard: {
-    padding: spacing.lg,
-  },
-  featureCardActive: {
-    borderColor: colors.primary,
-    borderWidth: 1.5,
-  },
-  featureCardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.xs,
-  },
-  featureIcon: {
-    fontSize: 26,
-    marginBottom: spacing.xs,
-  },
-  featureCardTitle: {
-    ...typography.h3,
-    fontSize: 16,
-    marginBottom: 4,
-  },
-  featureCardDesc: {
-    ...typography.bodySecondary,
-    color: colors.textSecondary,
-  },
-  bottomActions: {
-    gap: spacing.sm,
-  },
-  actionBtn: {
-    marginBottom: spacing.xs,
-  },
-  errorContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  errorTitle: {
-    ...typography.h2,
-    marginBottom: spacing.xs,
-  },
-  errorSubtitle: {
-    ...typography.subtitle,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
-  },
-  returnButton: {
-    minWidth: 200,
-  },
-});
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingBottom: spacing.lg,
+    },
+    errorContainer: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+    },
+    errorTitle: {
+      ...typography.h2,
+      marginBottom: spacing.xs,
+    },
+    errorSubtitle: {
+      ...typography.subtitle,
+      textAlign: 'center',
+      marginBottom: spacing.xl,
+    },
+    returnButton: {
+      minWidth: 200,
+    },
+  });

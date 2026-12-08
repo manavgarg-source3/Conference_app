@@ -12,14 +12,23 @@ describe('SpeakerTable', () => {
       displayName: 'Prof. Ada Lovelace',
       name: 'Ada Lovelace',
       email: 'ada@example.com',
+      phone: '+44 20 7946 0001',
       registrationId: 'SPK-ADA',
       membershipStatus: 'ACTIVE',
+      accountStatus: 'ACTIVE',
+      activationStatus: 'ACTIVATED',
+      invitationStatus: 'ACCEPTED',
+      assignedSessionsCount: 2,
       bio: 'Pioneer of computing algorithms.',
       designation: 'Chief Mathematician',
       affiliation: 'Analytical Engine Society',
       department: 'Algorithms',
       country: 'UK',
+      city: 'London',
       expertise: ['Algorithms', 'Computing'],
+      experience: '15 years',
+      speakerType: 'KEYNOTE',
+      linkedinUrl: null,
       websiteUrl: 'https://ada.example.org',
       photoUrl: null,
       status: 'CONFIRMED',
@@ -35,13 +44,13 @@ describe('SpeakerTable', () => {
         speakers={[]}
         isLoading={true}
         isError={false}
+        hasFilters={false}
         onRetry={vi.fn()}
-        filters={{}}
         onSortChange={vi.fn()}
       />,
     );
 
-    expect(screen.getByText(/Loading speakers/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Loading speakers')).toBeInTheDocument();
   });
 
   it('renders error state and retries on click', () => {
@@ -51,9 +60,9 @@ describe('SpeakerTable', () => {
         speakers={[]}
         isLoading={false}
         isError={true}
-        error={new Error('Failed to fetch speakers')}
+        errorMessage="Failed to fetch speakers"
+        hasFilters={false}
         onRetry={onRetry}
-        filters={{}}
         onSortChange={vi.fn()}
       />,
     );
@@ -70,13 +79,13 @@ describe('SpeakerTable', () => {
         speakers={[]}
         isLoading={false}
         isError={false}
+        hasFilters={false}
         onRetry={vi.fn()}
-        filters={{}}
         onSortChange={vi.fn()}
       />,
     );
 
-    expect(screen.getByText(/No speakers registered yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/No speakers added yet/i)).toBeInTheDocument();
   });
 
   it('renders speaker records in table rows with status and details link', () => {
@@ -85,8 +94,8 @@ describe('SpeakerTable', () => {
         speakers={mockSpeakers}
         isLoading={false}
         isError={false}
+        hasFilters={false}
         onRetry={vi.fn()}
-        filters={{}}
         onSortChange={vi.fn()}
       />,
     );
@@ -95,11 +104,10 @@ describe('SpeakerTable', () => {
     expect(screen.getByText('ada@example.com')).toBeInTheDocument();
     expect(screen.getByText('SPK-ADA')).toBeInTheDocument();
     expect(screen.getByText('Analytical Engine Society')).toBeInTheDocument();
+    expect(screen.getByText('KEYNOTE')).toBeInTheDocument();
     expect(screen.getByText('Confirmed')).toBeInTheDocument();
-    expect(screen.getByText('Algorithms')).toBeInTheDocument();
 
-    const link = screen.getByRole('link', { name: /View Details/i });
+    const link = screen.getByRole('link', { name: 'View Ada Lovelace' });
     expect(link).toHaveAttribute('href', '/dashboard/speakers/spk-1');
   });
 });
-

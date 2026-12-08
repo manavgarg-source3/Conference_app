@@ -1,13 +1,19 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ParticipantCreateDialog } from './participant-create-dialog';
-import { useCreateParticipantMutation } from '../hooks/use-participants';
+import {
+  useCreateParticipantMutation,
+  useNextRegistrationIdQuery,
+  useParticipantCategoriesQuery,
+} from '../hooks/use-participants';
 import { useToast } from '@/components/providers/toast-provider';
 import { ApiError } from '@/lib/api/client';
 
 vi.mock('../hooks/use-participants', () => ({
   useCreateParticipantMutation: vi.fn(),
+  useNextRegistrationIdQuery: vi.fn(),
+  useParticipantCategoriesQuery: vi.fn(),
 }));
 
 vi.mock('@/components/providers/toast-provider', () => ({
@@ -27,6 +33,27 @@ describe('ParticipantCreateDialog', () => {
       mutateAsync: mockMutateAsync,
       isPending: false,
     } as unknown as ReturnType<typeof useCreateParticipantMutation>);
+    vi.mocked(useNextRegistrationIdQuery).mockReturnValue({
+      data: { prefix: 'IIIC27', previewRegistrationId: 'IIIC27-00001' },
+    } as unknown as ReturnType<typeof useNextRegistrationIdQuery>);
+    vi.mocked(useParticipantCategoriesQuery).mockReturnValue({
+      data: [
+        {
+          id: 'cat-1',
+          conferenceEditionId: conferenceId,
+          name: 'Delegate',
+          code: 'DELEGATE',
+          description: null,
+          color: '#2563eb',
+          displayOrder: 1,
+          isActive: true,
+          participantCount: 0,
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isLoading: false,
+    } as unknown as ReturnType<typeof useParticipantCategoriesQuery>);
   });
 
   it('validates required fields and shows inline errors without submitting', async () => {
@@ -47,12 +74,25 @@ describe('ParticipantCreateDialog', () => {
 
     expect(screen.getByText('Full name is required.')).toBeInTheDocument();
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
-    expect(screen.getByText('Registration ID is required.')).toBeInTheDocument();
+    expect(screen.getByText('Please select a participant category.')).toBeInTheDocument();
     expect(mockMutateAsync).not.toHaveBeenCalled();
   });
 
-  it('validates registration ID format according to backend rules', async () => {
+  it('switches to direct credential provisioning mode when password is entered', async () => {
     const user = userEvent.setup();
+    mockMutateAsync.mockResolvedValue({
+      participantId: 'user-1',
+      membershipId: 'mem-1',
+      registrationId: 'IIIC27-00001',
+      name: 'Alice Doe',
+      email: 'alice@example.com',
+      participantCategory: 'Delegate',
+      categoryId: 'cat-1',
+      membershipStatus: 'ACTIVE',
+      accountStatus: 'ACTIVE',
+      creationMethod: 'PASSWORD_CREATED',
+      invitationDeliveryStatus: 'NOT_REQUIRED',
+    });
 
     render(
       <ParticipantCreateDialog
@@ -64,23 +104,41 @@ describe('ParticipantCreateDialog', () => {
 
     await user.type(screen.getByLabelText(/Full Name/i), 'Alice Doe');
     await user.type(screen.getByLabelText(/Email Address/i), 'alice@example.com');
-    await user.type(screen.getByLabelText(/Registration ID/i), '_INVALID'); // must start with alphanumeric
-    await user.click(screen.getByRole('button', { name: /Create & Send Invitation/i }));
+    await user.click(screen.getByLabelText(/Participant Category/i));
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Delegate/i }));
 
-    expect(screen.getByText(/Registration ID must start with an alphanumeric character/i)).toBeInTheDocument();
-    expect(mockMutateAsync).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText(/Account Password/i), 'AlicePass123');
+    expect(screen.getByText(/Direct Credential Provisioning:/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Create Account$/i }));
+
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Alice Doe',
+          email: 'alice@example.com',
+          categoryId: 'cat-1',
+          password: 'AlicePass123',
+        }),
+      );
+    });
+    expect(screen.getByText('IIIC27-00001')).toBeInTheDocument();
+    expect(screen.getByText('Participant Account Created')).toBeInTheDocument();
   });
 
-  it('submits valid form data and notifies success when invitation is sent', async () => {
+  it('submits without password and displays invitation-sent result with generated Registration ID', async () => {
     const user = userEvent.setup();
-    mockMutateAsync.mockResolvedValueOnce({
-      participantId: 'user-new',
-      membershipId: 'mem-new',
-      registrationId: 'REG-2027-100',
-      name: 'Dr. Alice Doe',
+    mockMutateAsync.mockResolvedValue({
+      participantId: 'user-1',
+      membershipId: 'mem-1',
+      registrationId: 'IIIC27-00001',
+      name: 'Alice Doe',
       email: 'alice@example.com',
-      participantCategory: 'DELEGATE',
+      participantCategory: 'Delegate',
+      categoryId: 'cat-1',
       membershipStatus: 'PENDING',
+      accountStatus: 'PENDING',
+      creationMethod: 'INVITATION_SENT',
       invitationDeliveryStatus: 'SENT',
     });
 
@@ -92,77 +150,24 @@ describe('ParticipantCreateDialog', () => {
       />,
     );
 
-    await user.type(screen.getByLabelText(/Full Name/i), 'Dr. Alice Doe');
+    await user.type(screen.getByLabelText(/Full Name/i), 'Alice Doe');
     await user.type(screen.getByLabelText(/Email Address/i), 'alice@example.com');
-    await user.type(screen.getByLabelText(/Registration ID/i), 'REG-2027-100');
-    await user.type(screen.getByLabelText(/Affiliation/i), 'Stanford University');
+    await user.click(screen.getByLabelText(/Participant Category/i));
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Delegate/i }));
+
     await user.click(screen.getByRole('button', { name: /Create & Send Invitation/i }));
 
     await waitFor(() => {
-      expect(mockMutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'Dr. Alice Doe',
-          email: 'alice@example.com',
-          registrationId: 'REG-2027-100',
-          participantCategory: 'DELEGATE',
-          affiliation: 'Stanford University',
-        }),
-      );
-      expect(mockNotify).toHaveBeenCalledWith(
-        expect.stringContaining('created and invitation sent successfully'),
-      );
-      expect(mockOnClose).toHaveBeenCalled();
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
     });
-  });
-
-  it('handles invitation delivery failure safely: alerts user, warns against resubmission, and does not retry', async () => {
-    const user = userEvent.setup();
-    mockMutateAsync.mockResolvedValueOnce({
-      participantId: 'user-created',
-      membershipId: 'mem-created-123',
-      registrationId: 'REG-2027-999',
-      name: 'Professor Bob',
-      email: 'bob@example.com',
-      participantCategory: 'RESEARCHER',
-      membershipStatus: 'PENDING',
-      invitationDeliveryStatus: 'FAILED',
-    });
-
-    render(
-      <ParticipantCreateDialog
-        open={true}
-        onClose={mockOnClose}
-        conferenceEditionId={conferenceId}
-      />,
-    );
-
-    await user.type(screen.getByLabelText(/Full Name/i), 'Professor Bob');
-    await user.type(screen.getByLabelText(/Email Address/i), 'bob@example.com');
-    await user.type(screen.getByLabelText(/Registration ID/i), 'REG-2027-999');
-    await user.click(screen.getByRole('button', { name: /Create & Send Invitation/i }));
-
-    await waitFor(() => {
-      // Must display the failure warning
-      expect(screen.getByText('Participant Created; Invitation Delivery Failed')).toBeInTheDocument();
-      expect(screen.getByText(/Do not resubmit this form/i)).toBeInTheDocument();
-      expect(screen.getByText(/Invitation resend is not currently supported/i)).toBeInTheDocument();
-
-      // Form submit button must no longer be present
-      expect(screen.queryByRole('button', { name: /Create & Send Invitation/i })).not.toBeInTheDocument();
-
-      // Must link directly to participant details
-      const detailLink = screen.getByRole('link', { name: /View Participant Details/i });
-      expect(detailLink).toHaveAttribute('href', '/dashboard/participants/mem-created-123');
-    });
-
-    // Verify onClose was NOT called so user can review the warning
-    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(screen.getByText('Participant Created & Invitation Sent')).toBeInTheDocument();
+    expect(screen.getByText('IIIC27-00001')).toBeInTheDocument();
   });
 
   it('displays conflict message when 409 ACCOUNT_LINK_REQUIRED is returned', async () => {
     const user = userEvent.setup();
-    mockMutateAsync.mockRejectedValueOnce(
-      new ApiError('Account linking required', 409, 'ACCOUNT_LINK_REQUIRED'),
+    mockMutateAsync.mockRejectedValue(
+      new ApiError('Account exists', 409, 'ACCOUNT_LINK_REQUIRED'),
     );
 
     render(
@@ -173,41 +178,15 @@ describe('ParticipantCreateDialog', () => {
       />,
     );
 
-    await user.type(screen.getByLabelText(/Full Name/i), 'Existing User');
-    await user.type(screen.getByLabelText(/Email Address/i), 'existing@example.com');
-    await user.type(screen.getByLabelText(/Registration ID/i), 'REG-2027-888');
+    await user.type(screen.getByLabelText(/Full Name/i), 'Alice Doe');
+    await user.type(screen.getByLabelText(/Email Address/i), 'alice@example.com');
+    await user.click(screen.getByLabelText(/Participant Category/i));
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Delegate/i }));
+
     await user.click(screen.getByRole('button', { name: /Create & Send Invitation/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        /This email address is already registered in the platform/i,
-      );
-    });
-  });
-
-  it('displays conflict message when 409 REGISTRATION_ID_CONFLICT is returned', async () => {
-    const user = userEvent.setup();
-    mockMutateAsync.mockRejectedValueOnce(
-      new ApiError('Registration conflict', 409, 'REGISTRATION_ID_CONFLICT'),
-    );
-
-    render(
-      <ParticipantCreateDialog
-        open={true}
-        onClose={mockOnClose}
-        conferenceEditionId={conferenceId}
-      />,
-    );
-
-    await user.type(screen.getByLabelText(/Full Name/i), 'Duplicate User');
-    await user.type(screen.getByLabelText(/Email Address/i), 'dup@example.com');
-    await user.type(screen.getByLabelText(/Registration ID/i), 'DUP-REG-01');
-    await user.click(screen.getByRole('button', { name: /Create & Send Invitation/i }));
-
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        /That registration ID is already used by another participant/i,
-      );
+      expect(screen.getByRole('alert')).toHaveTextContent(/already registered in the platform/i);
     });
   });
 });

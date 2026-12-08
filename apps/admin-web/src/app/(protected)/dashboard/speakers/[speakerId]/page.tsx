@@ -22,6 +22,8 @@ export default function SpeakerDetailPage({ params }: SpeakerDetailPageProps) {
   const canUpdate = hasPermission('speaker.update') || hasPermission('speaker.manage');
   const canManageStatus = hasPermission('speaker.status.manage') || hasPermission('speaker.manage');
   const canResendInvitation = (hasPermission('speaker.read') || hasPermission('speaker.manage')) && hasPermission('invitation.create');
+  const canRevokeAccount = canManageStatus || hasPermission('participant.revoke');
+  const canManageNotes = canUpdate || canManageStatus;
 
   const {
     data: speaker,
@@ -154,10 +156,14 @@ export default function SpeakerDetailPage({ params }: SpeakerDetailPageProps) {
   return (
     <SpeakerDetailView
       conferenceEditionId={activeConference!.id}
+      conferenceName={activeConference?.name}
+      conferenceEditionCode={activeConference?.editionCode}
       speaker={speaker}
       canUpdate={canUpdate}
       canManageStatus={canManageStatus}
       canResendInvitation={canResendInvitation}
+      canRevokeAccount={canRevokeAccount}
+      canManageNotes={canManageNotes}
     />
   );
 }

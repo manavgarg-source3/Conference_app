@@ -5,6 +5,7 @@ import type {
   CurrentUserResponseData,
   ConferenceEditionSummary,
 } from '../types/auth';
+import type { EffectivePermissionsResponse } from '../types/permissions';
 
 export const authApi = {
   async login(credentials: LoginCredentials): Promise<LoginResponseData> {
@@ -36,6 +37,14 @@ export const authApi = {
       data: { conferenceEditions: ConferenceEditionSummary[] };
     }>('/auth/conference-editions');
     return response.data.data.conferenceEditions;
+  },
+
+  async getEffectivePermissions(conferenceEditionId: string): Promise<EffectivePermissionsResponse> {
+    const response = await apiClient.get<{
+      success: boolean;
+      data: EffectivePermissionsResponse;
+    }>(`/auth/permissions?conferenceEditionId=${encodeURIComponent(conferenceEditionId)}`);
+    return response.data.data;
   },
 };
 

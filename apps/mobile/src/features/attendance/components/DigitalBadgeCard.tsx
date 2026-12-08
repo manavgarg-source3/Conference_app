@@ -1,13 +1,12 @@
+import { AppText as Text } from '../../../components/AppText';
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
-  TouchableOpacity,
-  Switch,
+  Switch
 } from 'react-native';
 import { Card, Badge, Button } from '../../../components';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import { QRCodeDisplay } from './QRCodeDisplay';
 import type { ConferenceMembership } from '../../../types/conference';
 
@@ -30,6 +29,8 @@ export const DigitalBadgeCard: React.FC<DigitalBadgeCardProps> = ({
   onRefresh,
   isRefreshing,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const [highContrast, setHighContrast] = useState(false);
 
   const conference = membership?.conference;
@@ -129,7 +130,7 @@ export const DigitalBadgeCard: React.FC<DigitalBadgeCardProps> = ({
       <View style={styles.qrSection}>
         <QRCodeDisplay
           value={qrValue}
-          size={210}
+          size={280}
           highContrast={highContrast}
         />
 
@@ -189,7 +190,7 @@ export const DigitalBadgeCard: React.FC<DigitalBadgeCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   card: {
     padding: spacing.lg,
     borderRadius: borderRadius.lg,

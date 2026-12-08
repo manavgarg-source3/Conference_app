@@ -3,6 +3,11 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import type { Prisma } from '../src/generated/prisma/client.js';
 import { hashPassword } from '../src/modules/auth/password.service.js';
+import {
+  PERMISSION_REGISTRY,
+  STAFF_MINIMAL_DEFAULT_PERMISSIONS,
+  syncPermissionRegistry,
+} from '../src/modules/authorization/permission-registry.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl?.startsWith('postgresql://')) {
@@ -11,99 +16,16 @@ if (!databaseUrl?.startsWith('postgresql://')) {
 
 const localAdminEmail = 'admin@conference.local';
 const localAdminPassword = 'ConferenceAdmin2026!';
-
-const permissionDefinitions = [
-  ['conference.read', 'Read conference information within an authorized edition.'],
-  ['conference.update', 'Update conference information within an authorized edition.'],
-  ['conference.manage', 'Legacy alias for conference.update.'],
-  ['participant.read', 'Read participant records within an authorized edition.'],
-  ['participant.create', 'Create administrator-invited participant identities and memberships.'],
-  ['participant.update', 'Update participant records within an authorized edition.'],
-  ['participant.suspend', 'Suspend participant memberships within an authorized edition.'],
-  ['participant.revoke', 'Revoke a participant membership within an authorized edition.'],
-  ['profile.read', 'Read the current membership profile.'],
-  ['profile.update', 'Update the current membership profile.'],
-  ['participant.profile.read.own', 'Legacy alias for profile.read.'],
-  ['membership.manage', 'Manage memberships within an authorized edition.'],
-  ['invitation.create', 'Issue activation invitations for memberships in an authorized edition.'],
-  ['invitation.revoke', 'Revoke activation invitations in an authorized edition.'],
-  ['speaker.read', 'Read speaker information within an authorized edition.'],
-  ['speaker.create', 'Create speaker profiles within an authorized edition.'],
-  ['speaker.update', 'Update speaker profiles within an authorized edition.'],
-  ['speaker.status.manage', 'Manage speaker lifecycle status within an authorized edition.'],
-  ['speaker.manage', 'Manage speakers within an authorized edition.'],
-  ['programme.read', 'Read programme schedule, tracks, venues, and sessions within an authorized edition.'],
-  ['programme.track.manage', 'Manage programme tracks within an authorized edition.'],
-  ['programme.venue.manage', 'Manage programme venues and rooms within an authorized edition.'],
-  ['programme.session.create', 'Create programme sessions within an authorized edition.'],
-  ['programme.session.update', 'Update programme sessions within an authorized edition.'],
-  ['programme.session.publish', 'Publish or schedule programme sessions within an authorized edition.'],
-  ['programme.speaker.assign', 'Assign speakers to programme sessions within an authorized edition.'],
-  ['programme.schedule.read.own', 'Read the current speaker membership’s own programme schedule.'],
-  ['programme.manage', 'Full administrative management of the conference programme.'],
-  ['venue.read', 'Read venue directory and location hierarchy within an authorized edition.'],
-  ['venue.manage', 'Create and manage venues within an authorized edition.'],
-  ['building.read', 'Read building directory within an authorized edition.'],
-  ['building.manage', 'Create and manage venue buildings within an authorized edition.'],
-  ['room.read', 'Read room directory within an authorized edition.'],
-  ['room.manage', 'Create and manage rooms within an authorized edition.'],
-  ['facility.read', 'Read venue facilities within an authorized edition.'],
-  ['facility.manage', 'Create and manage venue facilities within an authorized edition.'],
-  ['agenda.read', 'Read the conference agenda.'],
-  ['agenda.manage', 'Manage agenda items within an authorized edition.'],
-  ['schedule.personal.manage', 'Manage the current participant personal schedule.'],
-  ['announcement.read', 'Read conference announcements.'],
-  ['announcement.admin.read', 'Read announcement management records within an authorized edition.'],
-  ['announcement.manage', 'Manage conference announcements.'],
-  ['announcement.create', 'Create conference announcements.'],
-  ['announcement.update', 'Edit draft conference announcements.'],
-  ['announcement.publish', 'Publish conference announcements immediately.'],
-  ['announcement.schedule', 'Schedule or reschedule conference announcements.'],
-  ['announcement.archive', 'Archive published conference announcements.'],
-  ['announcement.analytics.read', 'Read aggregate announcement readership analytics.'],
-  ['announcement.target.admin', 'Target conference administrative audiences with announcements.'],
-  ['attendance.read', 'Read attendance records within an authorized edition.'],
-  ['attendance.manage', 'Manage attendance records within an authorized edition.'],
-  ['attendance.scan', 'Record attendance scans within an authorized edition.'],
-  ['attendance.event.read', 'Read event check-in records within an authorized edition.'],
-  ['attendance.event.checkin', 'Check participants in at the conference venue.'],
-  ['attendance.event.checkout', 'Check participants out of the conference venue.'],
-  ['attendance.session.read', 'Read session attendance within an authorized edition.'],
-  ['attendance.session.mark', 'Mark attendance for eligible published sessions.'],
-  ['attendance.correct', 'Correct attendance records with a reason and audit history.'],
-  ['attendance.report.read', 'Read aggregate attendance reports.'],
-  ['transport.read', 'Read conference transport information.'],
-  ['transport.manage', 'Manage conference transport information.'],
-  ['transport.request.create', 'Create and cancel transport requests for the current active membership.'],
-  ['transport.request.manage', 'Review and manage conference transport requests.'],
-  ['transport.route.manage', 'Manage transport locations, routes, and route stops.'],
-  ['transport.vehicle.manage', 'Manage conference transport vehicles.'],
-  ['transport.vehicle.read', 'Read vehicle details required for transport operations.'],
-  ['transport.driver.manage', 'Manage restricted transport driver information.'],
-  ['transport.driver.read', 'Read driver contact details for authorized dispatch operations.'],
-  ['transport.trip.manage', 'Schedule trips and assign vehicles and drivers.'],
-  ['transport.allocation.manage', 'Allocate requests and read passenger manifests.'],
-  ['transport.operations.manage', 'Record transport operations, boarding, no-shows, and trip status.'],
-  ['transport.report.read', 'Read conference transport operational reports.'],
-  ['volunteer.read', 'Read volunteer records, teams, duties, shifts, and schedules within an authorized edition.'],
-  ['volunteer.manage', 'Full administrative management of conference volunteers and operations.'],
-  ['volunteer.team.manage', 'Create and manage volunteer teams and team memberships.'],
-  ['volunteer.duty.manage', 'Create and manage volunteer duty definitions.'],
-  ['volunteer.shift.manage', 'Schedule and manage volunteer shifts.'],
-  ['volunteer.assignment.manage', 'Assign, reassign, and cancel volunteer shift allocations.'],
-  ['volunteer.schedule.read', 'Read volunteer schedules and operational shifts.'],
-  ['volunteer.assignment.respond', 'Confirm or decline volunteer shift assignments.'],
-  ['volunteer.attendance.manage', 'Record and correct volunteer shift attendance.'],
-  ['volunteer.report.read', 'Read volunteer operational and coverage reports.'],
-  ['volunteer.task.read', 'Read assigned volunteer tasks.'],
-  ['role.read', 'Read roles and role assignments within an authorized edition.'],
-  ['role.manage', 'Manage roles and role assignments within an authorized edition.'],
-  ['audit.read', 'Read audit records within an authorized tenant scope.'],
-  ['report.read', 'Read conference reports within an authorized edition.'],
-  ['settings.manage', 'Manage conference settings within an authorized edition.'],
-  ['participant.directory.read', 'Read an explicitly enabled participant directory.'],
-  ['directory.read', 'Read an explicitly enabled public directory.'],
+const localDemoParticipants = [
+  { email: 'ukanjilal@ignou.ac.in', name: 'Uma', password: 'uma@12345', registrationId: 'DEMO-UMA-2027' },
+  { email: 'archana@ignou.ac.in', name: 'Archana', password: 'archana@12345', registrationId: 'DEMO-ARCHANA-2027' },
 ] as const;
+const localDemoSpeaker = {
+  email: 'drmohitgarg09@gmail.com',
+  name: 'Dr Mohit Garg',
+  password: 'mohit@2026',
+  registrationId: 'SPEAKER-MOHIT-GARG-2027',
+} as const;
 
 const seedPlatform = async (tx: Prisma.TransactionClient) => {
   const organization = await tx.organization.upsert({
@@ -151,24 +73,20 @@ const seedPlatform = async (tx: Prisma.TransactionClient) => {
     },
   });
 
-  const permissions = new Map<string, string>();
-  for (const [code, description] of permissionDefinitions) {
-    const permission = await tx.permission.upsert({
-      where: { code },
-      update: { description },
-      create: { code, description },
-    });
-    permissions.set(code, permission.id);
-  }
+  const permissions = await syncPermissionRegistry(tx);
 
   const roleDefinitions = [
     {
       code: 'ADMINISTRATOR',
       name: 'Conference Administrator',
       description: 'Administrative permissions scoped to this conference edition.',
-      permissionCodes: permissionDefinitions.map(([code]) => code).filter((code) =>
-        code !== 'conference.manage' && code !== 'participant.profile.read.own'
-        && code !== 'participant.directory.read' && code !== 'directory.read'),
+      permissionCodes: PERMISSION_REGISTRY.filter((entry) => !entry.deprecated).map((entry) => entry.key),
+    },
+    {
+      code: 'STAFF',
+      name: 'Conference Staff',
+      description: 'Base staff identity with minimal read-only conference access until explicit permissions are granted.',
+      permissionCodes: [...STAFF_MINIMAL_DEFAULT_PERMISSIONS],
     },
     {
       code: 'PARTICIPANT',
@@ -188,7 +106,8 @@ const seedPlatform = async (tx: Prisma.TransactionClient) => {
       name: 'Programme Organizer',
       description: 'Full programme management within this conference edition.',
       permissionCodes: ['programme.manage', 'venue.read', 'building.read', 'room.read', 'facility.read', 'announcement.read', 'announcement.admin.read', 'announcement.create', 'announcement.update',
-        'announcement.publish', 'announcement.schedule', 'announcement.archive', 'announcement.analytics.read'],
+        'announcement.publish', 'announcement.schedule', 'announcement.archive', 'announcement.analytics.read',
+        'notification.campaign.read', 'notification.campaign.create', 'notification.campaign.send', 'notification.campaign.schedule', 'notification.analytics.read'],
     },
     {
       code: 'TRANSPORT_OPERATOR',
@@ -291,6 +210,143 @@ export async function seedPlatformData(client?: PrismaClient, options: { createD
           where: { membershipId_conferenceRoleId: { membershipId: membership.id, conferenceRoleId: administratorRole.id } },
           update: { conferenceEditionId: seeded.editionId },
           create: { membershipId: membership.id, conferenceRoleId: administratorRole.id, conferenceEditionId: seeded.editionId },
+        });
+
+        const participantRole = await tx.conferenceRole.findUniqueOrThrow({
+          where: { conferenceEditionId_code: { conferenceEditionId: seeded.editionId, code: 'PARTICIPANT' } },
+          select: { id: true },
+        });
+        for (const participant of localDemoParticipants) {
+          const normalizedEmail = participant.email.toLowerCase();
+          const participantPasswordHash = await hashPassword(participant.password);
+          const participantUser = await tx.user.upsert({
+            where: { normalizedEmail },
+            update: {
+              email: participant.email,
+              name: participant.name,
+              passwordHash: participantPasswordHash,
+              status: 'ACTIVE',
+              emailVerifiedAt: new Date(),
+            },
+            create: {
+              email: participant.email,
+              normalizedEmail,
+              name: participant.name,
+              passwordHash: participantPasswordHash,
+              status: 'ACTIVE',
+              emailVerifiedAt: new Date(),
+            },
+          });
+          const participantMembership = await tx.conferenceMembership.upsert({
+            where: { userId_conferenceEditionId: { userId: participantUser.id, conferenceEditionId: seeded.editionId } },
+            update: {
+              registrationId: participant.registrationId,
+              membershipType: 'PARTICIPANT',
+              status: 'ACTIVE',
+              joinedAt: new Date(),
+            },
+            create: {
+              userId: participantUser.id,
+              conferenceEditionId: seeded.editionId,
+              registrationId: participant.registrationId,
+              membershipType: 'PARTICIPANT',
+              status: 'ACTIVE',
+              joinedAt: new Date(),
+            },
+          });
+          await tx.participantProfile.upsert({
+            where: { membershipId: participantMembership.id },
+            update: { participantCategory: 'PARTICIPANT' },
+            create: { membershipId: participantMembership.id, participantCategory: 'PARTICIPANT' },
+          });
+          await tx.membershipRole.upsert({
+            where: { membershipId_conferenceRoleId: { membershipId: participantMembership.id, conferenceRoleId: participantRole.id } },
+            update: { conferenceEditionId: seeded.editionId },
+            create: {
+              membershipId: participantMembership.id,
+              conferenceRoleId: participantRole.id,
+              conferenceEditionId: seeded.editionId,
+            },
+          });
+        }
+
+        const normalizedSpeakerEmail = localDemoSpeaker.email.toLowerCase();
+        const speakerPasswordHash = await hashPassword(localDemoSpeaker.password);
+        const speakerUser = await tx.user.upsert({
+          where: { normalizedEmail: normalizedSpeakerEmail },
+          update: {
+            email: localDemoSpeaker.email,
+            name: localDemoSpeaker.name,
+            passwordHash: speakerPasswordHash,
+            status: 'ACTIVE',
+            emailVerifiedAt: new Date(),
+          },
+          create: {
+            email: localDemoSpeaker.email,
+            normalizedEmail: normalizedSpeakerEmail,
+            name: localDemoSpeaker.name,
+            passwordHash: speakerPasswordHash,
+            status: 'ACTIVE',
+            emailVerifiedAt: new Date(),
+          },
+        });
+        const speakerMembership = await tx.conferenceMembership.upsert({
+          where: { userId_conferenceEditionId: { userId: speakerUser.id, conferenceEditionId: seeded.editionId } },
+          update: {
+            registrationId: localDemoSpeaker.registrationId,
+            membershipType: 'SPEAKER',
+            status: 'ACTIVE',
+            joinedAt: new Date(),
+          },
+          create: {
+            userId: speakerUser.id,
+            conferenceEditionId: seeded.editionId,
+            registrationId: localDemoSpeaker.registrationId,
+            membershipType: 'SPEAKER',
+            status: 'ACTIVE',
+            joinedAt: new Date(),
+          },
+        });
+        const speakerRole = await tx.conferenceRole.findUniqueOrThrow({
+          where: { conferenceEditionId_code: { conferenceEditionId: seeded.editionId, code: 'SPEAKER' } },
+          select: { id: true },
+        });
+        await tx.membershipRole.upsert({
+          where: { membershipId_conferenceRoleId: { membershipId: speakerMembership.id, conferenceRoleId: participantRole.id } },
+          update: { conferenceEditionId: seeded.editionId },
+          create: {
+            membershipId: speakerMembership.id,
+            conferenceRoleId: participantRole.id,
+            conferenceEditionId: seeded.editionId,
+          },
+        });
+        await tx.membershipRole.upsert({
+          where: { membershipId_conferenceRoleId: { membershipId: speakerMembership.id, conferenceRoleId: speakerRole.id } },
+          update: { conferenceEditionId: seeded.editionId },
+          create: {
+            membershipId: speakerMembership.id,
+            conferenceRoleId: speakerRole.id,
+            conferenceEditionId: seeded.editionId,
+          },
+        });
+        await tx.speakerProfile.upsert({
+          where: { membershipId: speakerMembership.id },
+          update: {
+            displayName: localDemoSpeaker.name,
+            designation: 'Assistant Librarian',
+            affiliation: 'IIT Delhi',
+            country: 'India',
+            status: 'CONFIRMED',
+          },
+          create: {
+            membershipId: speakerMembership.id,
+            conferenceEditionId: seeded.editionId,
+            displayName: localDemoSpeaker.name,
+            designation: 'Assistant Librarian',
+            affiliation: 'IIT Delhi',
+            country: 'India',
+            status: 'CONFIRMED',
+          },
         });
       }
       return seeded;

@@ -4,8 +4,12 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Bell, ChevronDown, ChevronLeft, Menu, PanelLeftClose, UserRound, X, LogOut } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { getAuthorizedNavigationItems, navigationItems } from './navigation';
+import {
+  getAuthorizedNavigationGroups,
+  navigationItems,
+} from './navigation';
 import { useSession } from '@/components/providers/session-provider';
+import { RealtimeStatusIndicator } from './realtime-status-indicator';
 
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const pathname = usePathname();
@@ -18,7 +22,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const [editionDropdownOpen, setEditionDropdownOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const authorizedNavItems = getAuthorizedNavigationItems(navigationItems, permissions);
+  const authorizedGroups = getAuthorizedNavigationGroups(navigationItems, permissions);
   const current = navigationItems.find((item) => item.href === pathname)
     ?? navigationItems.filter((item) => item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
   const crumb = current?.label ?? 'Workspace';
@@ -61,25 +65,56 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
           </button>
         </div>
 
-        <div className="sidebar-section-label">WORKSPACE</div>
         <nav aria-label="Main navigation" className="sidebar-nav">
-          {authorizedNavItems.map(({ label, href, icon: Icon }) => {
-            const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`));
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-label={label}
-                aria-current={active ? 'page' : undefined}
-                title={collapsed ? label : undefined}
-                className={`nav-link${active ? ' nav-link--active' : ''}`}
-                onClick={() => setMobileOpen(false)}
-              >
-                <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span className="nav-label">{label}</span>
-              </Link>
-            );
-          })}
+          {authorizedGroups.map(({ group, items }) => (
+            <div key={group} className="sidebar-nav-group">
+              {group !== 'Workspace' && !collapsed && (
+                <div
+                  className="sidebar-section-label"
+                  style={{ marginTop: '10px', marginBottom: '4px', fontSize: '0.68rem' }}
+                >
+                  {group.toUpperCase()}
+                </div>
+              )}
+              {items.map(({ label, href, icon: Icon, children: childItems }) => {
+                const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`));
+                return (
+                  <div key={href}>
+                    <Link
+                      href={href}
+                      aria-label={label}
+                      aria-current={active ? 'page' : undefined}
+                      title={collapsed ? label : undefined}
+                      className={`nav-link${active ? ' nav-link--active' : ''}`}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+                      <span className="nav-label">{label}</span>
+                    </Link>
+                    {active && !collapsed && childItems && childItems.length > 0 && (
+                      <div className="sidebar-subnav" style={{ paddingLeft: '28px', marginTop: '2px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        {childItems.map((child) => {
+                          const childActive = pathname === child.href;
+                          return (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              aria-current={childActive ? 'page' : undefined}
+                              className={`nav-link${childActive ? ' nav-link--active' : ''}`}
+                              style={{ fontSize: '0.78rem', minHeight: '30px', padding: '4px 10px' }}
+                              onClick={() => setMobileOpen(false)}
+                            >
+                              <span className="nav-label">{child.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="sidebar-bottom">
@@ -149,6 +184,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             <strong>{crumb}</strong>
           </div>
           <div className="topbar-actions">
+            <RealtimeStatusIndicator />
             <button
               className="edition-selector"
               aria-label="Select conference edition"

@@ -7,6 +7,7 @@ import {
   createPermissionMiddleware,
 } from '../../middleware/authentication.middleware.js';
 import type { VolunteerService } from './volunteer.service.js';
+import { publishConferenceEvent } from '../../infrastructure/realtime/socket-server.js';
 import {
   addTeamMemberSchema,
   createShiftAssignmentSchema,
@@ -28,10 +29,25 @@ const adminBase = '/admin/conferences/:conferenceEditionId/volunteers';
 const memberBase = '/conferences/:conferenceEditionId/me/volunteer';
 const uuid = z.uuid();
 
-const handler = (run: (req: Request) => Promise<unknown>, status = 200): RequestHandler =>
+const handler = (
+  run: (req: Request) => Promise<unknown>,
+  status = 200,
+  event?: string,
+  entityParam?: string
+): RequestHandler =>
   async (req, res, next) => {
     try {
-      res.status(status).json({ success: true, data: await run(req), requestId: req.requestId });
+      const data = await run(req);
+      if (event && req.authorization) {
+        const entityId =
+          entityParam && typeof req.params[entityParam] === 'string'
+            ? req.params[entityParam]
+            : data && typeof (data as any).id === 'string'
+            ? (data as any).id
+            : undefined;
+        publishConferenceEvent('volunteers', req.authorization.conferenceEditionId, event, entityId);
+      }
+      res.status(status).json({ success: true, data, requestId: req.requestId });
     } catch (error) {
       next(error);
     }
@@ -62,7 +78,7 @@ export function createVolunteerRoutes(client: PrismaClient, service: VolunteerSe
     authenticate,
     authorization,
     protect(['volunteer.assignment.respond', 'volunteer.task.read', 'volunteer.manage']),
-    handler((r) => service.respondToAssignment(r.authorization!, id(r.params.assignmentId), volunteerResponseSchema.parse(r.body))),
+    handler((r) => service.respondToAssignment(r.authorization!, id(r.params.assignmentId), volunteerResponseSchema.parse(r.body)), 200, 'volunteer.assignment.updated'),
   );
 
   // Operations Dashboard
@@ -177,7 +193,12 @@ export function createVolunteerRoutes(client: PrismaClient, service: VolunteerSe
     authenticate,
     authorization,
     protect(['volunteer.duty.manage', 'volunteer.manage']),
-    handler((r) => service.updateDuty(r.authorization!, id(r.params.dutyId), updateVolunteerDutySchema.parse(r.body))),
+    handler(
+      (r) => service.updateDuty(r.authorization!, id(r.params.dutyId), updateVolunteerDutySchema.parse(r.body)),
+      200,
+      'volunteer.task.status_changed',
+      'dutyId'
+    ),
   );
 
   // Shifts
@@ -209,14 +230,14 @@ export function createVolunteerRoutes(client: PrismaClient, service: VolunteerSe
     authenticate,
     authorization,
     protect(['volunteer.assignment.manage', 'volunteer.manage']),
-    handler((r) => service.assignVolunteerToShift(r.authorization!, id(r.params.shiftId), createShiftAssignmentSchema.parse(r.body)), 201),
+    handler((r) => service.assignVolunteerToShift(r.authorization!, id(r.params.shiftId), createShiftAssignmentSchema.parse(r.body)), 201, 'volunteer.assignment.created'),
   );
   router.delete(
     `${adminBase}/shifts/:shiftId/assignments/:assignmentId`,
     authenticate,
     authorization,
     protect(['volunteer.assignment.manage', 'volunteer.manage']),
-    handler((r) => service.cancelAssignment(r.authorization!, id(r.params.shiftId), id(r.params.assignmentId))),
+    handler((r) => service.cancelAssignment(r.authorization!, id(r.params.shiftId), id(r.params.assignmentId)), 200, 'volunteer.assignment.updated'),
   );
 
   // Shift Attendance
@@ -243,25 +264,36 @@ export function createVolunteerRoutes(client: PrismaClient, service: VolunteerSe
           notes: body.notes ?? null,
         },
       );
-    }),
+    }, 200, 'volunteer.assignment.updated'),
   );
   router.post(
     `${adminBase}/shifts/:shiftId/assignments/:assignmentId/check-out`,
     authenticate,
     authorization,
     protect(['volunteer.attendance.manage', 'volunteer.manage']),
-    handler((r) => service.checkOutVolunteer(r.authorization!, id(r.params.shiftId), id(r.params.assignmentId))),
+    handler(
+      (r) => service.checkOutVolunteer(r.authorization!, id(r.params.shiftId), id(r.params.assignmentId)),
+      200,
+      'volunteer.assignment.updated',
+      'assignmentId'
+    ),
   );
   router.patch(
     `${adminBase}/attendances/:attendanceId`,
     authenticate,
     authorization,
     protect(['volunteer.attendance.manage', 'volunteer.manage']),
-    handler((r) => service.correctAttendance(
-      r.authorization!,
-      id(r.params.attendanceId),
-      shiftAttendanceCorrectionSchema.parse(r.body),
-    )),
+    handler(
+      (r) =>
+        service.correctAttendance(
+          r.authorization!,
+          id(r.params.attendanceId),
+          shiftAttendanceCorrectionSchema.parse(r.body)
+        ),
+      200,
+      'volunteer.assignment.updated',
+      'attendanceId'
+    ),
   );
 
   // Reports

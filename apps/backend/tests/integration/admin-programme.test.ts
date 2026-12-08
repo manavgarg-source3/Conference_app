@@ -268,6 +268,7 @@ afterAll(async () => {
   await db.programmeTrack.deleteMany({ where: { conferenceEditionId: { in: [editionId, otherEditionId] } } });
   await db.speakerProfile.deleteMany({ where: { conferenceEditionId: { in: [editionId, otherEditionId] } } });
   await db.auditLog.deleteMany({ where: { conferenceEditionId: { in: [editionId, otherEditionId] } } });
+  await db.membershipPermissionOverride.deleteMany({ where: { conferenceEditionId: { in: [editionId, otherEditionId] } } });
   await db.rolePermission.deleteMany({ where: { conferenceEditionId: { in: [editionId, otherEditionId] } } });
   await db.membershipRole.deleteMany({ where: { conferenceEditionId: { in: [editionId, otherEditionId] } } });
   await db.conferenceMembership.deleteMany({ where: { conferenceEditionId: { in: [editionId, otherEditionId] } } });
@@ -329,13 +330,21 @@ describe('Step 8.6: Programme & Schedule Management', () => {
     expect(resList.body.data.tracks.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('manages venues and rooms with capacity constraints and duplicate code prevention', async () => {
-    // Create Venue
-    const resVenue = await request(app())
+  it('consumes shared Venues master data and rejects duplicate Programme venue/room mutations', async () => {
+    // Duplicate Programme venue mutation route must no longer exist
+    await request(app())
       .post(`/api/v1/admin/conferences/${editionId}/programme/venues`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Duplicate Attempt' })
+      .expect(404);
+
+    // Create Venue through authoritative Locations/Venues API
+    const resVenue = await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/locations/venues`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         name: 'Convention Center',
+        venueCode: `CC-${suffix.slice(0, 6)}`,
         address: 'Sector 62, Institutional Area',
         description: 'Main conference facility',
       });
@@ -343,9 +352,9 @@ describe('Step 8.6: Programme & Schedule Management', () => {
     const venueId = resVenue.body.data.id;
     ownedVenueIds.push(venueId);
 
-    // Create Room in Venue
+    // Create Room in Venue through authoritative Locations/Venues API
     const resRoom = await request(app())
-      .post(`/api/v1/admin/conferences/${editionId}/programme/venues/${venueId}/rooms`)
+      .post(`/api/v1/admin/conferences/${editionId}/locations/venues/${venueId}/rooms`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         name: 'Auditorium Hall A',
@@ -360,19 +369,18 @@ describe('Step 8.6: Programme & Schedule Management', () => {
 
     // Reject duplicate room code in the same venue
     const resDupRoom = await request(app())
-      .post(`/api/v1/admin/conferences/${editionId}/programme/venues/${venueId}/rooms`)
+      .post(`/api/v1/admin/conferences/${editionId}/locations/venues/${venueId}/rooms`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         name: 'Secondary Hall',
-        roomCode: 'AUD-A', // Duplicate code!
+        roomCode: 'AUD-A',
         capacity: 200,
       });
     expect(resDupRoom.status).toBe(409);
-    expect(resDupRoom.body.error.code).toBe('ROOM_CODE_ALREADY_EXISTS');
 
     // Reject invalid room capacity (e.g. <= 0)
     const resInvalidCap = await request(app())
-      .post(`/api/v1/admin/conferences/${editionId}/programme/venues/${venueId}/rooms`)
+      .post(`/api/v1/admin/conferences/${editionId}/locations/venues/${venueId}/rooms`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         name: 'Zero Cap Room',
@@ -381,17 +389,17 @@ describe('Step 8.6: Programme & Schedule Management', () => {
       });
     expect(resInvalidCap.status).toBe(400);
 
-    // Update Room
+    // Update Room via authoritative Locations/Venues API
     const resUpdateRoom = await request(app())
-      .patch(`/api/v1/admin/conferences/${editionId}/programme/rooms/${roomId}`)
+      .patch(`/api/v1/admin/conferences/${editionId}/locations/rooms/${roomId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ capacity: 550 });
     expect(resUpdateRoom.status).toBe(200);
     expect(resUpdateRoom.body.data.capacity).toBe(550);
 
-    // List Venues includes rooms
+    // Programme read-only shared venues endpoint includes rooms
     const resListVenues = await request(app())
-      .get(`/api/v1/admin/conferences/${editionId}/programme/venues`)
+      .get(`/api/v1/admin/conferences/${editionId}/programme/venues?activeOnly=true`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(resListVenues.status).toBe(200);
     const foundVenue = resListVenues.body.data.venues.find((v: { id: string }) => v.id === venueId);
@@ -875,6 +883,16 @@ describe('Step 8.6: Programme & Schedule Management', () => {
       .set('Authorization', `Bearer ${chair.token}`).send({ title: 'Unauthorized change' }).expect(403);
     await request(app()).post(`/api/v1/admin/conferences/${editionId}/programme/sessions/${chairSession.id}/status`)
       .set('Authorization', `Bearer ${chair.token}`).send({ status: 'PUBLISHED' }).expect(403);
+    const sessionBase = `/api/v1/admin/conferences/${editionId}/programme/sessions/${chairSession.id}`;
+    await request(app()).post(`${sessionBase}/publish-now`)
+      .set('Authorization', `Bearer ${chair.token}`).expect(403);
+    await request(app()).post(`${sessionBase}/schedule-publish`)
+      .set('Authorization', `Bearer ${chair.token}`)
+      .send({ scheduledPublishAt: '2027-04-11T10:00:00+05:30' }).expect(403);
+    await request(app()).post(`${sessionBase}/cancel-schedule`)
+      .set('Authorization', `Bearer ${chair.token}`).expect(403);
+    await request(app()).post(`${sessionBase}/unpublish`)
+      .set('Authorization', `Bearer ${chair.token}`).send({ reason: 'Not authorized' }).expect(403);
     await request(app()).get(`/api/v1/admin/conferences/${otherEditionId}/programme/sessions`)
       .set('Authorization', `Bearer ${chair.token}`).expect(403);
 
@@ -995,18 +1013,18 @@ describe('Step 8.6: Programme & Schedule Management', () => {
 
     await request(app()).patch(`/api/v1/admin/conferences/${editionId}/programme/tracks/${track.id}`)
       .set('Authorization', `Bearer ${adminToken}`).send({ isActive: false }).expect(200);
-    await request(app()).patch(`/api/v1/admin/conferences/${editionId}/programme/venues/${venue.id}`)
+    await request(app()).patch(`/api/v1/admin/conferences/${editionId}/locations/venues/${venue.id}`)
       .set('Authorization', `Bearer ${adminToken}`).send({ isActive: false }).expect(200);
-    await request(app()).patch(`/api/v1/admin/conferences/${editionId}/programme/rooms/${room.id}`)
+    await request(app()).patch(`/api/v1/admin/conferences/${editionId}/locations/rooms/${room.id}`)
       .set('Authorization', `Bearer ${adminToken}`).send({ isActive: false, capacity: 80 }).expect(200);
     expect(await db.session.findUnique({ where: { id: published.id } })).not.toBeNull();
-    expect(await db.auditLog.count({ where: { conferenceEditionId: editionId, entityId: { in: [track.id, venue.id, room.id] }, action: { in: ['programme.track.update', 'programme.venue.update', 'programme.room.update'] } } })).toBeGreaterThanOrEqual(3);
+    expect(await db.auditLog.count({ where: { conferenceEditionId: editionId, entityId: { in: [track.id, venue.id, room.id] }, action: { in: ['programme.track.update', 'location.venue.update', 'location.room.update'] } } })).toBeGreaterThanOrEqual(3);
 
     await request(app()).post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
       .set('Authorization', `Bearer ${adminToken}`).send({ title: 'Inactive Room Assignment', roomId: room.id }).expect(404);
     await request(app()).post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
       .set('Authorization', `Bearer ${adminToken}`).send({ title: 'Inactive Track Assignment', trackId: track.id }).expect(404);
-    await request(app()).post(`/api/v1/admin/conferences/${editionId}/programme/venues/${venue.id}/rooms`)
+    await request(app()).post(`/api/v1/admin/conferences/${editionId}/locations/venues/${venue.id}/rooms`)
       .set('Authorization', `Bearer ${adminToken}`).send({ name: 'New Room', roomCode: 'INACTIVE-VENUE' }).expect(404);
   });
 
@@ -1050,6 +1068,386 @@ describe('Step 8.6: Programme & Schedule Management', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     // Admin in editionId has NO membership or role in otherEditionId
     expect(resCrossEd.status).toBe(403);
+  });
+
+  it('filters sessions server-side by venueId, roomId, search query, pagination totals, and cross-edition isolation', async () => {
+    const uniqueKey = randomUUID().slice(0, 8);
+    const venueA = await db.venue.create({
+      data: { conferenceEditionId: editionId, name: `Venue Alpha ${uniqueKey}` },
+    });
+    const venueB = await db.venue.create({
+      data: { conferenceEditionId: editionId, name: `Venue Beta ${uniqueKey}` },
+    });
+    const otherEdVenue = await db.venue.create({
+      data: { conferenceEditionId: otherEditionId, name: `Other Edition Venue ${uniqueKey}` },
+    });
+    ownedVenueIds.push(venueA.id, venueB.id, otherEdVenue.id);
+
+    const roomA1 = await db.room.create({
+      data: { conferenceEditionId: editionId, venueId: venueA.id, name: 'Room A1', roomCode: `A1-${uniqueKey}` },
+    });
+    const roomA2 = await db.room.create({
+      data: { conferenceEditionId: editionId, venueId: venueA.id, name: 'Room A2', roomCode: `A2-${uniqueKey}` },
+    });
+    const roomB1 = await db.room.create({
+      data: { conferenceEditionId: editionId, venueId: venueB.id, name: 'Room B1', roomCode: `B1-${uniqueKey}` },
+    });
+    const otherRoom = await db.room.create({
+      data: { conferenceEditionId: otherEditionId, venueId: otherEdVenue.id, name: 'Other Room', roomCode: `OR-${uniqueKey}` },
+    });
+    ownedRoomIds.push(roomA1.id, roomA2.id, roomB1.id, otherRoom.id);
+
+    const sA1 = await db.session.create({
+      data: {
+        conferenceEditionId: editionId,
+        roomId: roomA1.id,
+        title: `Genomics Keynote ${uniqueKey}`,
+        timezone: 'Asia/Kolkata',
+        status: 'PUBLISHED',
+      },
+    });
+    const sA2 = await db.session.create({
+      data: {
+        conferenceEditionId: editionId,
+        roomId: roomA2.id,
+        title: `Proteomics Workshop ${uniqueKey}`,
+        timezone: 'Asia/Kolkata',
+        status: 'DRAFT',
+      },
+    });
+    const sB1 = await db.session.create({
+      data: {
+        conferenceEditionId: editionId,
+        roomId: roomB1.id,
+        title: `Genomics Panel Beta ${uniqueKey}`,
+        timezone: 'Asia/Kolkata',
+        status: 'PUBLISHED',
+      },
+    });
+    const sOther = await db.session.create({
+      data: {
+        conferenceEditionId: otherEditionId,
+        roomId: otherRoom.id,
+        title: `Cross Edition ${uniqueKey}`,
+        timezone: 'Europe/London',
+        status: 'PUBLISHED',
+      },
+    });
+    ownedSessionIds.push(sA1.id, sA2.id, sB1.id, sOther.id);
+
+    // 1. Filter by venueA -> only sA1 and sA2 with accurate pagination.total = 2
+    const venueARes = await request(app())
+      .get(`/api/v1/admin/conferences/${editionId}/programme/sessions?venueId=${venueA.id}&limit=1&page=1`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(venueARes.body.data.pagination.total).toBe(2);
+    expect(venueARes.body.data.pagination.totalPages).toBe(2);
+    expect(venueARes.body.data.sessions).toHaveLength(1);
+    expect([sA1.id, sA2.id]).toContain(venueARes.body.data.sessions[0].id);
+
+    // 2. Room filtering still works independently
+    const roomBRes = await request(app())
+      .get(`/api/v1/admin/conferences/${editionId}/programme/sessions?roomId=${roomB1.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(roomBRes.body.data.sessions.map((s: { id: string }) => s.id)).toEqual([sB1.id]);
+
+    // 3. Consistent venueId + matching roomId returns sA1
+    const matchCombo = await request(app())
+      .get(`/api/v1/admin/conferences/${editionId}/programme/sessions?venueId=${venueA.id}&roomId=${roomA1.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(matchCombo.body.data.sessions.map((s: { id: string }) => s.id)).toEqual([sA1.id]);
+
+    // 4. Inconsistent venueId + roomId from another venue returns clean empty page
+    const mismatchCombo = await request(app())
+      .get(`/api/v1/admin/conferences/${editionId}/programme/sessions?venueId=${venueA.id}&roomId=${roomB1.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(mismatchCombo.body.data.pagination.total).toBe(0);
+    expect(mismatchCombo.body.data.sessions).toEqual([]);
+
+    // 5. Search q + venueId intersect accurately
+    const searchVenue = await request(app())
+      .get(`/api/v1/admin/conferences/${editionId}/programme/sessions?venueId=${venueA.id}&q=Genomics`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(searchVenue.body.data.sessions.map((s: { id: string }) => s.id)).toEqual([sA1.id]);
+
+    // 6. Cross-edition venueId yields zero results inside editionId; invalid UUID rejected with 400
+    const crossVenue = await request(app())
+      .get(`/api/v1/admin/conferences/${editionId}/programme/sessions?venueId=${otherEdVenue.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(crossVenue.body.data.pagination.total).toBe(0);
+
+    const invalidVenue = await request(app())
+      .get(`/api/v1/admin/conferences/${editionId}/programme/sessions?venueId=not-a-uuid`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(400);
+    expect(invalidVenue.body.success).toBe(false);
+  });
+
+  it('enforces create-as-SCHEDULED and publishing permission matrix including OR-mode and explicit DENY overrides', async () => {
+    const uniqueSuffix = randomUUID().slice(0, 8);
+    const venue = await db.venue.create({
+      data: { conferenceEditionId: editionId, name: `Auth Matrix Venue ${uniqueSuffix}` },
+    });
+    const room = await db.room.create({
+      data: { conferenceEditionId: editionId, venueId: venue.id, name: 'Auth Room', roomCode: `AM-${uniqueSuffix}` },
+    });
+    ownedVenueIds.push(venue.id);
+    ownedRoomIds.push(room.id);
+
+    const allPermissions = await db.permission.findMany({ select: { id: true, code: true } });
+    const createCustomActor = async (label: string, permissionCodes: string[]) => {
+      const emailAddr = `auth-matrix-${label}-${uniqueSuffix}@conf.org`;
+      const user = await db.user.create({
+        data: {
+          email: emailAddr,
+          normalizedEmail: emailAddr.toLowerCase(),
+          name: `Matrix ${label}`,
+          status: 'ACTIVE',
+          emailVerifiedAt: new Date(),
+        },
+      });
+      const membership = await db.conferenceMembership.create({
+        data: {
+          userId: user.id,
+          conferenceEditionId: editionId,
+          registrationId: `MX-${label}-${uniqueSuffix}`,
+          status: 'ACTIVE',
+        },
+      });
+      const role = await db.conferenceRole.create({
+        data: {
+          conferenceEditionId: editionId,
+          code: `MX_${label}_${uniqueSuffix}`.toUpperCase(),
+          name: `MX ${label}`,
+        },
+      });
+      for (const code of permissionCodes) {
+        const perm = allPermissions.find((p) => p.code === code);
+        if (!perm) throw new Error(`Missing perm ${code}`);
+        await db.rolePermission.create({
+          data: { conferenceRoleId: role.id, permissionId: perm.id, conferenceEditionId: editionId },
+        });
+      }
+      await db.membershipRole.create({
+        data: { membershipId: membership.id, conferenceRoleId: role.id, conferenceEditionId: editionId },
+      });
+      const sess = await new SessionService(db).createSession(user.id);
+      const token = await accessTokenService.sign({ userId: user.id, sessionId: sess.sessionId });
+      ownedUserIds.push(user.id);
+      ownedMembershipIds.push(membership.id);
+      return { user, membership, token };
+    };
+
+    const basePayload = {
+      roomId: room.id,
+      sessionDate: '2027-04-15',
+      timezone: 'Asia/Kolkata',
+    };
+
+    // 1. create + update ONLY -> DRAFT allowed, direct SCHEDULED forbidden (403), direct PUBLISHED forbidden (403), publish status transition forbidden (403)
+    const updateOnly = await createCustomActor('update_only', ['programme.read', 'programme.session.create', 'programme.session.update']);
+    const draftRes = await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${updateOnly.token}`)
+      .send({
+        ...basePayload,
+        title: `UpdateOnly Draft ${uniqueSuffix}`,
+        startTime: '2027-04-15T03:30:00.000Z',
+        endTime: '2027-04-15T04:00:00.000Z',
+        status: 'DRAFT',
+      })
+      .expect(201);
+    ownedSessionIds.push(draftRes.body.data.id);
+
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${updateOnly.token}`)
+      .send({
+        ...basePayload,
+        title: `UpdateOnly Scheduled Blocked ${uniqueSuffix}`,
+        startTime: '2027-04-15T04:00:00.000Z',
+        endTime: '2027-04-15T04:30:00.000Z',
+        status: 'SCHEDULED',
+      })
+      .expect(403);
+
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${updateOnly.token}`)
+      .send({
+        ...basePayload,
+        title: `UpdateOnly Published Blocked ${uniqueSuffix}`,
+        startTime: '2027-04-15T04:30:00.000Z',
+        endTime: '2027-04-15T05:00:00.000Z',
+        status: 'PUBLISHED',
+      })
+      .expect(403);
+
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions/${draftRes.body.data.id}/status`)
+      .set('Authorization', `Bearer ${updateOnly.token}`)
+      .send({ status: 'PUBLISHED' })
+      .expect(403);
+
+    // 2. publish-only (without programme.manage): cannot create without programme.session.create (403); WITH create + publish can create SCHEDULED (201) & publish (200)
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${
+        (await createCustomActor('pub_no_create', ['programme.read', 'programme.session.publish'])).token
+      }`)
+      .send({
+        ...basePayload,
+        title: `PubNoCreate Blocked ${uniqueSuffix}`,
+        startTime: '2027-04-15T05:00:00.000Z',
+        endTime: '2027-04-15T05:30:00.000Z',
+        status: 'SCHEDULED',
+      })
+      .expect(403);
+
+    const matrixSpeaker = await createSpeaker(`Matrix Speaker ${uniqueSuffix}`);
+    const createAndPublish = await createCustomActor('create_pub', [
+      'programme.read',
+      'programme.session.create',
+      'programme.session.publish',
+    ]);
+    const pubSchedRes = await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${createAndPublish.token}`)
+      .send({
+        ...basePayload,
+        title: `CreatePublish Scheduled ${uniqueSuffix}`,
+        startTime: '2027-04-15T05:30:00.000Z',
+        endTime: '2027-04-15T06:00:00.000Z',
+        status: 'SCHEDULED',
+      })
+      .expect(201);
+    ownedSessionIds.push(pubSchedRes.body.data.id);
+    expect(pubSchedRes.body.data.status).toBe('SCHEDULED');
+    await db.sessionSpeaker.create({
+      data: {
+        sessionId: pubSchedRes.body.data.id,
+        speakerProfileId: matrixSpeaker.id,
+        conferenceEditionId: editionId,
+      },
+    });
+
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions/${pubSchedRes.body.data.id}/status`)
+      .set('Authorization', `Bearer ${createAndPublish.token}`)
+      .send({ status: 'PUBLISHED' })
+      .expect(200);
+
+    // 3. programme.manage ONLY -> can create SCHEDULED (201) & publish (200)
+    const manageOnly = await createCustomActor('manage_only', ['programme.manage']);
+    const manageSchedRes = await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${manageOnly.token}`)
+      .send({
+        ...basePayload,
+        title: `ManageOnly Scheduled ${uniqueSuffix}`,
+        startTime: '2027-04-15T06:30:00.000Z',
+        endTime: '2027-04-15T07:00:00.000Z',
+        status: 'SCHEDULED',
+      })
+      .expect(201);
+    ownedSessionIds.push(manageSchedRes.body.data.id);
+    await db.sessionSpeaker.create({
+      data: {
+        sessionId: manageSchedRes.body.data.id,
+        speakerProfileId: matrixSpeaker.id,
+        conferenceEditionId: editionId,
+      },
+    });
+
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions/${manageSchedRes.body.data.id}/status`)
+      .set('Authorization', `Bearer ${manageOnly.token}`)
+      .send({ status: 'PUBLISHED' })
+      .expect(200);
+
+    // 4. Both publish + manage -> allowed
+    const bothActor = await createCustomActor('both_pub_mgr', [
+      'programme.session.publish',
+      'programme.manage',
+    ]);
+    const bothSchedRes = await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${bothActor.token}`)
+      .send({
+        ...basePayload,
+        title: `Both Scheduled ${uniqueSuffix}`,
+        startTime: '2027-04-15T07:30:00.000Z',
+        endTime: '2027-04-15T08:00:00.000Z',
+        status: 'SCHEDULED',
+      })
+      .expect(201);
+    ownedSessionIds.push(bothSchedRes.body.data.id);
+
+    // 5. No relevant permissions -> 403
+    const noPerms = await createCustomActor('no_perms', []);
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${noPerms.token}`)
+      .send({
+        ...basePayload,
+        title: `NoPerms Blocked ${uniqueSuffix}`,
+        startTime: '2027-04-15T08:30:00.000Z',
+        endTime: '2027-04-15T09:00:00.000Z',
+        status: 'SCHEDULED',
+      })
+      .expect(403);
+
+    // 6. Explicit DENY override on programme.session.publish blocks create-as-SCHEDULED & lifecycle publish while keeping DRAFT creation
+    const deniedActor = await createCustomActor('deny_pub', [
+      'programme.read',
+      'programme.session.create',
+      'programme.session.publish',
+    ]);
+    const publishPerm = allPermissions.find((p) => p.code === 'programme.session.publish')!;
+    await db.membershipPermissionOverride.create({
+      data: {
+        membershipId: deniedActor.membership.id,
+        permissionId: publishPerm.id,
+        conferenceEditionId: editionId,
+        effect: 'DENY',
+        reason: 'Publish privilege revoked',
+      },
+    });
+    const deniedDraftRes = await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${deniedActor.token}`)
+      .send({
+        ...basePayload,
+        title: `DeniedPub Draft ${uniqueSuffix}`,
+        startTime: '2027-04-15T09:30:00.000Z',
+        endTime: '2027-04-15T10:00:00.000Z',
+        status: 'DRAFT',
+      })
+      .expect(201);
+    ownedSessionIds.push(deniedDraftRes.body.data.id);
+
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions`)
+      .set('Authorization', `Bearer ${deniedActor.token}`)
+      .send({
+        ...basePayload,
+        title: `DeniedPub Scheduled Blocked ${uniqueSuffix}`,
+        startTime: '2027-04-15T10:30:00.000Z',
+        endTime: '2027-04-15T11:00:00.000Z',
+        status: 'SCHEDULED',
+      })
+      .expect(403);
+
+    await request(app())
+      .post(`/api/v1/admin/conferences/${editionId}/programme/sessions/${deniedDraftRes.body.data.id}/status`)
+      .set('Authorization', `Bearer ${deniedActor.token}`)
+      .send({ status: 'PUBLISHED' })
+      .expect(403);
   });
 });
 

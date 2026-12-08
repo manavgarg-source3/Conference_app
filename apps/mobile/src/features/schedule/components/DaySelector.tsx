@@ -1,12 +1,12 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
 import {
   View,
-  Text,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
+  StyleSheet
 } from 'react-native';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import type { DayTabLabel } from '../utils/timezone';
 
 export interface DaySelectorProps {
@@ -20,6 +20,8 @@ export const DaySelector: React.FC<DaySelectorProps> = ({
   selectedDate,
   onSelectDate,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   if (days.length <= 1) {
     return null;
   }
@@ -70,7 +72,7 @@ export const DaySelector: React.FC<DaySelectorProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     backgroundColor: colors.surface,
     borderBottomWidth: 1,

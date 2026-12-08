@@ -1,5 +1,6 @@
 import { apiRequest } from '@/lib/api/client';
-import type { BuildingInput, BuildingRecord, DirectoryPage, FacilityInput, FacilityRecord, RoomInput, RoomRecord, VenueInput, VenueRecord } from './location-types';
+import { MAP_CONFIG } from './map-config';
+import type { BuildingInput, BuildingRecord, DirectoryPage, FacilityInput, FacilityRecord, FloorInput, FloorRecord, RoomInput, RoomRecord, VenueInput, VenueRecord } from './location-types';
 
 type Filters = { q?: string; page?: number; limit?: number; isActive?: boolean; venueId?: string; buildingId?: string; roomId?: string };
 const endpoint = (editionId: string, path: string) => `/admin/conferences/${encodeURIComponent(editionId)}/locations/${path}`;
@@ -39,6 +40,40 @@ export const locationApi = {
   },
   updateBuilding(token: string, editionId: string, id: string, input: Partial<BuildingInput>) {
     return apiRequest<BuildingRecord>(endpoint(editionId, `buildings/${encodeURIComponent(id)}`), { method: 'PATCH', headers: auth(token), body: JSON.stringify(input) });
+  },
+  floors(token: string, editionId: string, buildingId: string, signal?: AbortSignal) {
+    return apiRequest<FloorRecord[]>(endpoint(editionId, `buildings/${encodeURIComponent(buildingId)}/floors`), { headers: auth(token), signal });
+  },
+  floor(token: string, editionId: string, id: string, signal?: AbortSignal) {
+    return apiRequest<FloorRecord>(endpoint(editionId, `floors/${encodeURIComponent(id)}`), { headers: auth(token), signal });
+  },
+  createFloor(token: string, editionId: string, buildingId: string, input: FloorInput) {
+    return apiRequest<FloorRecord>(endpoint(editionId, `buildings/${encodeURIComponent(buildingId)}/floors`), { method: 'POST', headers: auth(token), body: JSON.stringify(input) });
+  },
+  updateFloor(token: string, editionId: string, id: string, input: Partial<FloorInput>) {
+    return apiRequest<FloorRecord>(endpoint(editionId, `floors/${encodeURIComponent(id)}`), { method: 'PATCH', headers: auth(token), body: JSON.stringify(input) });
+  },
+  deleteFloor(token: string, editionId: string, id: string) {
+    return apiRequest<{ success: boolean }>(endpoint(editionId, `floors/${encodeURIComponent(id)}`), { method: 'DELETE', headers: auth(token) });
+  },
+  async searchNominatim(query: string, signal?: AbortSignal) {
+    if (!query.trim()) return [];
+    const url = `${MAP_CONFIG.nominatimSearchUrl}?format=json&addressdetails=1&q=${encodeURIComponent(query.trim())}&limit=5`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'ConferencePlatform/1.0 (AdminWeb OSM Geocoder)' }, signal });
+    if (!res.ok) return [];
+    return (await res.json()) as Array<{
+      place_id: number;
+      lat: string;
+      lon: string;
+      display_name: string;
+      address?: Record<string, string>;
+    }>;
+  },
+  async reverseNominatim(lat: number, lon: number, signal?: AbortSignal) {
+    const url = `${MAP_CONFIG.nominatimReverseUrl}?format=json&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'ConferencePlatform/1.0 (AdminWeb OSM Geocoder)' }, signal });
+    if (!res.ok) return null;
+    return (await res.json()) as { display_name?: string; address?: Record<string, string> };
   },
   rooms(token: string, editionId: string, filters: Filters = {}, signal?: AbortSignal) {
     return apiRequest<DirectoryPage<RoomRecord>>(`${endpoint(editionId, 'rooms')}${queryString(filters)}`, { headers: auth(token), signal });

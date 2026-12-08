@@ -14,6 +14,8 @@ export type SessionStatus =
   | 'CANCELLED'
   | 'COMPLETED';
 
+export type PublishJobStatus = 'NONE' | 'PENDING' | 'PROCESSING' | 'FAILED';
+
 export type SpeakerSessionRole =
   | 'KEYNOTE_SPEAKER'
   | 'PRESENTER'
@@ -29,9 +31,45 @@ export interface ProgrammeOverview {
   scheduledSessions: number;
   publishedSessions: number;
   cancelledSessions: number;
+  completedSessions?: number;
+  scheduledPublishCount?: number;
+  failedPublishCount?: number;
+  upcomingSessionsCount?: number;
+  needsAttentionCount?: number;
+  nextScheduledPublish?: {
+    id: string;
+    title: string;
+    scheduledPublishAt: string;
+    timezone: string;
+  } | null;
   tracksCount: number;
   venuesCount: number;
   roomsCount: number;
+  byTrack?: Array<{
+    trackId: string | null;
+    trackName: string;
+    total: number;
+    published: number;
+    draft: number;
+    scheduledPublish: number;
+  }>;
+  byDay?: Array<{
+    date: string;
+    total: number;
+    published: number;
+  }>;
+}
+
+export interface PublishingHistoryEntry {
+  id: string;
+  action: string;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  actor: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
 }
 
 export interface ProgrammeTrack {
@@ -55,6 +93,18 @@ export interface Room {
   capacity: number | null;
   description: string | null;
   isActive: boolean;
+  building?: {
+    id: string;
+    name: string;
+    buildingCode: string;
+    isActive: boolean;
+  } | null;
+  floor?: {
+    id: string;
+    name: string;
+    floorNumber: number;
+    isActive: boolean;
+  } | null;
   createdAt: string;
   updatedAt: string;
   _count?: {
@@ -119,6 +169,13 @@ export interface SessionRecord {
   endTime: string | null;
   timezone: string;
   status: SessionStatus;
+  scheduledPublishAt?: string | null;
+  publishedAt?: string | null;
+  publishJobStatus?: PublishJobStatus;
+  scheduledByUserId?: string | null;
+  publishAttempts?: number;
+  lastPublishAttemptAt?: string | null;
+  publishError?: string | null;
   displayOrder: number;
   track: { id: string; name: string } | null;
   room: SessionRoomSummary | null;
@@ -252,8 +309,27 @@ export interface SessionFilters {
   limit?: number;
   q?: string;
   trackId?: string;
+  venueId?: string;
   roomId?: string;
   sessionDate?: string;
   status?: SessionStatus;
   sessionType?: SessionType;
+  publishJobStatus?: PublishJobStatus;
+}
+
+export type DelayScope = 'UPCOMING_FROM_NOW' | 'FROM_SESSION' | 'ALL_ON_DATE' | 'ALL_ACTIVE';
+
+export interface ApplySessionDelayInput {
+  delayMinutes: number;
+  scope?: DelayScope;
+  fromSessionId?: string;
+  sessionDate?: string;
+  reason?: string;
+}
+
+export interface ApplySessionDelayResult {
+  affectedCount: number;
+  delayMinutes: number;
+  scope: DelayScope;
+  updatedSessions: Array<{ id: string; title: string; startTime: string; endTime: string }>;
 }

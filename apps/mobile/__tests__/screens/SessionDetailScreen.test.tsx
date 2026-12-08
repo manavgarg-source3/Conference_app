@@ -51,6 +51,7 @@ const mockSession: SessionItem = {
 };
 
 describe('SessionDetailScreen', () => {
+  let mountedTrees: ReactTestRenderer.ReactTestRenderer[] = [];
   let queryClient: QueryClient;
   const mockNavigation = {
     navigate: jest.fn(),
@@ -71,6 +72,7 @@ describe('SessionDetailScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mountedTrees = [];
     queryClient = new QueryClient();
 
     jest.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
@@ -108,6 +110,12 @@ describe('SessionDetailScreen', () => {
     });
   });
 
+  afterEach(async () => {
+    for (const tree of mountedTrees) {
+      await ReactTestRenderer.act(async () => tree.unmount());
+    }
+  });
+
   const renderScreen = () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
     ReactTestRenderer.act(() => {
@@ -116,6 +124,7 @@ describe('SessionDetailScreen', () => {
           <SessionDetailScreen navigation={mockNavigation} route={mockRoute} />
         </QueryClientProvider>
       );
+      mountedTrees.push(renderer!);
     });
     return renderer!;
   };
@@ -166,6 +175,7 @@ describe('SessionDetailScreen', () => {
           <SessionDetailScreen navigation={mockNavigation} route={invalidRoute} />
         </QueryClientProvider>
       );
+      mountedTrees.push(renderer!);
     });
 
     const root = renderer!.root;

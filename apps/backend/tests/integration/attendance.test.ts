@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../../src/app.js';
 import { Prisma, type PrismaClient } from '../../src/generated/prisma/client.js';
 import { createPrismaClient } from '../../src/infrastructure/database/prisma.js';
+import { accessTokenService } from '../../src/modules/auth/access-token.service.js';
+import { SessionService } from '../../src/modules/auth/session.service.js';
 import type { AuthorizationContext } from '../../src/modules/authorization/authorization.service.js';
 import { AttendanceService } from '../../src/modules/attendance/attendance.service.js';
 import { seedPlatformData } from '../../prisma/seed.js';
@@ -164,5 +168,118 @@ describe('attendance lifecycle', () => {
     expect(result.certificateEligibility.eventCheckedIn).toBe(true);
     expect(result.certificateEligibility.isEligible).toBe(true);
     expect(Array.isArray(result.sessionAttendances)).toBe(true);
+  });
+
+  it('verifies signed QR tokens for session attendance with QR_SCAN method, separate from event attendance, and enforces route permissions', async () => {
+    const qrSession = await db.session.create({
+      data: {
+        conferenceEditionId: editionId,
+        title: `QR Session ${suffix}`,
+        timezone: 'Asia/Kolkata',
+        status: 'PUBLISHED',
+        startTime: new Date('2027-01-12T10:00:00Z'),
+        endTime: new Date('2027-01-12T11:00:00Z'),
+      },
+    });
+    const scanUser = await db.user.create({
+      data: {
+        email: `qr-session-user-${suffix}@example.invalid`,
+        normalizedEmail: `qr-session-user-${suffix}@example.invalid`,
+        name: 'QR Session Delegate',
+        status: 'ACTIVE',
+      },
+    });
+    const scanMem = await db.conferenceMembership.create({
+      data: {
+        userId: scanUser.id,
+        conferenceEditionId: editionId,
+        registrationId: `QRS-${suffix}`,
+        status: 'ACTIVE',
+        participantProfile: { create: {} },
+      },
+    });
+
+    try {
+      const issued = await service.issueToken(scanUser.id, editionId);
+
+      // 1. Valid QR token creates SessionAttendance with QR_SCAN WITHOUT auto-creating EventAttendance
+      const [first, second] = await Promise.all([
+        service.scanSessionToken(context, qrSession.id, issued.token),
+        service.scanSessionToken(context, qrSession.id, issued.token),
+      ]);
+      expect([first.duplicate, second.duplicate].filter(Boolean)).toHaveLength(1);
+      expect(await db.eventAttendance.count({ where: { membershipId: scanMem.id } })).toBe(0);
+      expect(await db.sessionAttendance.count({ where: { sessionId: qrSession.id, membershipId: scanMem.id } })).toBe(1);
+
+      const dir = await service.sessionDirectory(context, qrSession.id, `QRS-${suffix}`);
+      expect(dir.participants[0]?.attendance?.checkInMethod).toBe('QR_SCAN');
+
+      // 2. Reject invalid / tampered token
+      await expect(service.scanSessionToken(context, qrSession.id, 'tampered.jwt.token')).rejects.toMatchObject({
+        code: 'INVALID_ATTENDANCE_TOKEN',
+      });
+
+      // 3. Enforce BOTH attendance.scan AND attendance.session.mark on HTTP route
+      const authSession = await new SessionService(db).createSession(operatorUserId);
+      const operatorToken = await accessTokenService.sign({ userId: operatorUserId, sessionId: authSession.sessionId });
+      const roleOnlyScan = await db.conferenceRole.create({
+        data: { conferenceEditionId: editionId, code: `ONLY_SCAN_${suffix.slice(0, 6).toUpperCase()}`, name: 'Only Scan' },
+      });
+      const permScan = await db.permission.findUniqueOrThrow({ where: { code: 'attendance.scan' } });
+      await db.rolePermission.create({
+        data: { conferenceRoleId: roleOnlyScan.id, permissionId: permScan.id, conferenceEditionId: editionId },
+      });
+      await db.membershipRole.create({
+        data: { membershipId: operatorMembershipId, conferenceRoleId: roleOnlyScan.id, conferenceEditionId: editionId },
+      });
+
+      const expressApp = createApp({ isReady: async () => true }, { client: db });
+      await request(expressApp)
+        .post(`/api/v1/admin/conferences/${editionId}/attendance/sessions/${qrSession.id}/scan`)
+        .set('Authorization', `Bearer ${operatorToken}`)
+        .send({ token: issued.token })
+        .expect(403);
+
+      // Grant attendance.session.mark -> now succeeds 201 (duplicate: true)
+      const permMark = await db.permission.findUniqueOrThrow({ where: { code: 'attendance.session.mark' } });
+      await db.rolePermission.create({
+        data: { conferenceRoleId: roleOnlyScan.id, permissionId: permMark.id, conferenceEditionId: editionId },
+      });
+      const scanRes = await request(expressApp)
+        .post(`/api/v1/admin/conferences/${editionId}/attendance/sessions/${qrSession.id}/scan`)
+        .set('Authorization', `Bearer ${operatorToken}`)
+        .send({ token: issued.token })
+        .expect(201);
+      expect(scanRes.body.data.duplicate).toBe(true);
+      expect(scanRes.body.data.participant.registrationId).toBe(`QRS-${suffix}`);
+
+      // Explicit DENY on attendance.scan blocks route even if role has attendance.scan + attendance.session.mark
+      await db.membershipPermissionOverride.create({
+        data: {
+          membershipId: operatorMembershipId,
+          permissionId: permScan.id,
+          conferenceEditionId: editionId,
+          effect: 'DENY',
+          reason: 'Revoked scan permission',
+        },
+      });
+      await request(expressApp)
+        .post(`/api/v1/admin/conferences/${editionId}/attendance/sessions/${qrSession.id}/scan`)
+        .set('Authorization', `Bearer ${operatorToken}`)
+        .send({ token: issued.token })
+        .expect(403);
+
+      await db.membershipPermissionOverride.deleteMany({ where: { membershipId: operatorMembershipId } });
+      await db.membershipRole.deleteMany({ where: { membershipId: operatorMembershipId, conferenceRoleId: roleOnlyScan.id } });
+      await db.rolePermission.deleteMany({ where: { conferenceRoleId: roleOnlyScan.id } });
+      await db.conferenceRole.delete({ where: { id: roleOnlyScan.id } });
+      await db.userSession.delete({ where: { id: authSession.sessionId } });
+    } finally {
+      await db.auditLog.deleteMany({ where: { conferenceEditionId: editionId, entityType: 'SessionAttendance' } });
+      await db.sessionAttendance.deleteMany({ where: { sessionId: qrSession.id } });
+      await db.session.delete({ where: { id: qrSession.id } });
+      await db.conferenceMembership.delete({ where: { id: scanMem.id } });
+      await db.user.delete({ where: { id: scanUser.id } });
+    }
   });
 });

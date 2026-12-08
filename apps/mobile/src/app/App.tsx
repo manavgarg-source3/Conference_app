@@ -3,13 +3,17 @@ import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { AuthProvider } from '../features/auth/AuthContext';
+import { PermissionProvider } from '../features/auth/PermissionContext';
 import { RootNavigator } from '../navigation';
 import { OfflineBanner } from '../components';
 import { queryClient } from '../services/query-client.service';
 import { persistOptions } from '../services/cache-persistence.service';
 import { initNetworkMonitoring } from '../services/network.service';
+import { AppThemeProvider, useAppTheme } from '../theme';
 
-export const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const { isDark } = useAppTheme();
+
   useEffect(() => {
     const unsubscribe = initNetworkMonitoring();
     return () => {
@@ -19,7 +23,7 @@ export const App: React.FC = () => {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <PersistQueryClientProvider
         client={queryClient}
         persistOptions={persistOptions}
@@ -31,12 +35,20 @@ export const App: React.FC = () => {
         }}
       >
         <AuthProvider>
-          <OfflineBanner />
-          <RootNavigator />
+          <PermissionProvider>
+            <OfflineBanner />
+            <RootNavigator />
+          </PermissionProvider>
         </AuthProvider>
       </PersistQueryClientProvider>
     </SafeAreaProvider>
   );
 };
+
+export const App: React.FC = () => (
+  <AppThemeProvider>
+    <AppContent />
+  </AppThemeProvider>
+);
 
 export default App;

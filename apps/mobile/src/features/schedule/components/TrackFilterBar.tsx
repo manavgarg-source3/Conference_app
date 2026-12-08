@@ -1,12 +1,12 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
 import {
   View,
-  Text,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
+  StyleSheet
 } from 'react-native';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import type { TrackItem } from '../../../types/schedule';
 
 export interface TrackFilterBarProps {
@@ -39,6 +39,8 @@ export const TrackFilterBar: React.FC<TrackFilterBarProps> = ({
   onToggleBookmarkedOnly,
   bookmarkedCount = 0,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   return (
     <View style={styles.container}>
       {/* Primary Row: Bookmarked Toggle + Track Chips */}
@@ -155,7 +157,7 @@ export const TrackFilterBar: React.FC<TrackFilterBarProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     backgroundColor: colors.surface,
     borderBottomWidth: 1,

@@ -5,6 +5,7 @@ import { accessTokenService, type AccessTokenService } from './access-token.serv
 import { SessionService } from './session.service.js';
 import type { SessionDeviceMetadata } from './session.service.js';
 import { resolveAuthorizationContext } from '../authorization/authorization.service.js';
+import { getPermissionMetadata } from '../authorization/permission-registry.js';
 
 export class AuthApiService {
   constructor(
@@ -49,11 +50,23 @@ export class AuthApiService {
               registrationId: true,
               membershipType: true,
               status: true,
+              permissionsVersion: true,
               conferenceEdition: {
                 select: { id: true, name: true, editionCode: true, startDate: true, endDate: true, status: true, timezone: true },
               },
               membershipRoles: {
                 select: { conferenceRole: { select: { code: true, name: true } } },
+              },
+              staffProfile: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                  designation: true,
+                  department: true,
+                  staffTier: true,
+                  showOnMobileApp: true,
+                  isActive: true,
+                },
               },
             },
           },
@@ -87,6 +100,9 @@ export class AuthApiService {
         conference: membership.conferenceEdition,
         roles: membership.membershipRoles.map(({ conferenceRole }) => ({ code: conferenceRole.code, name: conferenceRole.name })),
         permissionCodes: authorization.permissionCodes,
+        permissionsVersion: membership.permissionsVersion,
+        isStaff: Boolean(membership.staffProfile) || membership.membershipType === 'ADMINISTRATOR' || membership.membershipType === 'STAFF',
+        staffProfile: membership.staffProfile,
       };
     }));
 
@@ -110,6 +126,66 @@ export class AuthApiService {
       orderBy: [{ startDate: 'desc' }, { name: 'asc' }],
       select: { id: true, name: true, editionCode: true },
     });
+  }
+
+  /**
+   * Platform-independent effective permissions contract used by Admin Web and future Mobile Admin clients.
+   * Evaluated live from authoritative DB state scoped to the requested conference edition.
+   */
+  async effectivePermissions(userId: string, sessionId: string, conferenceEditionId: string) {
+    const context = await resolveAuthorizationContext(this.client, { userId, sessionId }, conferenceEditionId);
+    const membership = await this.client.conferenceMembership.findFirst({
+      where: { id: context.membershipId, conferenceEditionId },
+      select: {
+        id: true,
+        registrationId: true,
+        membershipType: true,
+        permissionsVersion: true,
+        membershipRoles: {
+          where: { conferenceEditionId, conferenceRole: { isActive: true } },
+          select: { conferenceRole: { select: { code: true, name: true } } },
+        },
+        staffProfile: {
+          select: {
+            firstName: true,
+            lastName: true,
+            designation: true,
+            department: true,
+            staffTier: true,
+            showOnMobileApp: true,
+            isActive: true,
+          },
+        },
+      },
+    });
+    if (!membership) {
+      throw new AppError('You are not authorized to access this conference edition', 403, 'FORBIDDEN');
+    }
+
+    return {
+      userId: context.userId,
+      membershipId: context.membershipId,
+      registrationId: membership.registrationId,
+      organizationId: context.organizationId,
+      conferenceEditionId: context.conferenceEditionId,
+      membershipType: membership.membershipType,
+      isStaff: Boolean(membership.staffProfile) || membership.membershipType === 'ADMINISTRATOR' || membership.membershipType === 'STAFF',
+      staffProfile: membership.staffProfile,
+      roles: membership.membershipRoles.map(({ conferenceRole }) => conferenceRole),
+      permissionCodes: [...context.permissionCodes],
+      permissionsMetadata: context.permissionCodes.map((code) => {
+        const reg = getPermissionMetadata(code);
+        return {
+          key: code,
+          name: reg?.name ?? code,
+          category: reg?.category ?? 'Management',
+          module: reg?.module ?? (code.split('.')[0] ?? 'general'),
+          riskLevel: reg?.riskLevel ?? 'LOW',
+        };
+      }),
+      permissionsVersion: membership.permissionsVersion,
+      evaluatedAt: new Date().toISOString(),
+    };
   }
 
   async activeSessions(userId: string, currentSessionId: string) {

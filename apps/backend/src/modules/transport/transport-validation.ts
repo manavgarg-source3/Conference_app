@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 
 const text = (max: number) => z.string().trim().max(max).nullable().optional();
 const latitude = z.number().finite().min(-90).max(90).nullable().optional();
@@ -18,7 +18,7 @@ export const createTransportLocationSchema = locationObject.refine(coordinatePai
 export const updateTransportLocationSchema = locationObject.omit({ isActive: true }).partial().extend({ isActive: z.boolean().optional() }).refine(coordinatePair, { path: ['latitude'], message: 'Coordinates must be supplied together' });
 
 const stop = z.object({ locationId: z.uuid(), sequence: z.number().int().min(1).max(100), arrivalMinuteOfDay: z.number().int().min(0).max(1439).nullable().optional(), departureMinuteOfDay: z.number().int().min(0).max(1439).nullable().optional(), allowPickup: z.boolean().default(true), allowDropoff: z.boolean().default(true) });
-const routeBase = z.object({ name: z.string().trim().min(1).max(200), routeCode: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/), description: text(4000), originLocationId: z.uuid(), destinationLocationId: z.uuid(), isActive: z.boolean().default(true), stops: z.array(stop).min(2).max(100) });
+const routeBase = z.object({ name: z.string().trim().min(1).max(200), routeCode: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/), description: text(4000), originLocationId: z.uuid(), destinationLocationId: z.uuid(), routePolyline: text(100_000), isActive: z.boolean().default(true), stops: z.array(stop).min(2).max(100) });
 const validStops = (v: { originLocationId: string; destinationLocationId: string; stops: Array<{ sequence: number; locationId: string }> }) => v.originLocationId !== v.destinationLocationId && v.stops.every((s, i) => s.sequence === i + 1) && v.stops[0]?.locationId === v.originLocationId && v.stops.at(-1)?.locationId === v.destinationLocationId;
 export const createTransportRouteSchema = routeBase.refine(validStops, { path: ['stops'], message: 'Stops must be sequential and start/end at the route locations' });
 export const updateTransportRouteSchema = routeBase.omit({ isActive: true }).partial().extend({ isActive: z.boolean().optional() });

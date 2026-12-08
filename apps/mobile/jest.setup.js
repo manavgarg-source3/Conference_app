@@ -1,8 +1,23 @@
+/* global jest */
 jest.mock('react-native-keychain', () => ({
   setGenericPassword: jest.fn().mockResolvedValue(true),
   getGenericPassword: jest.fn().mockResolvedValue(false),
   resetGenericPassword: jest.fn().mockResolvedValue(true),
 }));
+
+// Mock react-native-safe-area-context
+jest.mock('react-native-safe-area-context', () => {
+  const React = require('react');
+  const actual = jest.requireActual('react-native-safe-area-context');
+  const insets = { top: 0, left: 0, right: 0, bottom: 0 };
+  return {
+    ...actual,
+    SafeAreaProvider: ({ children }: any) => children,
+    SafeAreaConsumer: ({ children }: any) => children(insets),
+    useSafeAreaInsets: () => insets,
+    useSafeAreaFrame: () => ({ x: 0, y: 0, width: 390, height: 844 }),
+  };
+});
 
 // Mock react-native-screens
 jest.mock('react-native-screens', () => {
@@ -106,3 +121,80 @@ jest.mock('@react-native-community/netinfo', () => ({
   default: mockNetInfo,
   ...mockNetInfo,
 }));
+
+// The native geolocation package reads its linked TurboModule at import time.
+// Keep map/App tests independent of Android/iOS native linking while preserving
+// the callback contract used by locationService.
+const mockGeolocation = {
+  getCurrentPosition: jest.fn((success) =>
+    success({ coords: { latitude: 28.6139, longitude: 77.209, accuracy: 10 } }),
+  ),
+  watchPosition: jest.fn(() => 1),
+  clearWatch: jest.fn(),
+  stopObserving: jest.fn(),
+  setRNConfiguration: jest.fn(),
+  requestAuthorization: jest.fn(async () => 'granted'),
+};
+
+jest.mock('@react-native-community/geolocation', () => ({
+  __esModule: true,
+  default: mockGeolocation,
+  ...mockGeolocation,
+}));
+
+// Mock react-native-webview
+jest.mock('react-native-webview', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    WebView: (props: any) => <View testID="mock-webview" {...props} />,
+  };
+});
+
+jest.mock('@react-native-firebase/app', () => ({
+  __esModule: true,
+  getApp: jest.fn(() => ({})),
+  getApps: jest.fn(() => [{}]),
+  initializeApp: jest.fn(() => ({})),
+  default: {
+    getApp: jest.fn(() => ({})),
+    getApps: jest.fn(() => [{}]),
+    initializeApp: jest.fn(() => ({})),
+  },
+}));
+
+// Mock @react-native-firebase/messaging
+const mockMessagingInstance = {
+  getToken: jest.fn().mockResolvedValue('mock-fcm-device-token-12345'),
+  deleteToken: jest.fn().mockResolvedValue(undefined),
+  requestPermission: jest.fn().mockResolvedValue(1), // Authorized
+  hasPermission: jest.fn().mockResolvedValue(1),
+  onMessage: jest.fn(() => jest.fn()),
+  onNotificationOpenedApp: jest.fn(() => jest.fn()),
+  getInitialNotification: jest.fn().mockResolvedValue(null),
+  setBackgroundMessageHandler: jest.fn(),
+  onTokenRefresh: jest.fn(() => jest.fn()),
+};
+
+jest.mock('@react-native-firebase/messaging', () => {
+  return {
+    __esModule: true,
+    getMessaging: jest.fn(() => mockMessagingInstance),
+    getToken: jest.fn().mockResolvedValue('mock-fcm-device-token-12345'),
+    deleteToken: jest.fn().mockResolvedValue(undefined),
+    requestPermission: jest.fn().mockResolvedValue(1),
+    hasPermission: jest.fn().mockResolvedValue(1),
+    onMessage: jest.fn(() => jest.fn()),
+    onNotificationOpenedApp: jest.fn(() => jest.fn()),
+    getInitialNotification: jest.fn().mockResolvedValue(null),
+    setBackgroundMessageHandler: jest.fn(),
+    onTokenRefresh: jest.fn(() => jest.fn()),
+    AuthorizationStatus: {
+      NOT_DETERMINED: -1,
+      DENIED: 0,
+      AUTHORIZED: 1,
+      PROVISIONAL: 2,
+    },
+    default: jest.fn(() => mockMessagingInstance),
+  };
+});

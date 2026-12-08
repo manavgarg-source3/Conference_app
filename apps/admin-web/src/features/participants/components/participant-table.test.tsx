@@ -10,14 +10,21 @@ const sampleParticipants: ParticipantDirectoryRecord[] = [
     registrationId: 'REG-2027-001',
     name: 'Dr. Jane Smith',
     email: 'jane.smith@university.org',
+    phone: '+44 20 7946 0958',
     affiliation: 'Global Institute',
     designation: 'Senior Scientist',
     department: 'AI Lab',
     country: 'United Kingdom',
+    city: 'London',
+    gender: 'Female',
     participantCategory: 'RESEARCHER',
+    categoryId: null,
+    categoryColor: null,
+    registrationType: 'PARTICIPANT',
     membershipStatus: 'ACTIVE',
     accountStatus: 'ACTIVE',
     activationStatus: 'ACTIVATED',
+    invitationStatus: 'ACCEPTED',
     createdAt: '2026-02-15T10:30:00.000Z',
   },
   {
@@ -26,14 +33,21 @@ const sampleParticipants: ParticipantDirectoryRecord[] = [
     registrationId: 'REG-2027-002',
     name: 'Bob Jones',
     email: 'bob.jones@student.edu',
+    phone: null,
     affiliation: null,
     designation: null,
     department: null,
     country: null,
+    city: null,
+    gender: null,
     participantCategory: 'STUDENT',
+    categoryId: null,
+    categoryColor: null,
+    registrationType: 'PARTICIPANT',
     membershipStatus: 'PENDING',
     accountStatus: 'PENDING',
     activationStatus: 'PENDING',
+    invitationStatus: 'SENT',
     createdAt: '2026-02-20T14:15:00.000Z',
   },
 ];
@@ -49,7 +63,7 @@ describe('ParticipantTable', () => {
       />,
     );
 
-    expect(screen.getByText('Loading participants…')).toBeInTheDocument();
+    expect(screen.getByLabelText('Loading participants')).toBeInTheDocument();
   });
 
   it('renders error state with retry button when isError is true', () => {
@@ -84,7 +98,7 @@ describe('ParticipantTable', () => {
       />,
     );
 
-    expect(screen.getByText('No participants registered')).toBeInTheDocument();
+    expect(screen.getByText('No participants registered yet')).toBeInTheDocument();
   });
 
   it('renders filtered empty state with clear filters button when filters are active', () => {
@@ -101,7 +115,7 @@ describe('ParticipantTable', () => {
     );
 
     expect(screen.getByText('No matching participants found')).toBeInTheDocument();
-    const clearBtn = screen.getByRole('button', { name: 'Clear filters' });
+    const clearBtn = screen.getByRole('button', { name: 'Clear Filters' });
     fireEvent.click(clearBtn);
     expect(handleClear).toHaveBeenCalledTimes(1);
   });
@@ -125,10 +139,10 @@ describe('ParticipantTable', () => {
     expect(screen.getByText('REG-2027-002')).toBeInTheDocument();
     expect(screen.getByText('STUDENT')).toBeInTheDocument();
 
-    const viewLinks = screen.getAllByRole('link', { name: /View details for/i });
-    expect(viewLinks).toHaveLength(2);
-    expect(viewLinks[0]).toHaveAttribute('href', '/dashboard/participants/mem-1');
-    expect(viewLinks[1]).toHaveAttribute('href', '/dashboard/participants/mem-2');
+    const viewLink1 = screen.getByRole('link', { name: 'View Dr. Jane Smith' });
+    const viewLink2 = screen.getByRole('link', { name: 'View Bob Jones' });
+    expect(viewLink1).toHaveAttribute('href', '/dashboard/participants/mem-1');
+    expect(viewLink2).toHaveAttribute('href', '/dashboard/participants/mem-2');
   });
 
   it('triggers onSortChange when column header is clicked', () => {
@@ -146,7 +160,7 @@ describe('ParticipantTable', () => {
       />,
     );
 
-    const nameHeader = screen.getByRole('columnheader', { name: /Participant/i });
+    const nameHeader = screen.getByRole('button', { name: /Participant/i });
     fireEvent.click(nameHeader);
 
     expect(handleSortChange).toHaveBeenCalledWith('name');

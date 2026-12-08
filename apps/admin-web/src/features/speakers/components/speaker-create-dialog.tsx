@@ -1,20 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { AlertCircle, AlertTriangle, Check, Search, UserPlus, X } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LoaderCircle,
+  Mail,
+  ShieldCheck,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useToast } from '@/components/providers/toast-provider';
 import { ApiError } from '@/lib/api/client';
-import type { EligibleMemberRecord } from '../api/speaker-types';
+import type { CreatedExternalSpeaker } from '../api/speaker-types';
 import {
-  useCreateSpeakerFromMemberMutation,
-  useEligibleMembersQuery,
   useInviteExternalSpeakerMutation,
+  useNextSpeakerIdQuery,
 } from '../hooks/use-speakers';
-import {
-  createSpeakerFromMemberFormSchema,
-  inviteExternalSpeakerFormSchema,
-} from '../schemas/speaker-schema';
+import { inviteExternalSpeakerFormSchema } from '../schemas/speaker-schema';
 
 interface SpeakerCreateDialogProps {
   conferenceEditionId: string;
@@ -25,856 +34,665 @@ interface SpeakerCreateDialogProps {
   canManageNotes?: boolean;
 }
 
+function getPasswordStrength(password: string): { label: string; color: string; percent: number } {
+  if (!password) return { label: '', color: '#e2e8f0', percent: 0 };
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
+  if (/[A-Za-z]/.test(password) && /[0-9]/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password)) score += 1;
+
+  if (score <= 1) return { label: 'Weak', color: '#dc2626', percent: 25 };
+  if (score === 2) return { label: 'Fair', color: '#d97706', percent: 55 };
+  if (score === 3) return { label: 'Good', color: '#2563eb', percent: 80 };
+  return { label: 'Strong', color: '#059669', percent: 100 };
+}
+
 export function SpeakerCreateDialog({
   conferenceEditionId,
   isOpen,
   onClose,
-  canInviteExternal = false,
   canManageStatus = false,
   canManageNotes = false,
 }: SpeakerCreateDialogProps) {
   const { notify } = useToast();
-  const [mode, setMode] = useState<'existing' | 'external'>('existing');
+  const inviteMutation = useInviteExternalSpeakerMutation(conferenceEditionId);
+  const { data: previewData } = useNextSpeakerIdQuery(conferenceEditionId, isOpen);
 
-  // Search state for existing members
-  const [memberSearch, setMemberSearch] = useState('');
-  const [selectedMember, setSelectedMember] = useState<EligibleMemberRecord | null>(null);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [country, setCountry] = useState('');
+  const [city, setCity] = useState('');
 
-  // Common profile inputs
   const [displayName, setDisplayName] = useState('');
-  const [bio, setBio] = useState('');
   const [designation, setDesignation] = useState('');
   const [affiliation, setAffiliation] = useState('');
   const [department, setDepartment] = useState('');
-  const [country, setCountry] = useState('');
+  const [speakerType, setSpeakerType] = useState('');
   const [expertiseInput, setExpertiseInput] = useState('');
+  const [experience, setExperience] = useState('');
+  const [bio, setBio] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
-  const [initialStatus, setInitialStatus] = useState<'DRAFT' | 'INVITED' | 'CONFIRMED'>('DRAFT');
+
+  const [registrationId, setRegistrationId] = useState('');
+  const [status, setStatus] = useState<'DRAFT' | 'INVITED' | 'CONFIRMED'>('INVITED');
   const [internalNotes, setInternalNotes] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
-  // External speaker specific inputs
-  const [externalName, setExternalName] = useState('');
-  const [externalEmail, setExternalEmail] = useState('');
-  const [externalPhone, setExternalPhone] = useState('');
-  const [externalRegId, setExternalRegId] = useState('');
-
-  // Form error states
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
-  const [deliveryWarning, setDeliveryWarning] = useState<string | null>(null);
-  const [deliverySpeakerId, setDeliverySpeakerId] = useState<string | null>(null);
-
-  const { data: eligibleMembers = [], isLoading: isLoadingMembers } = useEligibleMembersQuery(
-    conferenceEditionId,
-    memberSearch,
-  );
-
-  const createFromMemberMutation = useCreateSpeakerFromMemberMutation(conferenceEditionId);
-  const inviteExternalMutation = useInviteExternalSpeakerMutation(conferenceEditionId);
+  const [createdResult, setCreatedResult] = useState<CreatedExternalSpeaker | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
 
   if (!isOpen) return null;
 
-  const parseExpertise = (input: string): string[] => {
-    return input
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
-  };
+  const hasPassword = password.length > 0;
+  const strength = getPasswordStrength(password);
 
-  const handleSelectMember = (member: EligibleMemberRecord) => {
-    setSelectedMember(member);
-    if (!affiliation && member.affiliation) setAffiliation(member.affiliation);
-    if (!designation && member.designation) setDesignation(member.designation);
-    setFormErrors((prev) => {
-      const copy = { ...prev };
-      delete copy.membershipId;
-      return copy;
-    });
-  };
-
-  const handleReset = () => {
-    setSelectedMember(null);
-    setMemberSearch('');
+  const resetAndClose = () => {
+    setName('');
+    setEmail('');
+    setPhone('');
+    setPhotoUrl('');
+    setCountry('');
+    setCity('');
     setDisplayName('');
-    setBio('');
     setDesignation('');
     setAffiliation('');
     setDepartment('');
-    setCountry('');
+    setSpeakerType('');
     setExpertiseInput('');
+    setExperience('');
+    setBio('');
+    setLinkedinUrl('');
     setWebsiteUrl('');
-    setInitialStatus('DRAFT');
+    setRegistrationId('');
+    setStatus('INVITED');
     setInternalNotes('');
-    setExternalName('');
-    setExternalEmail('');
-    setExternalPhone('');
-    setExternalRegId('');
+    setPassword('');
+    setShowPassword(false);
     setFormErrors({});
     setGeneralError(null);
-    setDeliveryWarning(null);
-    setDeliverySpeakerId(null);
+    setCreatedResult(null);
+    setCopiedId(false);
     onClose();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleCopyId = async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      notify('Could not copy Speaker ID.');
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setFormErrors({});
     setGeneralError(null);
-    setDeliveryWarning(null);
 
-    const expertise = parseExpertise(expertiseInput);
+    const parsed = inviteExternalSpeakerFormSchema.safeParse({
+      name,
+      email,
+      phone,
+      registrationId,
+      displayName,
+      bio,
+      designation,
+      affiliation,
+      department,
+      country,
+      city,
+      expertiseInput,
+      experience,
+      speakerType,
+      linkedinUrl,
+      websiteUrl,
+      photoUrl,
+      status: canManageStatus ? status : undefined,
+      internalNotes: canManageNotes ? internalNotes : undefined,
+      password,
+    });
 
-    if (mode === 'existing') {
-      if (!selectedMember) {
-        setFormErrors({ membershipId: 'Please search and select an eligible conference member' });
-        return;
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? 'form');
+        nextErrors[key] = issue.message;
       }
+      setFormErrors(nextErrors);
+      return;
+    }
 
-      const parseResult = createSpeakerFromMemberFormSchema.safeParse({
-        membershipId: selectedMember.membershipId,
-        displayName,
-        bio,
-        designation,
-        affiliation,
-        department,
-        country,
-        websiteUrl,
-        status: initialStatus,
-        internalNotes,
+    setFormErrors({});
+    const expertise = (parsed.data.expertiseInput ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+
+    try {
+      const result = await inviteMutation.mutateAsync({
+        name: parsed.data.name,
+        email: parsed.data.email,
+        phone: parsed.data.phone || undefined,
+        registrationId: parsed.data.registrationId || undefined,
+        displayName: parsed.data.displayName,
+        bio: parsed.data.bio,
+        designation: parsed.data.designation,
+        affiliation: parsed.data.affiliation,
+        department: parsed.data.department,
+        country: parsed.data.country,
+        city: parsed.data.city,
+        expertise,
+        experience: parsed.data.experience,
+        speakerType: parsed.data.speakerType,
+        linkedinUrl: parsed.data.linkedinUrl,
+        websiteUrl: parsed.data.websiteUrl,
+        photoUrl: parsed.data.photoUrl,
+        status: parsed.data.status,
+        internalNotes: parsed.data.internalNotes,
+        password: parsed.data.password || undefined,
       });
 
-      if (!parseResult.success) {
-        const errors: Record<string, string> = {};
-        for (const issue of parseResult.error.issues) {
-          if (issue.path[0]) errors[String(issue.path[0])] = issue.message;
-        }
-        setFormErrors(errors);
-        return;
+      setCreatedResult(result);
+      if (result.creationMethod === 'PASSWORD_CREATED') {
+        notify(`Speaker account created for ${result.name} (no invitation sent).`);
+      } else if (result.invitationDeliveryStatus === 'FAILED') {
+        notify('Speaker registered; activation email delivery failed.');
+      } else {
+        notify(`Invitation sent to ${result.name}.`);
       }
-
-      try {
-        await createFromMemberMutation.mutateAsync({
-          membershipId: selectedMember.membershipId,
-          displayName: parseResult.data.displayName,
-          bio: parseResult.data.bio,
-          designation: parseResult.data.designation,
-          affiliation: parseResult.data.affiliation,
-          department: parseResult.data.department,
-          country: parseResult.data.country,
-          expertise,
-          websiteUrl: parseResult.data.websiteUrl,
-          status: parseResult.data.status,
-          internalNotes: parseResult.data.internalNotes,
-        });
-
-        notify(`${selectedMember.name} has been assigned a speaker profile.`);
-        handleReset();
-      } catch (err) {
-        if (err instanceof ApiError) {
-          if (err.code === 'SPEAKER_ALREADY_EXISTS') {
-            setGeneralError('This member is already registered as a speaker in this conference.');
-          } else {
-            setGeneralError(err.message);
-          }
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.code === 'ACCOUNT_LINK_REQUIRED' || err.code === 'MEMBER_ALREADY_EXISTS') {
+          setGeneralError(err.message);
+        } else if (err.code === 'SPEAKER_ALREADY_EXISTS') {
+          setGeneralError('A speaker with this email is already registered in this conference.');
+        } else if (err.code === 'REGISTRATION_ID_CONFLICT') {
+          setGeneralError('That Speaker ID is already in use in this conference edition.');
         } else {
-          setGeneralError('An unexpected error occurred while creating the speaker profile.');
+          setGeneralError(err.message || 'Could not invite speaker.');
         }
-      }
-    } else {
-      // External speaker invitation
-      const parseResult = inviteExternalSpeakerFormSchema.safeParse({
-        name: externalName,
-        email: externalEmail,
-        phone: externalPhone,
-        registrationId: externalRegId,
-        displayName,
-        bio,
-        designation,
-        affiliation,
-        department,
-        country,
-        websiteUrl,
-        internalNotes,
-      });
-
-      if (!parseResult.success) {
-        const errors: Record<string, string> = {};
-        for (const issue of parseResult.error.issues) {
-          if (issue.path[0]) errors[String(issue.path[0])] = issue.message;
-        }
-        setFormErrors(errors);
-        return;
-      }
-
-      try {
-        const result = await inviteExternalMutation.mutateAsync({
-          name: parseResult.data.name,
-          email: parseResult.data.email,
-          phone: parseResult.data.phone,
-          registrationId: parseResult.data.registrationId,
-          displayName: parseResult.data.displayName,
-          bio: parseResult.data.bio,
-          designation: parseResult.data.designation,
-          affiliation: parseResult.data.affiliation,
-          department: parseResult.data.department,
-          country: parseResult.data.country,
-          expertise,
-          websiteUrl: parseResult.data.websiteUrl,
-          internalNotes: parseResult.data.internalNotes,
-        });
-
-        if (result.invitationDeliveryStatus === 'FAILED') {
-          setDeliverySpeakerId(result.speakerId);
-          setDeliveryWarning(
-            'The external speaker was registered, but activation email delivery failed. Do not resubmit the invitation.',
-          );
-          notify('External speaker created, but activation email delivery failed.');
-        } else {
-          notify(`Invitation email sent to ${result.email}.`);
-          handleReset();
-        }
-      } catch (err) {
-        if (err instanceof ApiError) {
-          if (err.code === 'ACCOUNT_LINK_REQUIRED') {
-            setGeneralError(
-              'This email belongs to an existing user across the platform. In accordance with platform security policy, automatic account linking is not permitted without explicit user verification.',
-            );
-          } else if (err.code === 'MEMBER_ALREADY_EXISTS') {
-            setGeneralError(
-              'This user is already a member of this conference. Please assign a speaker profile using the "From Existing Member" tab.',
-            );
-          } else if (err.code === 'SPEAKER_ALREADY_EXISTS') {
-            setGeneralError('This user already has a speaker profile in this conference.');
-          } else {
-            setGeneralError(err.message);
-          }
-        } else {
-          setGeneralError('An unexpected error occurred while inviting the external speaker.');
-        }
+      } else {
+        setGeneralError('An unexpected error occurred while inviting the speaker.');
       }
     }
   };
 
-  const isSubmitting = createFromMemberMutation.isPending || inviteExternalMutation.isPending;
-
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="invite-speaker-title"
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(11, 25, 44, 0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 50,
-        padding: '16px',
+        zIndex: 65,
+        backgroundColor: 'rgba(15, 23, 42, 0.55)',
         backdropFilter: 'blur(2px)',
+        display: 'grid',
+        placeItems: 'center',
+        padding: '16px',
       }}
     >
-      <div
+      <section
         style={{
-          backgroundColor: '#ffffff',
-          borderRadius: 'var(--radius-card)',
-          width: '100%',
-          maxWidth: '680px',
-          maxHeight: '90vh',
+          width: 'min(800px, 100%)',
+          maxHeight: '92vh',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+          backgroundColor: '#ffffff',
+          borderRadius: '14px',
+          boxShadow: '0 24px 48px -12px rgba(15, 23, 42, 0.25)',
           overflow: 'hidden',
         }}
       >
-        {/* Header */}
-        <div
+        <header
           style={{
-            padding: '16px 24px',
-            borderBottom: '1px solid #e2e8f0',
             display: 'flex',
-            alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: '#f8fafc',
+            alignItems: 'center',
+            padding: '18px 24px',
+            borderBottom: '1px solid #e2e8f0',
           }}
         >
-          <div>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#0b192c', margin: 0 }}>
-              Add Conference Speaker
-            </h2>
-            <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0 0 0' }}>
-              Assign a speaker profile to an existing member or invite a new speaker.
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '10px',
+                backgroundColor: '#eef2ff',
+                color: '#4338ca',
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
+              <UserPlus size={19} />
+            </div>
+            <div>
+              <h2 id="invite-speaker-title" style={{ margin: 0, fontSize: '1.12rem', color: '#0f172a' }}>
+                Invite Speaker
+              </h2>
+              <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                Onboard an external speaker via email invitation or direct account credentials
+              </p>
+            </div>
           </div>
           <button
             type="button"
-            onClick={handleReset}
-            style={{
-              border: 'none',
-              background: 'none',
-              cursor: 'pointer',
-              color: '#64748b',
-              padding: '4px',
-              borderRadius: '4px',
-            }}
+            onClick={resetAndClose}
+            aria-label="Close invite speaker dialog"
+            className="button"
+            disabled={inviteMutation.isPending}
+            style={{ padding: '6px', borderRadius: '8px' }}
           >
-            <X style={{ width: '20px', height: '20px' }} />
+            <X size={18} />
           </button>
-        </div>
+        </header>
 
-        {/* Tab Selection */}
-        <div
-          style={{
-            display: 'flex',
-            borderBottom: '1px solid #e2e8f0',
-            backgroundColor: '#ffffff',
-            padding: '0 24px',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setMode('existing')}
-            style={{
-              padding: '12px 16px',
-              border: 'none',
-              borderBottom: mode === 'existing' ? '2px solid #0b192c' : '2px solid transparent',
-              background: 'none',
-              fontWeight: mode === 'existing' ? 600 : 500,
-              color: mode === 'existing' ? '#0b192c' : '#64748b',
-              cursor: 'pointer',
-              fontSize: '0.875rem',
-            }}
-          >
-            From Existing Member
-          </button>
-          {canInviteExternal && (
-            <button
-              type="button"
-              onClick={() => setMode('external')}
-              style={{
-                padding: '12px 16px',
-                border: 'none',
-                borderBottom: mode === 'external' ? '2px solid #0b192c' : '2px solid transparent',
-                background: 'none',
-                fontWeight: mode === 'external' ? 600 : 500,
-                color: mode === 'external' ? '#0b192c' : '#64748b',
-                cursor: 'pointer',
-                fontSize: '0.875rem',
-              }}
-            >
-              Invite External Speaker
-            </button>
-          )}
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ overflowY: 'auto', padding: '20px 24px', flex: 1 }}>
-          {generalError && (
+        {createdResult ? (
+          <div style={{ padding: '28px 24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div
               style={{
-                padding: '12px 14px',
-                backgroundColor: '#fef2f2',
-                border: '1px solid #fee2e2',
-                borderRadius: 'var(--radius-control)',
-                marginBottom: '16px',
                 display: 'flex',
-                gap: '8px',
                 alignItems: 'flex-start',
-                color: '#991b1b',
-                fontSize: '0.85rem',
+                gap: '14px',
+                padding: '18px',
+                borderRadius: '12px',
+                backgroundColor: createdResult.invitationDeliveryStatus === 'FAILED' ? '#fffbeb' : '#f0fdf4',
+                border: `1px solid ${createdResult.invitationDeliveryStatus === 'FAILED' ? '#fde68a' : '#bbf7d0'}`,
               }}
             >
-              <AlertCircle style={{ width: '16px', height: '16px', flexShrink: 0, marginTop: '2px' }} />
-              <div>{generalError}</div>
-            </div>
-          )}
-
-          {deliveryWarning && (
-            <div
-              style={{
-                padding: '12px 14px',
-                backgroundColor: '#fffbeb',
-                border: '1px solid #fef3c7',
-                borderRadius: 'var(--radius-control)',
-                marginBottom: '16px',
-                display: 'flex',
-                gap: '8px',
-                alignItems: 'flex-start',
-                color: '#92400e',
-                fontSize: '0.85rem',
-              }}
-            >
-              <AlertTriangle style={{ width: '16px', height: '16px', flexShrink: 0, marginTop: '2px' }} />
+              {createdResult.invitationDeliveryStatus === 'FAILED' ? (
+                <AlertTriangle size={24} style={{ color: '#d97706', flexShrink: 0 }} />
+              ) : (
+                <ShieldCheck size={24} style={{ color: '#059669', flexShrink: 0 }} />
+              )}
               <div>
-                {deliveryWarning}{' '}
-                {deliverySpeakerId && <Link href={`/dashboard/speakers/${deliverySpeakerId}`} style={{ color: '#1d4ed8', fontWeight: 600 }}>Open speaker profile to retry</Link>}
+                <strong style={{ fontSize: '1rem', color: '#0f172a', display: 'block' }}>
+                  {createdResult.creationMethod === 'PASSWORD_CREATED'
+                    ? 'Speaker Account Created'
+                    : createdResult.invitationDeliveryStatus === 'FAILED'
+                      ? 'Speaker Registered (Email Delivery Failed)'
+                      : 'Speaker Invited Successfully'}
+                </strong>
+                <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#475569' }}>
+                  {createdResult.creationMethod === 'PASSWORD_CREATED'
+                    ? `${createdResult.name} (${createdResult.email}) can sign in immediately with their assigned password. No invitation email was sent.`
+                    : createdResult.invitationDeliveryStatus === 'FAILED'
+                      ? `${createdResult.name} was added, but the activation email failed to send. You can resend it from their speaker profile.`
+                      : `An activation invitation email has been sent to ${createdResult.email}.`}
+                </p>
               </div>
             </div>
-          )}
 
-          {mode === 'existing' ? (
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', fontSize: '0.825rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
-                Select Conference Member <span style={{ color: '#dc2626' }}>*</span>
-              </label>
+            <div
+              style={{
+                padding: '16px 18px',
+                borderRadius: '10px',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '12px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', color: '#64748b', textTransform: 'uppercase' }}>
+                  Generated Speaker ID
+                </span>
+                <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', fontFamily: 'monospace', marginTop: '2px' }}>
+                  {createdResult.registrationId}
+                </div>
+              </div>
+              <button type="button" className="button" onClick={() => handleCopyId(createdResult.registrationId)} style={{ gap: '6px' }}>
+                {copiedId ? <Check size={15} style={{ color: '#059669' }} /> : <Copy size={15} />}
+                {copiedId ? 'Copied' : 'Copy ID'}
+              </button>
+            </div>
 
-              {selectedMember ? (
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    backgroundColor: '#f1f5f9',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: 'var(--radius-control)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px' }}>
+              <Link
+                href={`/dashboard/speakers/${createdResult.speakerId}`}
+                onClick={resetAndClose}
+                style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-brand-700)', textDecoration: 'none' }}
+              >
+                View Speaker Profile →
+              </Link>
+              <button type="button" className="button button--primary" onClick={resetAndClose}>
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+              {generalError && (
+                <div role="alert" className="form-error" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <AlertCircle size={16} />
+                  <span>{generalError}</span>
+                </div>
+              )}
+
+              {/* Section A: Basic Information */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '0.92rem', color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '6px' }}>
+                  A. Basic Information
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                   <div>
-                    <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.875rem' }}>
-                      {selectedMember.name}
+                    <label className="field-label" htmlFor="spk-name">Full Name *</label>
+                    <div className={`field-wrap${formErrors.name ? ' field-wrap--error' : ''}`}>
+                      <input id="spk-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Dr. Elena Rostova" disabled={inviteMutation.isPending} />
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                      {selectedMember.email} • ID: {selectedMember.registrationId}
+                    {formErrors.name && <p className="field-error">{formErrors.name}</p>}
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-email">Email Address *</label>
+                    <div className={`field-wrap${formErrors.email ? ' field-wrap--error' : ''}`}>
+                      <input id="spk-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="elena@institution.org" disabled={inviteMutation.isPending} />
+                    </div>
+                    {formErrors.email && <p className="field-error">{formErrors.email}</p>}
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-phone">Mobile Number</label>
+                    <div className={`field-wrap${formErrors.phone ? ' field-wrap--error' : ''}`}>
+                      <input id="spk-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 555 010 2030" disabled={inviteMutation.isPending} />
+                    </div>
+                    {formErrors.phone && <p className="field-error">{formErrors.phone}</p>}
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-city">City</label>
+                    <div className="field-wrap">
+                      <input id="spk-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Zurich" disabled={inviteMutation.isPending} />
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMember(null)}
-                    style={{
-                      border: 'none',
-                      background: 'none',
-                      cursor: 'pointer',
-                      fontSize: '0.75rem',
-                      color: '#dc2626',
-                      fontWeight: 500,
-                    }}
-                  >
-                    Change
-                  </button>
+                  <div>
+                    <label className="field-label" htmlFor="spk-country">Country</label>
+                    <div className="field-wrap">
+                      <input id="spk-country" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Switzerland" disabled={inviteMutation.isPending} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-photo">Profile Photo URL (HTTPS)</label>
+                    <div className={`field-wrap${formErrors.photoUrl ? ' field-wrap--error' : ''}`}>
+                      <input id="spk-photo" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} placeholder="https://..." disabled={inviteMutation.isPending} />
+                    </div>
+                    {formErrors.photoUrl && <p className="field-error">{formErrors.photoUrl}</p>}
+                  </div>
                 </div>
-              ) : (
+              </div>
+
+              {/* Section B: Professional Information */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '0.92rem', color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '6px' }}>
+                  B. Professional Information
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label className="field-label" htmlFor="spk-display-name">Public Display Name</label>
+                    <div className="field-wrap">
+                      <input id="spk-display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Optional badge/programme name" disabled={inviteMutation.isPending} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-designation">Designation / Role</label>
+                    <div className="field-wrap">
+                      <input id="spk-designation" value={designation} onChange={(e) => setDesignation(e.target.value)} placeholder="e.g. Chief AI Scientist" disabled={inviteMutation.isPending} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-affiliation">Organization / Affiliation</label>
+                    <div className="field-wrap">
+                      <input id="spk-affiliation" value={affiliation} onChange={(e) => setAffiliation(e.target.value)} placeholder="e.g. ETH Zurich" disabled={inviteMutation.isPending} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-department">Department</label>
+                    <div className="field-wrap">
+                      <input id="spk-department" value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="e.g. Computer Science" disabled={inviteMutation.isPending} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-type">Speaker Type / Category</label>
+                    <div className="field-wrap">
+                      <select
+                        id="spk-type"
+                        value={speakerType}
+                        onChange={(e) => setSpeakerType(e.target.value)}
+                        disabled={inviteMutation.isPending}
+                        style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.875rem' }}
+                      >
+                        <option value="">Select speaker type…</option>
+                        <option value="KEYNOTE">Keynote Speaker</option>
+                        <option value="PANELIST">Panelist</option>
+                        <option value="WORKSHOP_LEAD">Workshop Lead</option>
+                        <option value="MODERATOR">Moderator</option>
+                        <option value="PRESENTER">Presenter</option>
+                        <option value="GUEST">Guest Speaker</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-expertise">Areas of Expertise (comma-separated)</label>
+                    <div className="field-wrap">
+                      <input id="spk-expertise" value={expertiseInput} onChange={(e) => setExpertiseInput(e.target.value)} placeholder="e.g. AI, Distributed Systems" disabled={inviteMutation.isPending} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-linkedin">LinkedIn Profile URL</label>
+                    <div className={`field-wrap${formErrors.linkedinUrl ? ' field-wrap--error' : ''}`}>
+                      <input id="spk-linkedin" value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/..." disabled={inviteMutation.isPending} />
+                    </div>
+                    {formErrors.linkedinUrl && <p className="field-error">{formErrors.linkedinUrl}</p>}
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="spk-website">Website URL</label>
+                    <div className={`field-wrap${formErrors.websiteUrl ? ' field-wrap--error' : ''}`}>
+                      <input id="spk-website" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://..." disabled={inviteMutation.isPending} />
+                    </div>
+                    {formErrors.websiteUrl && <p className="field-error">{formErrors.websiteUrl}</p>}
+                  </div>
+                </div>
                 <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      border: '1px solid #d8e0e9',
-                      borderRadius: 'var(--radius-control)',
-                      padding: '0 10px',
-                      height: '38px',
-                      marginBottom: '8px',
-                    }}
-                  >
-                    <Search style={{ width: '14px', height: '14px', color: '#94a3b8' }} />
-                    <input
-                      type="text"
-                      placeholder="Search members by name, email, or registration ID..."
-                      value={memberSearch}
-                      onChange={(e) => setMemberSearch(e.target.value)}
-                      style={{ border: 'none', outline: 'none', width: '100%', fontSize: '0.825rem' }}
+                  <label className="field-label" htmlFor="spk-experience">Professional Experience</label>
+                  <div className="field-wrap">
+                    <input id="spk-experience" value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="e.g. 15+ years leading ML research" disabled={inviteMutation.isPending} />
+                  </div>
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="spk-bio">Biography</label>
+                  <textarea
+                    id="spk-bio"
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    rows={3}
+                    placeholder="Speaker biography shown in programme and mobile app…"
+                    disabled={inviteMutation.isPending}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', resize: 'vertical' }}
+                  />
+                </div>
+              </div>
+
+              {/* Section C: Conference Information */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '0.92rem', color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '6px' }}>
+                  C. Conference Information
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label className="field-label" htmlFor="spk-reg-id">
+                      Speaker ID <span style={{ fontWeight: 400, color: '#64748b' }}>(Auto-generated)</span>
+                    </label>
+                    <div className={`field-wrap${formErrors.registrationId ? ' field-wrap--error' : ''}`}>
+                      <input
+                        id="spk-reg-id"
+                        value={registrationId}
+                        onChange={(e) => setRegistrationId(e.target.value)}
+                        placeholder={previewData ? `Auto: ${previewData.previewSpeakerId}` : 'Auto-generated on save'}
+                        disabled={inviteMutation.isPending}
+                        style={{ fontFamily: 'monospace' }}
+                      />
+                    </div>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.73rem', color: '#64748b' }}>
+                      Leave blank to auto-generate {previewData ? `(preview: ${previewData.previewSpeakerId})` : 'atomically on backend'}.
+                    </p>
+                    {formErrors.registrationId && <p className="field-error">{formErrors.registrationId}</p>}
+                  </div>
+
+                  {canManageStatus && (
+                    <div>
+                      <label className="field-label" htmlFor="spk-status">Participation Status</label>
+                      <div className="field-wrap">
+                        <select
+                          id="spk-status"
+                          value={status}
+                          onChange={(e) => setStatus(e.target.value as 'DRAFT' | 'INVITED' | 'CONFIRMED')}
+                          disabled={inviteMutation.isPending}
+                          style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.875rem' }}
+                        >
+                          <option value="INVITED">Invited</option>
+                          <option value="CONFIRMED">Confirmed</option>
+                          <option value="DRAFT">Draft</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {canManageNotes && (
+                  <div>
+                    <label className="field-label" htmlFor="spk-notes">Internal Admin Notes (Not visible to speaker)</label>
+                    <textarea
+                      id="spk-notes"
+                      value={internalNotes}
+                      onChange={(e) => setInternalNotes(e.target.value)}
+                      rows={2}
+                      placeholder="Travel, AV, or coordination notes…"
+                      disabled={inviteMutation.isPending}
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', resize: 'vertical' }}
                     />
                   </div>
+                )}
+              </div>
 
+              {/* Section D: Account Credentials */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '0.92rem', color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '6px' }}>
+                  D. Account Credentials
+                </h3>
+                <div>
+                  <label className="field-label" htmlFor="spk-password">
+                    Account Password <span style={{ fontWeight: 400, color: '#64748b' }}>(Optional)</span>
+                  </label>
                   <div
-                    style={{
-                      maxHeight: '160px',
-                      overflowY: 'auto',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: 'var(--radius-control)',
-                      backgroundColor: '#f8fafc',
-                    }}
+                    className={`field-wrap${formErrors.password ? ' field-wrap--error' : ''}`}
+                    style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
                   >
-                    {isLoadingMembers ? (
-                      <div style={{ padding: '12px', fontSize: '0.8rem', color: '#64748b', textAlign: 'center' }}>
-                        Loading eligible members...
+                    <input
+                      id="spk-password"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Leave empty to send an invitation email instead"
+                      disabled={inviteMutation.isPending}
+                      autoComplete="new-password"
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {formErrors.password && <p className="field-error">{formErrors.password}</p>}
+
+                  {hasPassword && (
+                    <div style={{ marginTop: '8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '4px' }}>
+                        <span style={{ color: '#64748b' }}>Password strength</span>
+                        <span style={{ fontWeight: 600, color: strength.color }}>{strength.label}</span>
                       </div>
-                    ) : eligibleMembers.length === 0 ? (
-                      <div style={{ padding: '12px', fontSize: '0.8rem', color: '#64748b', textAlign: 'center' }}>
-                        No eligible members found.
+                      <div style={{ height: '5px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
+                        <div style={{ width: `${strength.percent}%`, height: '100%', backgroundColor: strength.color, transition: 'width 150ms ease' }} />
                       </div>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '10px',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    backgroundColor: hasPassword ? '#eef2ff' : '#f8fafc',
+                    border: `1px solid ${hasPassword ? '#c7d2fe' : '#e2e8f0'}`,
+                  }}
+                >
+                  {hasPassword ? (
+                    <KeyRound size={17} style={{ color: '#4338ca', flexShrink: 0, marginTop: '2px' }} />
+                  ) : (
+                    <Mail size={17} style={{ color: '#0284c7', flexShrink: 0, marginTop: '2px' }} />
+                  )}
+                  <div style={{ fontSize: '0.8rem', color: '#334155', lineHeight: 1.45 }}>
+                    {hasPassword ? (
+                      <>
+                        <strong style={{ color: '#312e81' }}>Direct Credential Provisioning:</strong>{' '}
+                        Because a password is entered, the speaker account will be created as <strong>ACTIVE</strong> immediately and{' '}
+                        <strong>no invitation email will be sent</strong>.
+                      </>
                     ) : (
-                      eligibleMembers.map((m) => (
-                        <div
-                          key={m.membershipId}
-                          onClick={() => handleSelectMember(m)}
-                          style={{
-                            padding: '8px 12px',
-                            borderBottom: '1px solid #e2e8f0',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            backgroundColor: '#ffffff',
-                          }}
-                        >
-                          <div>
-                            <div style={{ fontSize: '0.825rem', fontWeight: 600, color: '#101d35' }}>
-                              {m.name}
-                            </div>
-                            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                              {m.email} • {m.registrationId}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            style={{
-                              padding: '3px 8px',
-                              backgroundColor: '#0b192c',
-                              color: '#ffffff',
-                              border: 'none',
-                              borderRadius: '4px',
-                              fontSize: '0.7rem',
-                            }}
-                          >
-                            Select
-                          </button>
-                        </div>
-                      ))
+                      <>
+                        <strong style={{ color: '#0f172a' }}>Invitation Email Onboarding:</strong>{' '}
+                        Because the password is empty, a secure single-use activation link will be emailed to the speaker.
+                      </>
                     )}
                   </div>
                 </div>
-              )}
-              {formErrors.membershipId && (
-                <div style={{ color: '#dc2626', fontSize: '0.75rem', marginTop: '4px' }}>
-                  {formErrors.membershipId}
-                </div>
-              )}
-            </div>
-          ) : (
-            /* External Speaker Identity Inputs */
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                  Full Name <span style={{ color: '#dc2626' }}>*</span>
-                </label>
-                <input
-                  type="text"
-                  value={externalName}
-                  onChange={(e) => setExternalName(e.target.value)}
-                  placeholder="e.g. Dr. Alan Turing"
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    border: '1px solid #d8e0e9',
-                    borderRadius: 'var(--radius-control)',
-                    fontSize: '0.825rem',
-                  }}
-                />
-                {formErrors.name && (
-                  <div style={{ color: '#dc2626', fontSize: '0.75rem', marginTop: '2px' }}>{formErrors.name}</div>
-                )}
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                  Email Address <span style={{ color: '#dc2626' }}>*</span>
-                </label>
-                <input
-                  type="email"
-                  value={externalEmail}
-                  onChange={(e) => setExternalEmail(e.target.value)}
-                  placeholder="alan@cambridge.edu"
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    border: '1px solid #d8e0e9',
-                    borderRadius: 'var(--radius-control)',
-                    fontSize: '0.825rem',
-                  }}
-                />
-                {formErrors.email && (
-                  <div style={{ color: '#dc2626', fontSize: '0.75rem', marginTop: '2px' }}>{formErrors.email}</div>
-                )}
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                  Phone Number
-                </label>
-                <input
-                  type="text"
-                  value={externalPhone}
-                  onChange={(e) => setExternalPhone(e.target.value)}
-                  placeholder="+44 1234 567890"
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    border: '1px solid #d8e0e9',
-                    borderRadius: 'var(--radius-control)',
-                    fontSize: '0.825rem',
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                  Custom Registration ID
-                </label>
-                <input
-                  type="text"
-                  value={externalRegId}
-                  onChange={(e) => setExternalRegId(e.target.value)}
-                  placeholder="Leave blank to auto-generate"
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    border: '1px solid #d8e0e9',
-                    borderRadius: 'var(--radius-control)',
-                    fontSize: '0.825rem',
-                  }}
-                />
               </div>
             </div>
-          )}
 
-          {/* Profile Details */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Display / Stage Name
-              </label>
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Name as displayed on programme"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Designation / Title
-              </label>
-              <input
-                type="text"
-                value={designation}
-                onChange={(e) => setDesignation(e.target.value)}
-                placeholder="e.g. Professor & Chair"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Organization / Affiliation
-              </label>
-              <input
-                type="text"
-                value={affiliation}
-                onChange={(e) => setAffiliation(e.target.value)}
-                placeholder="e.g. Stanford University"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Country
-              </label>
-              <input
-                type="text"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                placeholder="e.g. India"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-          </div>
-
-          <div style={{ marginBottom: '14px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-              Biography
-            </label>
-            <textarea
-              rows={3}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Brief professional biography..."
+            <footer
               style={{
-                width: '100%',
-                padding: '8px 10px',
-                border: '1px solid #d8e0e9',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.825rem',
-                fontFamily: 'inherit',
-              }}
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Areas of Expertise (Comma-separated)
-              </label>
-              <input
-                type="text"
-                value={expertiseInput}
-                onChange={(e) => setExpertiseInput(e.target.value)}
-                placeholder="AI, Cryptography, Distributed Systems"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Website / Profile URL
-              </label>
-              <input
-                type="url"
-                value={websiteUrl}
-                onChange={(e) => setWebsiteUrl(e.target.value)}
-                placeholder="https://example.com/profile"
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                }}
-              />
-              {formErrors.websiteUrl && (
-                <div style={{ color: '#dc2626', fontSize: '0.75rem', marginTop: '2px' }}>{formErrors.websiteUrl}</div>
-              )}
-            </div>
-          </div>
-
-          {mode === 'existing' && canManageStatus && (
-            <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Initial Speaker Status
-              </label>
-              <select
-                value={initialStatus}
-                onChange={(e) => setInitialStatus(e.target.value as 'DRAFT' | 'INVITED' | 'CONFIRMED')}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  border: '1px solid #d8e0e9',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.825rem',
-                  backgroundColor: '#ffffff',
-                }}
-              >
-                <option value="DRAFT">Draft (Internal record only)</option>
-                <option value="INVITED">Invited (Formal invitation pending confirmation)</option>
-                <option value="CONFIRMED">Confirmed (Speaker accepted)</option>
-              </select>
-            </div>
-          )}
-
-          {canManageNotes && <div style={{ marginBottom: '14px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-              Internal Coordination Notes (Private to administrators)
-            </label>
-            <textarea
-              rows={2}
-              value={internalNotes}
-              onChange={(e) => setInternalNotes(e.target.value)}
-              placeholder="Private travel arrangements, special VIP requirements, coordination log..."
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                border: '1px solid #d8e0e9',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.825rem',
-                fontFamily: 'inherit',
-                backgroundColor: '#fffdf5',
-              }}
-            />
-          </div>}
-
-          {/* Footer Controls */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              gap: '10px',
-              paddingTop: '16px',
-              borderTop: '1px solid #e2e8f0',
-            }}
-          >
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={isSubmitting}
-              style={{
-                padding: '8px 16px',
-                border: '1px solid #d1d5db',
-                backgroundColor: '#ffffff',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.85rem',
-                fontWeight: 500,
-                color: '#374151',
-                cursor: 'pointer',
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || Boolean(deliveryWarning)}
-              style={{
-                padding: '8px 18px',
-                backgroundColor: isSubmitting ? '#94a3b8' : '#0b192c',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                cursor: isSubmitting ? 'not-allowed' : 'pointer',
                 display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
+                justifyContent: 'flex-end',
+                gap: '10px',
+                padding: '16px 24px',
+                borderTop: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
               }}
             >
-              {isSubmitting ? (
-                'Processing...'
-              ) : mode === 'existing' ? (
-                <>
-                  <Check style={{ width: '16px', height: '16px' }} />
-                  Create Speaker Profile
-                </>
-              ) : (
-                <>
-                  <UserPlus style={{ width: '16px', height: '16px' }} />
-                  Send Speaker Invitation
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
+              <button type="button" className="button" onClick={resetAndClose} disabled={inviteMutation.isPending}>
+                Cancel
+              </button>
+              <button type="submit" className="button button--primary" disabled={inviteMutation.isPending}>
+                {inviteMutation.isPending ? (
+                  <>
+                    <LoaderCircle size={15} className="spin" /> Processing…
+                  </>
+                ) : hasPassword ? (
+                  'Create Speaker Account'
+                ) : (
+                  'Invite Speaker'
+                )}
+              </button>
+            </footer>
+          </form>
+        )}
+      </section>
     </div>
   );
 }

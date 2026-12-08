@@ -1,21 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma, PrismaClient, SessionStatus, SessionType, SpeakerSessionRole } from '../../generated/prisma/client.js';
 import { AppError } from '../../common/errors/app-error.js';
+import { logger } from '../../common/logger/logger.js';
+import { publishConferenceEvent } from '../../infrastructure/realtime/socket-server.js';
 import { assertPermissions, type AuthorizationContext } from '../authorization/authorization.service.js';
 import type {
+  ParsedApplySessionDelay,
   ParsedAssignSpeaker,
-  ParsedCreateRoom,
   ParsedCreateSession,
   ParsedCreateTrack,
-  ParsedCreateVenue,
+  ParsedSchedulePublish,
   ParsedScheduleQuery,
   ParsedSessionDirectoryQuery,
   ParsedTransitionSessionStatus,
-  ParsedUpdateRoom,
+  ParsedUnpublishSession,
   ParsedUpdateSession,
   ParsedUpdateSpeakerAssignment,
   ParsedUpdateTrack,
-  ParsedUpdateVenue,
 } from './programme-validation.js';
 
 export const VALID_SESSION_TRANSITIONS: Record<SessionStatus, readonly SessionStatus[]> = {
@@ -71,6 +72,83 @@ function validateSessionLocalDate(sessionDate: Date | null, startTime: Date | nu
     throw new AppError(`Session date must match its local date in ${timezone} (${localDate}).`, 400, 'SESSION_DATE_TIMEZONE_MISMATCH');
   }
   return sessionDate ?? new Date(`${localDate}T00:00:00.000Z`);
+}
+
+function toFiniteCoord(value: unknown): number | null {
+  if (value == null) return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function formatRoomLocationContext(room: {
+  id: string;
+  name: string;
+  roomCode: string;
+  latitude: unknown;
+  longitude: unknown;
+  indoorX: unknown;
+  indoorY: unknown;
+  venue: {
+    id: string;
+    name: string;
+    address: string | null;
+    city: string | null;
+    latitude: unknown;
+    longitude: unknown;
+    mapZoom: number | null;
+  };
+  building: {
+    id: string;
+    name: string;
+    buildingCode: string;
+    latitude: unknown;
+    longitude: unknown;
+    floorPlanUrl: string | null;
+  } | null;
+  floor: {
+    id: string;
+    name: string;
+    floorNumber: number;
+    floorPlanUrl: string | null;
+  } | null;
+}) {
+  return {
+    id: room.id,
+    name: room.name,
+    roomCode: room.roomCode,
+    venueName: room.venue.name,
+    latitude: toFiniteCoord(room.latitude),
+    longitude: toFiniteCoord(room.longitude),
+    indoorX: toFiniteCoord(room.indoorX),
+    indoorY: toFiniteCoord(room.indoorY),
+    venue: {
+      id: room.venue.id,
+      name: room.venue.name,
+      address: room.venue.address,
+      city: room.venue.city,
+      latitude: toFiniteCoord(room.venue.latitude),
+      longitude: toFiniteCoord(room.venue.longitude),
+      mapZoom: room.venue.mapZoom ?? null,
+    },
+    building: room.building
+      ? {
+          id: room.building.id,
+          name: room.building.name,
+          buildingCode: room.building.buildingCode,
+          latitude: toFiniteCoord(room.building.latitude),
+          longitude: toFiniteCoord(room.building.longitude),
+          floorPlanUrl: room.building.floorPlanUrl,
+        }
+      : null,
+    floor: room.floor
+      ? {
+          id: room.floor.id,
+          name: room.floor.name,
+          floorNumber: room.floor.floorNumber,
+          floorPlanUrl: room.floor.floorPlanUrl,
+        }
+      : null,
+  };
 }
 
 export class AdminProgrammeService {
@@ -247,25 +325,129 @@ export class AdminProgrammeService {
     const edition = await this.client.conferenceEdition.findUnique({ where: { id: conferenceEditionId }, select: { timezone: true } });
     if (!edition) throw new AppError('Conference edition not found.', 404, 'EDITION_NOT_FOUND');
     const trackScope = await this.getTrackScope(context);
+    const agendaOnly = this.isAgendaOnly(context);
     const sessionWhere: Prisma.SessionWhereInput = {
       conferenceEditionId,
       ...(trackScope ? { trackId: { in: trackScope } } : {}),
-      ...(this.isAgendaOnly(context) ? { status: 'PUBLISHED' } : {}),
+      ...(agendaOnly ? { status: 'PUBLISHED' } : {}),
     };
+    const now = new Date();
 
-    const [totalSessions, draftSessions, scheduledSessions, publishedSessions, cancelledSessions, tracksCount, venuesCount, roomsCount] = await Promise.all([
+    const [
+      totalSessions,
+      draftSessions,
+      scheduledSessions,
+      publishedSessions,
+      cancelledSessions,
+      completedSessions,
+      scheduledPublishCount,
+      failedPublishCount,
+      upcomingSessionsCount,
+      tracksCount,
+      venuesCount,
+      roomsCount,
+      nextScheduledPublish,
+      tracks,
+      sessionStatsRows,
+    ] = await Promise.all([
       this.client.session.count({ where: sessionWhere }),
       this.client.session.count({ where: { ...sessionWhere, status: 'DRAFT' } }),
       this.client.session.count({ where: { ...sessionWhere, status: 'SCHEDULED' } }),
       this.client.session.count({ where: { ...sessionWhere, status: 'PUBLISHED' } }),
       this.client.session.count({ where: { ...sessionWhere, status: 'CANCELLED' } }),
+      this.client.session.count({ where: { ...sessionWhere, status: 'COMPLETED' } }),
+      agendaOnly ? Promise.resolve(0) : this.client.session.count({ where: { ...sessionWhere, publishJobStatus: 'PENDING' } }),
+      agendaOnly ? Promise.resolve(0) : this.client.session.count({ where: { ...sessionWhere, publishJobStatus: 'FAILED' } }),
+      this.client.session.count({ where: { ...sessionWhere, status: 'PUBLISHED', startTime: { gte: now } } }),
       this.client.programmeTrack.count({ where: { conferenceEditionId, ...(trackScope ? { id: { in: trackScope } } : {}) } }),
-      this.client.venue.count({ where: { conferenceEditionId, ...(trackScope || this.isAgendaOnly(context) ? { rooms: { some: { sessions: { some: sessionWhere } } } } : {}) } }),
-      this.client.room.count({ where: { conferenceEditionId, ...(trackScope || this.isAgendaOnly(context) ? { sessions: { some: sessionWhere } } : {}) } }),
+      this.client.venue.count({ where: { conferenceEditionId, ...(trackScope || agendaOnly ? { rooms: { some: { sessions: { some: sessionWhere } } } } : {}) } }),
+      this.client.room.count({ where: { conferenceEditionId, ...(trackScope || agendaOnly ? { sessions: { some: sessionWhere } } : {}) } }),
+      agendaOnly
+        ? Promise.resolve(null)
+        : this.client.session.findFirst({
+            where: { ...sessionWhere, publishJobStatus: 'PENDING', scheduledPublishAt: { not: null } },
+            orderBy: { scheduledPublishAt: 'asc' },
+            select: { id: true, title: true, scheduledPublishAt: true, timezone: true },
+          }),
+      this.client.programmeTrack.findMany({
+        where: { conferenceEditionId, ...(trackScope ? { id: { in: trackScope } } : {}) },
+        select: { id: true, name: true },
+        orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+      }),
+      this.client.session.findMany({
+        where: sessionWhere,
+        select: {
+          trackId: true,
+          status: true,
+          publishJobStatus: true,
+          sessionDate: true,
+          startTime: true,
+          endTime: true,
+          roomId: true,
+          sessionType: true,
+          _count: { select: { speakers: true } },
+        },
+      }),
     ]);
 
-    if (this.isAgendaOnly(context)) {
-      return { timezone: edition.timezone, totalSessions: publishedSessions, draftSessions: 0, scheduledSessions: 0, publishedSessions, cancelledSessions: 0, tracksCount, venuesCount, roomsCount };
+    const trackMap = new Map(tracks.map((t) => [t.id, t.name]));
+    const byTrackMap = new Map<string, { trackId: string | null; trackName: string; total: number; published: number; draft: number; scheduledPublish: number }>();
+    const byDayMap = new Map<string, { date: string; total: number; published: number }>();
+    let missingSetupCount = 0;
+
+    for (const row of sessionStatsRows) {
+      const tKey = row.trackId ?? '__unassigned__';
+      const existingTrack = byTrackMap.get(tKey) ?? {
+        trackId: row.trackId,
+        trackName: row.trackId ? (trackMap.get(row.trackId) ?? 'Unknown Track') : 'Unassigned Track',
+        total: 0,
+        published: 0,
+        draft: 0,
+        scheduledPublish: 0,
+      };
+      existingTrack.total += 1;
+      if (row.status === 'PUBLISHED') existingTrack.published += 1;
+      if (row.status === 'DRAFT') existingTrack.draft += 1;
+      if (!agendaOnly && row.publishJobStatus === 'PENDING') existingTrack.scheduledPublish += 1;
+      byTrackMap.set(tKey, existingTrack);
+
+      const dateKey = row.sessionDate ? row.sessionDate.toISOString().slice(0, 10) : 'Unscheduled';
+      const existingDay = byDayMap.get(dateKey) ?? { date: dateKey, total: 0, published: 0 };
+      existingDay.total += 1;
+      if (row.status === 'PUBLISHED') existingDay.published += 1;
+      byDayMap.set(dateKey, existingDay);
+
+      if (!agendaOnly && (row.status === 'DRAFT' || row.status === 'SCHEDULED')) {
+        const needsRoomAndSpeaker = row.sessionType !== 'BREAK' && row.sessionType !== 'OTHER';
+        if (!row.startTime || !row.endTime || (needsRoomAndSpeaker && (!row.roomId || row._count.speakers === 0))) {
+          missingSetupCount += 1;
+        }
+      }
+    }
+
+    const byTrack = Array.from(byTrackMap.values());
+    const byDay = Array.from(byDayMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+
+    if (agendaOnly) {
+      return {
+        timezone: edition.timezone,
+        totalSessions: publishedSessions,
+        draftSessions: 0,
+        scheduledSessions: 0,
+        publishedSessions,
+        cancelledSessions: 0,
+        completedSessions: 0,
+        scheduledPublishCount: 0,
+        failedPublishCount: 0,
+        upcomingSessionsCount,
+        needsAttentionCount: 0,
+        nextScheduledPublish: null,
+        tracksCount,
+        venuesCount,
+        roomsCount,
+        byTrack,
+        byDay,
+      };
     }
 
     return {
@@ -275,9 +457,24 @@ export class AdminProgrammeService {
       scheduledSessions,
       publishedSessions,
       cancelledSessions,
+      completedSessions,
+      scheduledPublishCount,
+      failedPublishCount,
+      upcomingSessionsCount,
+      needsAttentionCount: failedPublishCount + missingSetupCount,
+      nextScheduledPublish: nextScheduledPublish && nextScheduledPublish.scheduledPublishAt
+        ? {
+            id: nextScheduledPublish.id,
+            title: nextScheduledPublish.title,
+            scheduledPublishAt: nextScheduledPublish.scheduledPublishAt.toISOString(),
+            timezone: nextScheduledPublish.timezone,
+          }
+        : null,
       tracksCount,
       venuesCount,
       roomsCount,
+      byTrack,
+      byDay,
     };
   }
 
@@ -461,26 +658,40 @@ export class AdminProgrammeService {
   // ---------------------------------------------------------------------------
   // VENUES & ROOMS
   // ---------------------------------------------------------------------------
-  async listVenues(context: AuthorizationContext) {
+  async listVenues(context: AuthorizationContext, options?: { activeOnly?: boolean }) {
     this.assertProgrammeRead(context);
     const { conferenceEditionId } = context;
     const trackScope = await this.getTrackScope(context);
+    const activeOnly = options?.activeOnly === true;
     const scopedSessions: Prisma.SessionWhereInput = {
       ...(trackScope ? { trackId: { in: trackScope } } : {}),
       ...(this.isAgendaOnly(context) ? { status: 'PUBLISHED' } : {}),
     };
 
+    const roomWhere: Prisma.RoomWhereInput = {
+      ...(trackScope || this.isAgendaOnly(context) ? { sessions: { some: scopedSessions } } : {}),
+      ...(activeOnly
+        ? {
+            isActive: true,
+            OR: [{ buildingId: null }, { building: { is: { isActive: true } } }],
+          }
+        : {}),
+    };
+
     return this.client.venue.findMany({
       where: {
         conferenceEditionId,
+        ...(activeOnly ? { isActive: true } : {}),
         ...(trackScope || this.isAgendaOnly(context) ? { rooms: { some: { sessions: { some: scopedSessions } } } } : {}),
       },
       orderBy: { name: 'asc' },
       include: {
         rooms: {
-          ...(trackScope || this.isAgendaOnly(context) ? { where: { sessions: { some: scopedSessions } } } : {}),
+          where: roomWhere,
           orderBy: { name: 'asc' },
           include: {
+            building: { select: { id: true, name: true, buildingCode: true, isActive: true } },
+            floor: { select: { id: true, name: true, floorNumber: true, isActive: true } },
             _count: {
               select: { sessions: true },
             },
@@ -488,174 +699,6 @@ export class AdminProgrammeService {
         },
       },
     });
-  }
-
-  async createVenue(context: AuthorizationContext, input: ParsedCreateVenue) {
-    assertPermissions(context, ['programme.venue.manage', 'programme.manage'], 'ANY');
-    const { conferenceEditionId } = context;
-
-    const existing = await this.client.venue.findUnique({
-      where: { conferenceEditionId_name: { conferenceEditionId, name: input.name } },
-    });
-    if (existing) {
-      throw new AppError('A venue with this name already exists in this conference.', 409, 'VENUE_ALREADY_EXISTS');
-    }
-
-    const venue = await this.client.venue.create({
-      data: {
-        conferenceEditionId,
-        name: input.name,
-        address: input.address ?? null,
-        description: input.description ?? null,
-        isActive: input.isActive,
-      },
-    });
-
-    await this.client.auditLog.create({
-      data: {
-        organizationId: context.organizationId,
-        conferenceEditionId,
-        actorUserId: context.userId,
-        action: 'programme.venue.create',
-        entityType: 'Venue',
-        entityId: venue.id,
-        metadata: { name: venue.name },
-      },
-    });
-
-    return venue;
-  }
-
-  async updateVenue(context: AuthorizationContext, venueId: string, input: ParsedUpdateVenue) {
-    assertPermissions(context, ['programme.venue.manage', 'programme.manage'], 'ANY');
-    const { conferenceEditionId } = context;
-
-    const existing = await this.client.venue.findFirst({
-      where: { id: venueId, conferenceEditionId },
-    });
-    if (!existing) {
-      throw new AppError('Venue not found.', 404, 'VENUE_NOT_FOUND');
-    }
-
-    if (input.name && input.name !== existing.name) {
-      const conflict = await this.client.venue.findUnique({
-        where: { conferenceEditionId_name: { conferenceEditionId, name: input.name } },
-      });
-      if (conflict) {
-        throw new AppError('A venue with this name already exists in this conference.', 409, 'VENUE_ALREADY_EXISTS');
-      }
-    }
-
-    const updated = await this.runScheduleTransaction(conferenceEditionId, (tx) => tx.venue.update({
-      where: { id: venueId },
-      data: {
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.address !== undefined ? { address: input.address } : {}),
-        ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
-      },
-    }));
-
-    await this.client.auditLog.create({
-      data: {
-        organizationId: context.organizationId,
-        conferenceEditionId,
-        actorUserId: context.userId,
-        action: 'programme.venue.update',
-        entityType: 'Venue',
-        entityId: venueId,
-        metadata: { changes: input },
-      },
-    });
-
-    return updated;
-  }
-
-  async createRoom(context: AuthorizationContext, venueId: string, input: ParsedCreateRoom) {
-    assertPermissions(context, ['programme.venue.manage', 'programme.manage'], 'ANY');
-    const { conferenceEditionId } = context;
-
-    const room = await this.runScheduleTransaction(conferenceEditionId, async (tx) => {
-      const venue = await tx.venue.findFirst({ where: { id: venueId, conferenceEditionId, isActive: true } });
-      if (!venue) throw new AppError('Venue not found.', 404, 'VENUE_NOT_FOUND');
-      const roomCodeConflict = await tx.room.findUnique({
-        where: { venueId_roomCode: { venueId, roomCode: input.roomCode } },
-      });
-      if (roomCodeConflict) {
-        throw new AppError('A room with this room code already exists in this venue.', 409, 'ROOM_CODE_ALREADY_EXISTS');
-      }
-      return tx.room.create({
-        data: {
-          venueId,
-          conferenceEditionId,
-          name: input.name,
-          roomCode: input.roomCode,
-          capacity: input.capacity ?? null,
-          description: input.description ?? null,
-          isActive: input.isActive,
-        },
-      });
-    });
-
-    await this.client.auditLog.create({
-      data: {
-        organizationId: context.organizationId,
-        conferenceEditionId,
-        actorUserId: context.userId,
-        action: 'programme.room.create',
-        entityType: 'Room',
-        entityId: room.id,
-        metadata: { name: room.name, roomCode: room.roomCode, venueId },
-      },
-    });
-
-    return room;
-  }
-
-  async updateRoom(context: AuthorizationContext, roomId: string, input: ParsedUpdateRoom) {
-    assertPermissions(context, ['programme.venue.manage', 'programme.manage'], 'ANY');
-    const { conferenceEditionId } = context;
-
-    const existing = await this.client.room.findFirst({
-      where: { id: roomId, conferenceEditionId },
-    });
-    if (!existing) {
-      throw new AppError('Room not found.', 404, 'ROOM_NOT_FOUND');
-    }
-
-    if (input.roomCode && input.roomCode !== existing.roomCode) {
-      const conflict = await this.client.room.findUnique({
-        where: { venueId_roomCode: { venueId: existing.venueId, roomCode: input.roomCode } },
-      });
-      if (conflict) {
-        throw new AppError('A room with this room code already exists in this venue.', 409, 'ROOM_CODE_ALREADY_EXISTS');
-      }
-    }
-
-    const updated = await this.runScheduleTransaction(conferenceEditionId, (tx) => tx.room.update({
-      where: { id: roomId },
-      data: {
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.roomCode !== undefined ? { roomCode: input.roomCode } : {}),
-        ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
-        ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
-      },
-    }));
-
-    await this.client.auditLog.create({
-      data: {
-        organizationId: context.organizationId,
-        conferenceEditionId,
-        actorUserId: context.userId,
-        action: 'programme.room.update',
-        entityType: 'Room',
-        entityId: roomId,
-        metadata: { changes: input },
-      },
-    });
-
-    return updated;
   }
 
   // ---------------------------------------------------------------------------
@@ -671,10 +714,12 @@ export class AdminProgrammeService {
       AND: [
         ...(trackScope ? [{ trackId: { in: trackScope } }] : []),
         ...(query.trackId ? [{ trackId: query.trackId }] : []),
+        ...(query.venueId ? [{ room: { is: { venueId: query.venueId } } }] : []),
+        ...(query.roomId ? [{ roomId: query.roomId }] : []),
         ...(this.isAgendaOnly(context) ? [{ status: 'PUBLISHED' as const }] : []),
         ...(query.status ? [{ status: query.status }] : []),
+        ...(!this.isAgendaOnly(context) && query.publishJobStatus ? [{ publishJobStatus: query.publishJobStatus }] : []),
       ],
-      ...(query.roomId ? { roomId: query.roomId } : {}),
       ...(query.sessionType ? { sessionType: query.sessionType } : {}),
       ...(query.sessionDate ? { sessionDate: new Date(query.sessionDate) } : {}),
       ...(query.q ? {
@@ -707,7 +752,13 @@ export class AdminProgrammeService {
               id: true,
               name: true,
               roomCode: true,
-              venue: { select: { id: true, name: true } },
+              latitude: true,
+              longitude: true,
+              indoorX: true,
+              indoorY: true,
+              venue: { select: { id: true, name: true, address: true, city: true, latitude: true, longitude: true, mapZoom: true } },
+              building: { select: { id: true, name: true, buildingCode: true, latitude: true, longitude: true, floorPlanUrl: true } },
+              floor: { select: { id: true, name: true, floorNumber: true, floorPlanUrl: true } },
             },
           },
           speakers: {
@@ -747,14 +798,15 @@ export class AdminProgrammeService {
         endTime: s.endTime ? s.endTime.toISOString() : null,
         timezone: s.timezone,
         status: s.status,
+        scheduledPublishAt: s.scheduledPublishAt ? s.scheduledPublishAt.toISOString() : null,
+        publishedAt: s.publishedAt ? s.publishedAt.toISOString() : null,
+        publishJobStatus: s.publishJobStatus,
+        publishAttempts: s.publishAttempts,
+        lastPublishAttemptAt: s.lastPublishAttemptAt ? s.lastPublishAttemptAt.toISOString() : null,
+        publishError: s.publishError,
         displayOrder: s.displayOrder,
         track: s.track,
-        room: s.room ? {
-          id: s.room.id,
-          name: s.room.name,
-          roomCode: s.room.roomCode,
-          venueName: s.room.venue.name,
-        } : null,
+        room: s.room ? formatRoomLocationContext(s.room) : null,
         speakers: s.speakers.map((sp) => ({
           assignmentId: sp.id,
           speakerProfileId: sp.speakerProfileId,
@@ -790,6 +842,8 @@ export class AdminProgrammeService {
         room: {
           include: {
             venue: true,
+            building: true,
+            floor: true,
           },
         },
         speakers: {
@@ -829,6 +883,13 @@ export class AdminProgrammeService {
       endTime: s.endTime ? s.endTime.toISOString() : null,
       timezone: s.timezone,
       status: s.status,
+      scheduledPublishAt: s.scheduledPublishAt ? s.scheduledPublishAt.toISOString() : null,
+      publishedAt: s.publishedAt ? s.publishedAt.toISOString() : null,
+      publishJobStatus: s.publishJobStatus,
+      scheduledByUserId: s.scheduledByUserId,
+      publishAttempts: s.publishAttempts,
+      lastPublishAttemptAt: s.lastPublishAttemptAt ? s.lastPublishAttemptAt.toISOString() : null,
+      publishError: s.publishError,
       displayOrder: s.displayOrder,
       track: s.track,
       room: s.room,
@@ -873,7 +934,7 @@ export class AdminProgrammeService {
       throw new AppError(`Session timezone must match conference timezone ${edition.timezone}.`, 400, 'SESSION_TIMEZONE_MISMATCH');
     }
     if (input.status === 'SCHEDULED' || input.status === 'PUBLISHED') {
-      assertPermissions(context, ['programme.session.publish', 'programme.manage']);
+      assertPermissions(context, ['programme.session.publish', 'programme.manage'], 'ANY');
     }
     if (input.status === 'PUBLISHED') throw new AppError('Create the session as a draft or scheduled session, assign its speakers, then publish it.', 400, 'PUBLISH_VIA_STATUS_TRANSITION');
     const timezone = edition.timezone;
@@ -1077,7 +1138,76 @@ export class AdminProgrammeService {
       },
     });
 
+    if (input.startTime !== undefined || input.sessionDate !== undefined) {
+      await this.cancelPendingSessionReminders(
+        sessionId,
+        conferenceEditionId,
+        'Session schedule updated'
+      );
+    }
+
     return updated;
+  }
+
+  private async cancelPendingSessionReminders(
+    sessionId: string,
+    conferenceEditionId: string,
+    reason: string
+  ): Promise<void> {
+    await this.client.notificationOutbox.updateMany({
+      where: {
+        type: 'SESSION_REMINDER',
+        conferenceEditionId,
+        status: { in: ['PENDING', 'FAILED'] },
+        data: {
+          path: ['sessionId'],
+          equals: sessionId,
+        },
+      },
+      data: {
+        status: 'CANCELLED',
+        processedAt: new Date(),
+        lockedAt: null,
+        lockedBy: null,
+        lastError: reason,
+      },
+    });
+  }
+
+  private async validatePublishReadiness(
+    conferenceEditionId: string,
+    session: {
+      id: string;
+      sessionType: SessionType;
+      roomId: string | null;
+      startTime: Date | null;
+      endTime: Date | null;
+      speakers: Array<{ id: string }>;
+    },
+    tx?: Prisma.TransactionClient,
+  ) {
+    if (!session.startTime || !session.endTime) {
+      throw new AppError('Session must have start and end times before publishing.', 400, 'SCHEDULE_TIMES_REQUIRED');
+    }
+    if (!session.roomId && session.sessionType !== 'BREAK' && session.sessionType !== 'OTHER') {
+      throw new AppError('A room must be assigned before publishing a session.', 400, 'ROOM_REQUIRED_FOR_PUBLICATION');
+    }
+    if (session.speakers.length === 0 && session.sessionType !== 'BREAK' && session.sessionType !== 'OTHER') {
+      throw new AppError('At least one speaker must be assigned before publishing a session.', 400, 'SPEAKER_REQUIRED_FOR_PUBLICATION');
+    }
+    const conflict = await this.detectConflicts(
+      conferenceEditionId,
+      {
+        sessionId: session.id,
+        roomId: session.roomId,
+        startTime: session.startTime,
+        endTime: session.endTime,
+      },
+      tx,
+    );
+    if (conflict) {
+      throw new AppError(conflict.message, 409, 'SCHEDULE_CONFLICT', { cause: conflict });
+    }
   }
 
   async transitionStatus(
@@ -1108,45 +1238,31 @@ export class AdminProgrammeService {
       );
     }
 
-    // Specific validation for SCHEDULED
-    if (input.status === 'SCHEDULED') {
-      if (!session.startTime || !session.endTime) {
-        throw new AppError('Session must have start and end times before scheduling.', 400, 'SCHEDULE_TIMES_REQUIRED');
-      }
+    if (input.status === 'SCHEDULED' && (!session.startTime || !session.endTime)) {
+      throw new AppError('Session must have start and end times before scheduling.', 400, 'SCHEDULE_TIMES_REQUIRED');
     }
 
-    // Specific validation for PUBLISHED
     if (input.status === 'PUBLISHED') {
-      if (!session.startTime || !session.endTime) {
-        throw new AppError('Session must have start and end times before publishing.', 400, 'SCHEDULE_TIMES_REQUIRED');
-      }
-      if (!session.roomId && session.sessionType !== 'BREAK' && session.sessionType !== 'OTHER') {
-        throw new AppError('A room must be assigned before publishing a session.', 400, 'ROOM_REQUIRED_FOR_PUBLICATION');
-      }
-      if (session.speakers.length === 0 && session.sessionType !== 'BREAK' && session.sessionType !== 'OTHER') {
-        throw new AppError('At least one speaker must be assigned before publishing a session.', 400, 'SPEAKER_REQUIRED_FOR_PUBLICATION');
-      }
+      await this.validatePublishReadiness(conferenceEditionId, session);
     }
 
     let previousStatus = session.status;
+    let hadPendingSchedule = session.publishJobStatus === 'PENDING';
     const updated = await this.runScheduleTransaction(conferenceEditionId, async (tx) => {
       const current = await tx.session.findFirst({ where: { id: sessionId, conferenceEditionId }, include: { speakers: true } });
       if (!current) throw new AppError('Session not found.', 404, 'SESSION_NOT_FOUND');
       previousStatus = current.status;
+      hadPendingSchedule = current.publishJobStatus === 'PENDING';
       const currentAllowed = VALID_SESSION_TRANSITIONS[current.status];
       if (!currentAllowed.includes(input.status)) {
         throw new AppError(`Cannot transition session from ${current.status} to ${input.status}. Allowed transitions: ${currentAllowed.join(', ') || 'none'}`, 400, 'INVALID_STATUS_TRANSITION');
       }
-      if ((input.status === 'SCHEDULED' || input.status === 'PUBLISHED') && (!current.startTime || !current.endTime)) {
+      if (input.status === 'SCHEDULED' && (!current.startTime || !current.endTime)) {
         throw new AppError('Session must have start and end times before scheduling or publishing.', 400, 'SCHEDULE_TIMES_REQUIRED');
       }
-      if (input.status === 'PUBLISHED' && !current.roomId && current.sessionType !== 'BREAK' && current.sessionType !== 'OTHER') {
-        throw new AppError('A room must be assigned before publishing a session.', 400, 'ROOM_REQUIRED_FOR_PUBLICATION');
-      }
-      if (input.status === 'PUBLISHED' && current.speakers.length === 0 && current.sessionType !== 'BREAK' && current.sessionType !== 'OTHER') {
-        throw new AppError('At least one speaker must be assigned before publishing a session.', 400, 'SPEAKER_REQUIRED_FOR_PUBLICATION');
-      }
-      if ((input.status === 'SCHEDULED' || input.status === 'PUBLISHED') && current.startTime && current.endTime) {
+      if (input.status === 'PUBLISHED') {
+        await this.validatePublishReadiness(conferenceEditionId, current, tx);
+      } else if (input.status === 'SCHEDULED' && current.startTime && current.endTime) {
         const conflict = await this.detectConflicts(conferenceEditionId, {
           sessionId,
           roomId: current.roomId,
@@ -1158,9 +1274,25 @@ export class AdminProgrammeService {
         }
       }
 
+      const publishClearData =
+        input.status === 'PUBLISHED'
+          ? {
+              publishedAt: current.publishedAt ?? new Date(),
+              scheduledPublishAt: null,
+              publishJobStatus: 'NONE' as const,
+              publishError: null,
+            }
+          : input.status === 'CANCELLED'
+            ? {
+                scheduledPublishAt: null,
+                publishJobStatus: 'NONE' as const,
+                publishError: null,
+              }
+            : {};
+
       return tx.session.update({
         where: { id: sessionId },
-        data: { status: input.status },
+        data: { status: input.status, ...publishClearData },
       });
     });
 
@@ -1176,11 +1308,400 @@ export class AdminProgrammeService {
           previousStatus,
           newStatus: input.status,
           reason: input.reason,
+          clearedPendingSchedule: hadPendingSchedule && (input.status === 'PUBLISHED' || input.status === 'CANCELLED'),
+        },
+      },
+    });
+
+    if (input.status !== 'PUBLISHED') {
+      await this.cancelPendingSessionReminders(
+        sessionId,
+        conferenceEditionId,
+        `Session status changed to ${input.status}`
+      );
+    }
+
+    if (input.status === 'PUBLISHED' || input.status === 'CANCELLED') {
+      publishConferenceEvent(
+        'programme',
+        conferenceEditionId,
+        input.status === 'PUBLISHED' ? 'session.published' : 'session.cancelled',
+        sessionId,
+      );
+    }
+
+    return updated;
+  }
+
+  async schedulePublish(
+    context: AuthorizationContext,
+    sessionId: string,
+    input: ParsedSchedulePublish,
+  ) {
+    assertPermissions(context, ['programme.session.publish', 'programme.manage'], 'ANY');
+    const { conferenceEditionId } = context;
+
+    const scheduledAt = new Date(input.scheduledPublishAt);
+    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+      throw new AppError('Scheduled publish time must be in the future.', 400, 'INVALID_SCHEDULE_PUBLISH_TIME');
+    }
+
+    const session = await this.client.session.findFirst({
+      where: { id: sessionId, conferenceEditionId },
+      include: { speakers: true },
+    });
+    if (!session) throw new AppError('Session not found.', 404, 'SESSION_NOT_FOUND');
+    await this.assertSessionTrackScope(context, session.trackId);
+
+    if (session.status === 'PUBLISHED') {
+      throw new AppError('Session is already published.', 400, 'SESSION_ALREADY_PUBLISHED');
+    }
+    if (session.status === 'CANCELLED' || session.status === 'COMPLETED') {
+      throw new AppError(`Cannot schedule publication for a ${session.status.toLowerCase()} session.`, 400, 'INVALID_STATUS_TRANSITION');
+    }
+
+    validateOffsetMatchesTimezone(input.scheduledPublishAt, session.timezone);
+
+    const updated = await this.runScheduleTransaction(conferenceEditionId, async (tx) => {
+      const current = await tx.session.findFirst({
+        where: { id: sessionId, conferenceEditionId },
+        include: { speakers: true },
+      });
+      if (!current) throw new AppError('Session not found.', 404, 'SESSION_NOT_FOUND');
+      if (current.status === 'PUBLISHED') {
+        throw new AppError('Session is already published.', 400, 'SESSION_ALREADY_PUBLISHED');
+      }
+      if (current.status === 'CANCELLED' || current.status === 'COMPLETED') {
+        throw new AppError(`Cannot schedule publication for a ${current.status.toLowerCase()} session.`, 400, 'INVALID_STATUS_TRANSITION');
+      }
+
+      await this.validatePublishReadiness(conferenceEditionId, current, tx);
+
+      return tx.session.update({
+        where: { id: sessionId },
+        data: {
+          scheduledPublishAt: scheduledAt,
+          publishJobStatus: 'PENDING',
+          scheduledByUserId: context.userId,
+          publishAttempts: 0,
+          lastPublishAttemptAt: null,
+          publishError: null,
+        },
+      });
+    });
+
+    const isReschedule = session.publishJobStatus === 'PENDING' && session.scheduledPublishAt !== null;
+    await this.client.auditLog.create({
+      data: {
+        organizationId: context.organizationId,
+        conferenceEditionId,
+        actorUserId: context.userId,
+        action: isReschedule ? 'programme.session.publish_rescheduled' : 'programme.session.publish_scheduled',
+        entityType: 'Session',
+        entityId: sessionId,
+        metadata: {
+          previousScheduledPublishAt: session.scheduledPublishAt?.toISOString() ?? null,
+          scheduledPublishAt: scheduledAt.toISOString(),
+          timezone: session.timezone,
         },
       },
     });
 
     return updated;
+  }
+
+  async cancelScheduledPublish(context: AuthorizationContext, sessionId: string) {
+    assertPermissions(context, ['programme.session.publish', 'programme.manage'], 'ANY');
+    const { conferenceEditionId } = context;
+
+    const session = await this.client.session.findFirst({
+      where: { id: sessionId, conferenceEditionId },
+    });
+    if (!session) throw new AppError('Session not found.', 404, 'SESSION_NOT_FOUND');
+    await this.assertSessionTrackScope(context, session.trackId);
+
+    if (session.publishJobStatus === 'NONE' && !session.scheduledPublishAt) {
+      throw new AppError('This session does not have a scheduled publication.', 400, 'NO_SCHEDULED_PUBLISH');
+    }
+
+    const updated = await this.client.session.update({
+      where: { id: sessionId },
+      data: {
+        scheduledPublishAt: null,
+        publishJobStatus: 'NONE',
+        scheduledByUserId: null,
+        publishError: null,
+      },
+    });
+
+    await this.client.auditLog.create({
+      data: {
+        organizationId: context.organizationId,
+        conferenceEditionId,
+        actorUserId: context.userId,
+        action: 'programme.session.publish_schedule_cancelled',
+        entityType: 'Session',
+        entityId: sessionId,
+        metadata: {
+          cancelledScheduledPublishAt: session.scheduledPublishAt?.toISOString() ?? null,
+          previousPublishJobStatus: session.publishJobStatus,
+        },
+      },
+    });
+
+    return updated;
+  }
+
+  async publishNow(context: AuthorizationContext, sessionId: string) {
+    return this.transitionStatus(context, sessionId, { status: 'PUBLISHED' });
+  }
+
+  async unpublishSession(
+    context: AuthorizationContext,
+    sessionId: string,
+    input?: ParsedUnpublishSession,
+  ) {
+    assertPermissions(context, ['programme.session.publish', 'programme.manage'], 'ANY');
+    const { conferenceEditionId } = context;
+
+    const session = await this.client.session.findFirst({
+      where: { id: sessionId, conferenceEditionId },
+    });
+    if (!session) throw new AppError('Session not found.', 404, 'SESSION_NOT_FOUND');
+    await this.assertSessionTrackScope(context, session.trackId);
+
+    if (session.status !== 'PUBLISHED') {
+      throw new AppError('Only published sessions can be unpublished.', 400, 'SESSION_NOT_PUBLISHED');
+    }
+
+    const updated = await this.client.session.update({
+      where: { id: sessionId },
+      data: {
+        status: 'DRAFT',
+        scheduledPublishAt: null,
+        publishJobStatus: 'NONE',
+        publishError: null,
+      },
+    });
+
+    await this.client.auditLog.create({
+      data: {
+        organizationId: context.organizationId,
+        conferenceEditionId,
+        actorUserId: context.userId,
+        action: 'programme.session.unpublished',
+        entityType: 'Session',
+        entityId: sessionId,
+        metadata: {
+          previousStatus: session.status,
+          newStatus: 'DRAFT',
+          reason: input?.reason,
+        },
+      },
+    });
+
+    await this.cancelPendingSessionReminders(
+      sessionId,
+      conferenceEditionId,
+      'Session unpublished'
+    );
+
+    publishConferenceEvent(
+      'programme',
+      conferenceEditionId,
+      'session.unpublished',
+      sessionId,
+    );
+
+    return updated;
+  }
+
+  async getSessionPublishingHistory(context: AuthorizationContext, sessionId: string) {
+    this.assertProgrammeRead(context);
+    if (this.isAgendaOnly(context)) {
+      throw new AppError('Forbidden', 403, 'FORBIDDEN');
+    }
+    const { conferenceEditionId } = context;
+
+    const session = await this.client.session.findFirst({
+      where: { id: sessionId, conferenceEditionId },
+      select: { id: true, trackId: true },
+    });
+    if (!session) throw new AppError('Session not found.', 404, 'SESSION_NOT_FOUND');
+    await this.assertSessionTrackScope(context, session.trackId);
+
+    const logs = await this.client.auditLog.findMany({
+      where: {
+        conferenceEditionId,
+        entityType: 'Session',
+        entityId: sessionId,
+        action: {
+          in: [
+            'programme.session.created',
+            'programme.session.status_transition',
+            'programme.session.publish_scheduled',
+            'programme.session.publish_rescheduled',
+            'programme.session.publish_schedule_cancelled',
+            'programme.session.auto_published',
+            'programme.session.publish_failed',
+            'programme.session.unpublished',
+          ],
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      include: {
+        actorUser: { select: { id: true, name: true, email: true } },
+      },
+    });
+
+    return logs.map((log) => ({
+      id: log.id,
+      action: log.action,
+      metadata: log.metadata,
+      createdAt: log.createdAt.toISOString(),
+      actor: log.actorUser
+        ? { id: log.actorUser.id, name: log.actorUser.name, email: log.actorUser.email }
+        : null,
+    }));
+  }
+
+  async publishDueScheduledSessions(limit = 25): Promise<number> {
+    const due = await this.client.$queryRaw<Array<{ id: string; conferenceEditionId: string }>>`
+      SELECT "id", "conferenceEditionId"
+      FROM "Session"
+      WHERE "publishJobStatus" = 'PENDING'
+        AND "scheduledPublishAt" IS NOT NULL
+        AND "scheduledPublishAt" <= NOW()
+      ORDER BY "scheduledPublishAt" ASC
+      LIMIT ${limit}
+    `;
+
+    let publishedCount = 0;
+    for (const item of due) {
+      try {
+        const result = await this.runScheduleTransaction(item.conferenceEditionId, async (tx) => {
+          const locked = await tx.$queryRaw<Array<{ id: string }>>`
+            SELECT "id"
+            FROM "Session"
+            WHERE "id" = ${item.id}::uuid
+              AND "conferenceEditionId" = ${item.conferenceEditionId}::uuid
+              AND "publishJobStatus" = 'PENDING'
+            FOR UPDATE SKIP LOCKED
+          `;
+          if (!locked.length) return null;
+
+          const current = await tx.session.findFirst({
+            where: { id: item.id, conferenceEditionId: item.conferenceEditionId },
+            include: {
+              speakers: true,
+              conferenceEdition: { select: { organizationId: true } },
+            },
+          });
+          if (!current || current.publishJobStatus !== 'PENDING') return null;
+
+          if (current.status === 'PUBLISHED') {
+            await tx.session.update({
+              where: { id: current.id },
+              data: { publishJobStatus: 'NONE', scheduledPublishAt: null, publishError: null },
+            });
+            return null;
+          }
+
+          if (current.status === 'CANCELLED' || current.status === 'COMPLETED') {
+            await tx.session.update({
+              where: { id: current.id },
+              data: {
+                publishJobStatus: 'FAILED',
+                publishAttempts: current.publishAttempts + 1,
+                lastPublishAttemptAt: new Date(),
+                publishError: `Cannot auto-publish a ${current.status.toLowerCase()} session.`,
+              },
+            });
+            return null;
+          }
+
+          const now = new Date();
+          try {
+            await this.validatePublishReadiness(item.conferenceEditionId, current, tx);
+          } catch (validationError) {
+            const message = validationError instanceof Error ? validationError.message : 'Session failed pre-publish validation.';
+            await tx.session.update({
+              where: { id: current.id },
+              data: {
+                publishJobStatus: 'FAILED',
+                publishAttempts: current.publishAttempts + 1,
+                lastPublishAttemptAt: now,
+                publishError: message,
+              },
+            });
+            await tx.auditLog.create({
+              data: {
+                organizationId: current.conferenceEdition.organizationId,
+                conferenceEditionId: item.conferenceEditionId,
+                actorUserId: current.scheduledByUserId,
+                action: 'programme.session.publish_failed',
+                entityType: 'Session',
+                entityId: current.id,
+                metadata: {
+                  reason: message,
+                  scheduledPublishAt: current.scheduledPublishAt?.toISOString() ?? null,
+                  attempt: current.publishAttempts + 1,
+                },
+              },
+            });
+            return null;
+          }
+
+          const updated = await tx.session.update({
+            where: { id: current.id },
+            data: {
+              status: 'PUBLISHED',
+              publishedAt: now,
+              scheduledPublishAt: null,
+              publishJobStatus: 'NONE',
+              publishAttempts: current.publishAttempts + 1,
+              lastPublishAttemptAt: now,
+              publishError: null,
+            },
+          });
+
+          await tx.auditLog.create({
+            data: {
+              organizationId: current.conferenceEdition.organizationId,
+              conferenceEditionId: item.conferenceEditionId,
+              actorUserId: current.scheduledByUserId,
+              action: 'programme.session.auto_published',
+              entityType: 'Session',
+              entityId: current.id,
+              metadata: {
+                previousStatus: current.status,
+                newStatus: 'PUBLISHED',
+                scheduledPublishAt: current.scheduledPublishAt?.toISOString() ?? null,
+                publishedAt: now.toISOString(),
+                attempt: current.publishAttempts + 1,
+              },
+            },
+          });
+
+          return updated;
+        });
+
+        if (result?.status === 'PUBLISHED') {
+          publishedCount += 1;
+          publishConferenceEvent(
+            'programme',
+            item.conferenceEditionId,
+            'session.published',
+            item.id,
+          );
+        }
+      } catch (error) {
+        logger.error({ sessionId: item.id, err: error }, 'Scheduled session publication failed; next poll will retry');
+      }
+    }
+
+    return publishedCount;
   }
 
   // ---------------------------------------------------------------------------
@@ -1387,7 +1908,9 @@ export class AdminProgrammeService {
       AND: [
         ...(trackScope ? [{ trackId: { in: trackScope } }] : []),
         ...(query.trackId ? [{ trackId: query.trackId }] : []),
-        ...(this.isAgendaOnly(context) ? [{ status: 'PUBLISHED' as const }] : [query.status ? { status: query.status } : { status: { in: ['SCHEDULED', 'PUBLISHED'] as SessionStatus[] } }]),
+        // Agenda readers should see cancellations for sessions that were
+        // published and later cancelled, while drafts remain private.
+        ...(this.isAgendaOnly(context) ? [{ status: { in: ['PUBLISHED', 'CANCELLED'] as SessionStatus[] } }] : [query.status ? { status: query.status } : { status: { in: ['SCHEDULED', 'PUBLISHED', 'CANCELLED'] as SessionStatus[] } }]),
       ],
       ...(query.date ? { sessionDate: new Date(query.date) } : {}),
     };
@@ -1402,7 +1925,11 @@ export class AdminProgrammeService {
       include: {
         track: true,
         room: {
-          include: { venue: true },
+          include: {
+            venue: true,
+            building: true,
+            floor: true,
+          },
         },
         speakers: {
           orderBy: { displayOrder: 'asc' },
@@ -1432,12 +1959,7 @@ export class AdminProgrammeService {
       timezone: s.timezone,
       status: s.status,
       track: s.track ? { id: s.track.id, name: s.track.name } : null,
-      room: s.room ? {
-        id: s.room.id,
-        name: s.room.name,
-        roomCode: s.room.roomCode,
-        venueName: s.room.venue.name,
-      } : null,
+      room: s.room ? formatRoomLocationContext(s.room) : null,
       speakers: s.speakers.map((sp) => ({
         id: sp.speakerProfile.id,
         name: sp.speakerProfile.displayName || sp.speakerProfile.membership.user.name,
@@ -1518,7 +2040,13 @@ export class AdminProgrammeService {
         session: {
           include: {
             track: true,
-            room: { include: { venue: true } },
+            room: {
+              include: {
+                venue: true,
+                building: true,
+                floor: true,
+              },
+            },
           },
         },
       },
@@ -1538,5 +2066,175 @@ export class AdminProgrammeService {
       track: a.session.track?.name,
       room: a.session.room ? `${a.session.room.venue.name} - ${a.session.room.name}` : null,
     }));
+  }
+
+  /**
+   * Shifts startTime and endTime of matching non-cancelled, non-completed sessions
+   * forward by `delayMinutes`, cancels stale pending SESSION_REMINDER outbox rows,
+   * records an AuditLog, and broadcasts a realtime programme update.
+   */
+  async applySessionDelay(
+    context: AuthorizationContext,
+    input: ParsedApplySessionDelay,
+    now: Date = new Date()
+  ): Promise<{
+    affectedCount: number;
+    delayMinutes: number;
+    scope: ParsedApplySessionDelay['scope'];
+    updatedSessions: Array<{ id: string; title: string; startTime: string; endTime: string }>;
+  }> {
+    assertPermissions(context, ['programme.session.update', 'programme.manage'], 'ANY');
+    const { conferenceEditionId } = context;
+    const delayMs = input.delayMinutes * 60 * 1000;
+
+    const result = await this.client.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`programme_delay:${conferenceEditionId}`}))`;
+
+      const edition = await tx.conferenceEdition.findUnique({
+        where: { id: conferenceEditionId },
+        select: { id: true, timezone: true },
+      });
+      if (!edition) {
+        throw new AppError('Conference edition not found.', 404, 'EDITION_NOT_FOUND');
+      }
+
+      let trackScopeIds: string[] | undefined;
+      if (context.roleCodes.includes('TRACK_CHAIR') && !context.permissionCodes.includes('programme.manage')) {
+        const chairTracks = await tx.programmeTrackChair.findMany({
+          where: { membershipId: context.membershipId, conferenceEditionId },
+          select: { trackId: true },
+        });
+        trackScopeIds = chairTracks.map((t) => t.trackId);
+      }
+
+      const where: Prisma.SessionWhereInput = {
+        conferenceEditionId,
+        status: { in: ['DRAFT', 'SCHEDULED', 'PUBLISHED'] },
+        startTime: { not: null },
+        endTime: { not: null },
+        ...(trackScopeIds ? { trackId: { in: trackScopeIds } } : {}),
+      };
+
+      if (input.scope === 'UPCOMING_FROM_NOW') {
+        where.startTime = { gte: now };
+        if (input.sessionDate) {
+          where.sessionDate = new Date(`${input.sessionDate}T00:00:00.000Z`);
+        }
+      } else if (input.scope === 'FROM_SESSION' && input.fromSessionId) {
+        const refSession = await tx.session.findFirst({
+          where: { id: input.fromSessionId, conferenceEditionId },
+          select: { id: true, startTime: true, trackId: true },
+        });
+        if (!refSession || !refSession.startTime) {
+          throw new AppError('Reference session not found or has no start time.', 404, 'SESSION_NOT_FOUND');
+        }
+        await this.assertSessionTrackScope(context, refSession.trackId);
+        where.startTime = { gte: refSession.startTime };
+      } else if (input.scope === 'ALL_ON_DATE' && input.sessionDate) {
+        where.sessionDate = new Date(`${input.sessionDate}T00:00:00.000Z`);
+      }
+
+      const sessions = await tx.session.findMany({
+        where,
+        select: {
+          id: true,
+          title: true,
+          startTime: true,
+          endTime: true,
+          timezone: true,
+        },
+        orderBy: [{ startTime: 'asc' }],
+      });
+
+      const updatedSessions: Array<{ id: string; title: string; startTime: string; endTime: string }> = [];
+
+      for (const session of sessions) {
+        if (!session.startTime || !session.endTime) continue;
+
+        const newStart = new Date(session.startTime.getTime() + delayMs);
+        const newEnd = new Date(session.endTime.getTime() + delayMs);
+        const tz = session.timezone || edition.timezone || 'UTC';
+        let newDateOnly: Date | undefined;
+        try {
+          const localYmd = new Intl.DateTimeFormat('en-CA', {
+            timeZone: tz,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(newStart);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(localYmd)) {
+            newDateOnly = new Date(`${localYmd}T00:00:00.000Z`);
+          }
+        } catch {
+          // Keep existing sessionDate if timezone formatting fails
+        }
+
+        await tx.session.update({
+          where: { id: session.id },
+          data: {
+            startTime: newStart,
+            endTime: newEnd,
+            ...(newDateOnly ? { sessionDate: newDateOnly } : {}),
+          },
+        });
+
+        // Cancel pending SESSION_REMINDER outbox rows for this delayed session
+        await tx.notificationOutbox.updateMany({
+          where: {
+            type: 'SESSION_REMINDER',
+            conferenceEditionId,
+            status: { in: ['PENDING', 'FAILED'] },
+            data: { path: ['sessionId'], equals: session.id },
+          },
+          data: {
+            status: 'CANCELLED',
+            processedAt: now,
+            lockedAt: null,
+            lockedBy: null,
+            lastError: `Session delayed by ${input.delayMinutes} minutes`,
+          },
+        });
+
+        updatedSessions.push({
+          id: session.id,
+          title: session.title,
+          startTime: newStart.toISOString(),
+          endTime: newEnd.toISOString(),
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          organizationId: context.organizationId,
+          conferenceEditionId,
+          actorUserId: context.userId,
+          action: 'programme.session.bulk_delay',
+          entityType: 'ConferenceEdition',
+          entityId: conferenceEditionId,
+          metadata: {
+            delayMinutes: input.delayMinutes,
+            scope: input.scope,
+            fromSessionId: input.fromSessionId ?? null,
+            sessionDate: input.sessionDate ?? null,
+            reason: input.reason ?? null,
+            affectedCount: updatedSessions.length,
+            sessionIds: updatedSessions.map((s) => s.id),
+          },
+        },
+      });
+
+      return updatedSessions;
+    });
+
+    if (result.length > 0) {
+      publishConferenceEvent('programme', conferenceEditionId, 'programme.updated');
+    }
+
+    return {
+      affectedCount: result.length,
+      delayMinutes: input.delayMinutes,
+      scope: input.scope,
+      updatedSessions: result,
+    };
   }
 }

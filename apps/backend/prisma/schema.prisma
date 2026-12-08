@@ -75,6 +75,13 @@ enum SessionStatus {
   COMPLETED
 }
 
+enum SessionPublishJobStatus {
+  NONE
+  PENDING
+  PROCESSING
+  FAILED
+}
+
 enum SpeakerSessionRole {
   KEYNOTE_SPEAKER
   PRESENTER
@@ -110,6 +117,7 @@ enum AnnouncementAudienceType {
 enum AttendanceMethod {
   QR_SCAN
   MANUAL
+  GEOFENCE
 }
 
 enum SessionAttendanceStatus {
@@ -251,9 +259,45 @@ enum VolunteerShiftAttendanceStatus {
   EXCUSED
 }
 
+enum SurveyTargetType {
+  CONFERENCE
+  SESSION
+  SPEAKER
+}
+
+enum SurveyStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum SurveyQuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  RATING_5
+  TEXT
+  BOOLEAN
+}
+
 enum PermissionOverrideEffect {
   GRANT
   DENY
+}
+
+enum StaffTier {
+  CHAIRPERSON
+  DIRECTOR
+  MANAGER
+  COORDINATOR
+  OPERATIONS
+  SUPPORT
+}
+
+enum PermissionRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
 }
 
 model Organization {
@@ -272,6 +316,9 @@ model Organization {
   conferenceEditions ConferenceEdition[]
   auditLogs          AuditLog[]
   participantImports ParticipantImportBatch[]
+  certificateAssets    CertificateAsset[]
+  certificateTemplates CertificateTemplate[]
+  certificateSettings  CertificateSettings[]
 }
 
 model ConferenceSeries {
@@ -343,6 +390,21 @@ model ConferenceEdition {
   volunteerShiftAttendances VolunteerShiftAttendance[]
   membershipPermissionOverrides MembershipPermissionOverride[]
   sessionBookmarks     SessionBookmark[]
+  surveys              Survey[]
+  surveyResponses      SurveyResponse[]
+  supportTickets       SupportTicket[]
+  notifications        Notification[]
+  notificationOutbox   NotificationOutbox[]
+  notificationCampaigns NotificationCampaign[]
+  notificationTemplates NotificationTemplate[]
+  floors               Floor[]
+  attendanceGeofences  AttendanceGeofence[]
+  participantCategories ParticipantCategory[]
+  certificateAssets    CertificateAsset[]
+  certificateTemplates CertificateTemplate[]
+  certificateTemplateVersions CertificateTemplateVersion[]
+  certificateSettings  CertificateSettings?
+  staffProfiles        StaffProfile[]
 
   @@unique([conferenceSeriesId, editionCode], map: "conference_edition_series_code_key")
   @@unique([id, organizationId], map: "conference_edition_id_organization_key")
@@ -359,6 +421,8 @@ model User {
   passwordHash                String?    @db.VarChar(255)
   name                        String     @db.VarChar(200)
   phone                       String?    @db.VarChar(32)
+  avatarUrl                   String?    @db.VarChar(2048)
+  preferences                 Json?      @db.JsonB
   status                      UserStatus @default(PENDING)
   lastLoginAt                 DateTime?  @db.Timestamptz(3)
   failedLoginAttempts         Int        @default(0)
@@ -372,6 +436,15 @@ model User {
   sessions           UserSession[]
   auditLogs          AuditLog[]               @relation("AuditActor")
   participantImports ParticipantImportBatch[]
+  deviceTokens       DeviceToken[]
+  notifications      Notification[]           @relation("RecipientNotifications")
+  notificationOutbox NotificationOutbox[]     @relation("RecipientOutbox")
+  authoredNotificationCampaigns NotificationCampaign[] @relation("CampaignAuthor")
+  uploadedCertificateAssets CertificateAsset[] @relation("CertificateAssetUploader")
+  createdCertificateTemplates CertificateTemplate[] @relation("CertificateTemplateCreator")
+  updatedCertificateTemplates CertificateTemplate[] @relation("CertificateTemplateUpdater")
+  createdCertificateTemplateVersions CertificateTemplateVersion[] @relation("CertificateVersionCreator")
+  updatedCertificateSettings CertificateSettings[] @relation("CertificateSettingsUpdater")
 
   @@index([status, createdAt], map: "user_status_created_at_idx")
   @@index([loginBlockedUntil], map: "user_login_blocked_until_idx")
@@ -384,6 +457,7 @@ model ConferenceMembership {
   registrationId      String           @db.VarChar(80)
   membershipType      String           @default("PARTICIPANT") @db.VarChar(32)
   status              MembershipStatus @default(PENDING)
+  permissionsVersion  Int              @default(1)
   joinedAt            DateTime?        @db.Timestamptz(3)
   createdAt           DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
@@ -392,6 +466,7 @@ model ConferenceMembership {
   conferenceEdition      ConferenceEdition       @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   participantProfile     ParticipantProfile?
   speakerProfile         SpeakerProfile?
+  staffProfile           StaffProfile?
   volunteerProfile       VolunteerProfile?
   coordinatedTeams       VolunteerTeam[]
   assignedShiftAssignments    VolunteerShiftAssignment[] @relation("VolunteerAssignmentAssignedBy")
@@ -411,6 +486,12 @@ model ConferenceMembership {
   permissionOverrides          MembershipPermissionOverride[] @relation("MembershipOverrides")
   grantedPermissionOverrides   MembershipPermissionOverride[] @relation("GrantedOverrides")
   sessionBookmarks             SessionBookmark[]
+  surveyResponses              SurveyResponse[]
+  participantTickets           SupportTicket[]                 @relation("ParticipantTickets")
+  assignedTickets              SupportTicket[]                 @relation("AssignedTickets")
+  supportMessages              SupportMessage[]
+  supportAttachments          SupportAttachment[]
+  supportTicketHistory         SupportTicketHistory[]
 
   @@unique([userId, conferenceEditionId], map: "conference_membership_user_edition_key")
   @@unique([registrationId, conferenceEditionId], map: "conference_membership_registration_edition_key")
@@ -427,12 +508,38 @@ model ParticipantProfile {
   designation           String?  @db.VarChar(160)
   department            String?  @db.VarChar(200)
   country               String?  @db.VarChar(100)
+  city                  String?  @db.VarChar(120)
+  gender                String?  @db.VarChar(32)
   participantCategory   String?  @db.VarChar(80)
+  categoryId            String?  @db.Uuid
   additionalProfileData Json?    @db.JsonB
   createdAt             DateTime @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime @updatedAt @db.Timestamptz(3)
 
   membership ConferenceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  category   ParticipantCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([categoryId], map: "participant_profile_category_idx")
+}
+
+model ParticipantCategory {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  name                String   @db.VarChar(80)
+  code                String   @db.VarChar(60)
+  description         String?  @db.VarChar(300)
+  color               String?  @db.VarChar(24)
+  displayOrder        Int      @default(0)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition   ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  participantProfiles ParticipantProfile[]
+
+  @@unique([conferenceEditionId, code], map: "participant_category_edition_code_key")
+  @@unique([conferenceEditionId, name], map: "participant_category_edition_name_key")
+  @@index([conferenceEditionId, isActive, displayOrder], map: "participant_category_edition_active_order_idx")
 }
 
 model SpeakerProfile {
@@ -445,7 +552,11 @@ model SpeakerProfile {
   affiliation         String?       @db.VarChar(240)
   department          String?       @db.VarChar(200)
   country             String?       @db.VarChar(100)
+  city                String?       @db.VarChar(120)
   expertise           String[]      @default([])
+  experience          String?       @db.Text
+  speakerType         String?       @db.VarChar(80)
+  linkedinUrl         String?       @db.VarChar(2048)
   websiteUrl          String?       @db.VarChar(2048)
   photoUrl            String?       @db.VarChar(2048)
   status              SpeakerStatus @default(DRAFT)
@@ -456,11 +567,42 @@ model SpeakerProfile {
   membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
   conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   sessionSpeakers   SessionSpeaker[]
+  surveys           Survey[]
+  surveyResponses   SurveyResponse[]
 
   @@unique([membershipId, conferenceEditionId], map: "speaker_profile_membership_edition_key")
   @@unique([id, conferenceEditionId], map: "speaker_profile_id_edition_key")
   @@index([conferenceEditionId, status], map: "speaker_profile_edition_status_idx")
   @@index([conferenceEditionId, createdAt], map: "speaker_profile_edition_created_idx")
+}
+
+model StaffProfile {
+  id                  String    @id @default(uuid()) @db.Uuid
+  membershipId        String    @unique(map: "staff_profile_membership_key") @db.Uuid
+  conferenceEditionId String    @db.Uuid
+  firstName           String    @db.VarChar(100)
+  lastName            String?   @db.VarChar(100)
+  designation         String?   @db.VarChar(160)
+  department          String?   @db.VarChar(160)
+  staffTier           StaffTier @default(COORDINATOR)
+  displayOrder        Int       @default(0)
+  linkedinUrl         String?   @db.VarChar(2048)
+  academicProfileUrl  String?   @db.VarChar(2048)
+  googleScholarUrl    String?   @db.VarChar(2048)
+  showOnMobileApp     Boolean   @default(false)
+  isActive            Boolean   @default(true)
+  version             Int       @default(1)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(3)
+
+  membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([membershipId, conferenceEditionId], map: "staff_profile_membership_edition_key")
+  @@unique([id, conferenceEditionId], map: "staff_profile_id_edition_key")
+  @@index([conferenceEditionId, displayOrder, createdAt], map: "staff_profile_edition_order_idx")
+  @@index([conferenceEditionId, isActive, staffTier], map: "staff_profile_edition_active_tier_idx")
+  @@index([conferenceEditionId, department], map: "staff_profile_edition_department_idx")
 }
 
 model Invitation {
@@ -486,13 +628,21 @@ model Invitation {
 }
 
 model Permission {
-  id          String   @id @default(uuid()) @db.Uuid
-  code        String   @unique(map: "permission_code_key") @db.VarChar(120)
-  description String   @db.VarChar(300)
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  id                String              @id @default(uuid()) @db.Uuid
+  code              String              @unique(map: "permission_code_key") @db.VarChar(120)
+  name              String?             @db.VarChar(140)
+  description       String              @db.VarChar(300)
+  category          String              @default("General") @db.VarChar(80)
+  module            String              @default("general") @db.VarChar(64)
+  riskLevel         PermissionRiskLevel @default(LOW)
+  assignableToStaff Boolean             @default(true)
+  deprecated        Boolean             @default(false)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
 
-  rolePermissions RolePermission[]
+  rolePermissions     RolePermission[]
   membershipOverrides MembershipPermissionOverride[]
+
+  @@index([category, module], map: "permission_category_module_idx")
 }
 
 model ConferenceRole {
@@ -654,6 +804,25 @@ model SessionAttendance {
   @@index([conferenceEditionId, status])
 }
 
+model AttendanceGeofence {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  sessionId           String?  @db.Uuid
+  name                String   @db.VarChar(200)
+  latitude            Decimal  @db.Decimal(9, 6)
+  longitude           Decimal  @db.Decimal(9, 6)
+  radiusMeters        Int      @default(100)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  session           Session?          @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([conferenceEditionId, isActive])
+  @@index([sessionId])
+}
+
 model ParticipantImportBatch {
   id                  String                       @id @default(uuid()) @db.Uuid
   organizationId      String                       @db.Uuid
@@ -761,6 +930,10 @@ model Venue {
   postalCode          String?       @db.VarChar(32)
   latitude            Decimal?      @db.Decimal(9, 6)
   longitude           Decimal?      @db.Decimal(9, 6)
+  mapZoom             Int?          @default(16)
+  boundaryGeoJson     Json?         @db.JsonB
+  entranceLatitude    Decimal?      @db.Decimal(9, 6)
+  entranceLongitude   Decimal?      @db.Decimal(9, 6)
   mapUrl              String?       @db.VarChar(2048)
   contactName         String?       @db.VarChar(200)
   contactPhone        String?       @db.VarChar(40)
@@ -795,6 +968,8 @@ model Building {
   locationNotes       String?  @db.Text
   latitude            Decimal? @db.Decimal(9, 6)
   longitude           Decimal? @db.Decimal(9, 6)
+  mapZoom             Int?     @default(17)
+  floorPlanUrl        String?  @db.Text
   numberOfFloors      Int?
   accessibilityInfo   String?  @db.Text
   isActive            Boolean  @default(true)
@@ -804,12 +979,34 @@ model Building {
   venue             Venue             @relation(fields: [venueId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
   rooms             Room[]
   facilities        Facility[]
+  floors            Floor[]
   conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id])
 
   @@unique([venueId, buildingCode], map: "building_venue_code_key")
   @@unique([id, conferenceEditionId], map: "building_id_edition_key")
   @@unique([id, venueId, conferenceEditionId], map: "building_id_venue_edition_key")
   @@index([conferenceEditionId, venueId, isActive], map: "building_edition_venue_active_idx")
+}
+
+model Floor {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  buildingId          String   @db.Uuid
+  floorNumber         Int
+  name                String   @db.VarChar(120)
+  floorPlanUrl        String?  @db.Text
+  floorPlanWidth      Int?
+  floorPlanHeight     Int?
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  building          Building          @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict)
+  rooms             Room[]
+
+  @@unique([buildingId, floorNumber], map: "floor_building_number_key")
+  @@index([conferenceEditionId, buildingId])
 }
 
 model Room {
@@ -819,10 +1016,15 @@ model Room {
   buildingId          String?  @db.Uuid
   buildingVenueId     String?  @db.Uuid
   buildingEditionId   String?  @db.Uuid
+  floorId             String?  @db.Uuid
   name                String   @db.VarChar(200)
   roomCode            String   @db.VarChar(64)
   capacity            Int?
   floorNumber         Int?
+  indoorX             Decimal? @db.Decimal(6, 2)
+  indoorY             Decimal? @db.Decimal(6, 2)
+  latitude            Decimal? @db.Decimal(9, 6)
+  longitude           Decimal? @db.Decimal(9, 6)
   roomType            RoomType @default(OTHER)
   description         String?  @db.Text
   seatingArrangement  String?  @db.VarChar(120)
@@ -835,6 +1037,7 @@ model Room {
 
   venue             Venue             @relation(fields: [venueId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
   building          Building?         @relation(fields: [buildingId, buildingVenueId, buildingEditionId], references: [id, venueId, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  floor             Floor?            @relation(fields: [floorId], references: [id], onDelete: SetNull)
   conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   sessions          Session[]
   facilities        Facility[]
@@ -845,6 +1048,7 @@ model Room {
   @@unique([id, conferenceEditionId], map: "room_id_edition_key")
   @@index([conferenceEditionId, isActive], map: "room_edition_active_idx")
   @@index([buildingId, floorNumber], map: "room_building_floor_idx")
+  @@index([floorId], map: "room_floor_idx")
 }
 
 model Facility {
@@ -946,6 +1150,8 @@ model TransportRoute {
   description           String?  @db.Text
   originLocationId      String   @db.Uuid
   destinationLocationId String   @db.Uuid
+  routePolyline         String?  @db.Text
+  routeGeoJson          Json?    @db.JsonB
   isActive              Boolean  @default(true)
   createdAt             DateTime @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime @updatedAt @db.Timestamptz(3)
@@ -969,6 +1175,8 @@ model TransportRouteStop {
   sequence             Int
   arrivalMinuteOfDay   Int?
   departureMinuteOfDay Int?
+  latitude             Decimal? @db.Decimal(9, 6)
+  longitude            Decimal? @db.Decimal(9, 6)
   allowPickup          Boolean  @default(true)
   allowDropoff         Boolean  @default(true)
   createdAt            DateTime @default(now()) @db.Timestamptz(3)
@@ -1093,11 +1301,18 @@ model Session {
   sessionDate         DateTime?     @db.Date
   startTime           DateTime?     @db.Timestamptz(3)
   endTime             DateTime?     @db.Timestamptz(3)
-  timezone            String        @db.VarChar(64)
-  status              SessionStatus @default(DRAFT)
-  displayOrder        Int           @default(0)
-  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+  timezone             String                  @db.VarChar(64)
+  status               SessionStatus           @default(DRAFT)
+  scheduledPublishAt   DateTime?               @db.Timestamptz(3)
+  publishedAt          DateTime?               @db.Timestamptz(3)
+  publishJobStatus     SessionPublishJobStatus @default(NONE)
+  scheduledByUserId    String?                 @db.Uuid
+  publishAttempts      Int                     @default(0)
+  lastPublishAttemptAt DateTime?               @db.Timestamptz(3)
+  publishError         String?                 @db.Text
+  displayOrder         Int                     @default(0)
+  createdAt            DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime                @updatedAt @db.Timestamptz(3)
 
   conferenceEdition  ConferenceEdition   @relation(fields: [conferenceEditionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   track              ProgrammeTrack?     @relation(fields: [trackId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
@@ -1105,12 +1320,17 @@ model Session {
   speakers           SessionSpeaker[]
   sessionAttendances SessionAttendance[]
   sessionBookmarks   SessionBookmark[]
+  surveys            Survey[]
+  surveyResponses    SurveyResponse[]
+  supportTickets     SupportTicket[]
+  attendanceGeofences AttendanceGeofence[]
 
   @@unique([id, conferenceEditionId], map: "session_id_edition_key")
   @@index([conferenceEditionId, status], map: "session_edition_status_idx")
   @@index([conferenceEditionId, sessionDate], map: "session_edition_date_idx")
   @@index([roomId, startTime, endTime], map: "session_room_time_idx")
   @@index([trackId], map: "session_track_idx")
+  @@index([publishJobStatus, scheduledPublishAt], map: "session_publish_job_idx")
 }
 
 model SessionSpeaker {
@@ -1416,4 +1636,876 @@ model SessionBookmark {
   @@unique([sessionId, membershipId], map: "session_bookmark_session_membership_key")
   @@index([membershipId, conferenceEditionId], map: "session_bookmark_membership_edition_idx")
   @@index([conferenceEditionId, sessionId], map: "session_bookmark_edition_session_idx")
+}
+
+model Survey {
+  id                      String            @id @default(uuid()) @db.Uuid
+  conferenceEditionId     String            @db.Uuid
+  title                   String            @db.VarChar(255)
+  description             String?           @db.Text
+  targetType              SurveyTargetType  @default(CONFERENCE)
+  sessionId               String?           @db.Uuid
+  speakerProfileId        String?           @db.Uuid
+  status                  SurveyStatus      @default(PUBLISHED)
+  isAnonymous             Boolean           @default(false)
+  allowMultipleSubmissions Boolean          @default(false)
+  estimatedMinutes        Int               @default(3)
+  startDate               DateTime?         @db.Timestamptz(3)
+  endDate                 DateTime?         @db.Timestamptz(3)
+  displayOrder            Int               @default(0)
+  createdAt               DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime          @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  session           Session?          @relation(fields: [sessionId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  speakerProfile    SpeakerProfile?   @relation(fields: [speakerProfileId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  questions         SurveyQuestion[]
+  responses         SurveyResponse[]
+
+  @@unique([id, conferenceEditionId], map: "survey_id_edition_key")
+  @@index([conferenceEditionId, status], map: "survey_edition_status_idx")
+  @@index([conferenceEditionId, targetType], map: "survey_edition_target_type_idx")
+  @@index([conferenceEditionId, sessionId], map: "survey_edition_session_idx")
+  @@index([conferenceEditionId, speakerProfileId], map: "survey_edition_speaker_idx")
+}
+
+model SurveyQuestion {
+  id           String             @id @default(uuid()) @db.Uuid
+  surveyId     String             @db.Uuid
+  questionText String             @db.VarChar(500)
+  helpText     String?            @db.VarChar(500)
+  questionType SurveyQuestionType @default(SINGLE_CHOICE)
+  isRequired   Boolean            @default(true)
+  options      String[]           @default([])
+  displayOrder Int                @default(0)
+  minRating    Int                @default(1)
+  maxRating    Int                @default(5)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
+
+  survey  Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  answers SurveyAnswer[]
+
+  @@index([surveyId, displayOrder], map: "survey_question_survey_order_idx")
+}
+
+model SurveyResponse {
+  id                  String   @id @default(uuid()) @db.Uuid
+  conferenceEditionId String   @db.Uuid
+  surveyId            String   @db.Uuid
+  membershipId        String   @db.Uuid
+  sessionId           String?  @db.Uuid
+  speakerProfileId    String?  @db.Uuid
+  clientSubmissionId  String?  @unique(map: "survey_response_client_submission_id_key") @db.Uuid
+  isAnonymous         Boolean  @default(false)
+  submittedAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  survey            Survey               @relation(fields: [surveyId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  membership        ConferenceMembership @relation(fields: [membershipId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  session           Session?             @relation(fields: [sessionId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  speakerProfile    SpeakerProfile?      @relation(fields: [speakerProfileId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  answers           SurveyAnswer[]
+
+  @@index([conferenceEditionId, surveyId], map: "survey_response_edition_survey_idx")
+  @@index([surveyId, membershipId], map: "survey_response_survey_membership_idx")
+  @@index([conferenceEditionId, membershipId], map: "survey_response_edition_membership_idx")
+  @@index([conferenceEditionId, sessionId], map: "survey_response_edition_session_idx")
+}
+
+model SurveyAnswer {
+  id               String   @id @default(uuid()) @db.Uuid
+  surveyResponseId String   @db.Uuid
+  questionId       String   @db.Uuid
+  selectedOptions  String[] @default([])
+  ratingValue      Int?
+  textValue        String?  @db.Text
+  booleanValue     Boolean?
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  response SurveyResponse @relation(fields: [surveyResponseId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  question SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([surveyResponseId], map: "survey_answer_response_idx")
+  @@index([questionId], map: "survey_answer_question_idx")
+}
+
+// -----------------------------------------------------------------------------
+// Phase 9, Step 9.10: Helpdesk & Support Management
+// -----------------------------------------------------------------------------
+
+enum SupportTicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  WAITING_FOR_PARTICIPANT
+  RESOLVED
+  CLOSED
+  REOPENED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportTicketCategory {
+  REGISTRATION
+  LOGIN_ACCOUNT
+  PAYMENT_INVOICE
+  CONFERENCE_INFO
+  PROGRAMME_SCHEDULE
+  SESSION_SPEAKER
+  VENUE_FACILITIES
+  TRANSPORT_ACCOMMODATION
+  CERTIFICATE
+  TECHNICAL_PROBLEM
+  OTHER
+}
+
+model SupportTicket {
+  id                     String                @id @default(uuid()) @db.Uuid
+  conferenceEditionId    String                @db.Uuid
+  membershipId           String                @db.Uuid
+  ticketNumber           String                @unique(map: "support_ticket_number_key") @db.VarChar(50)
+  subject                String                @db.VarChar(255)
+  description            String                @db.Text
+  category               SupportTicketCategory
+  priority               SupportTicketPriority @default(NORMAL)
+  status                 SupportTicketStatus   @default(OPEN)
+  assignedToMembershipId String?               @db.Uuid
+  sessionId              String?               @db.Uuid
+  resolvedAt             DateTime?             @db.Timestamptz(3)
+  closedAt               DateTime?             @db.Timestamptz(3)
+  createdAt              DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime              @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition ConferenceEdition     @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  membership        ConferenceMembership  @relation("ParticipantTickets", fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  assignedTo        ConferenceMembership? @relation("AssignedTickets", fields: [assignedToMembershipId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  session           Session?              @relation(fields: [sessionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  messages          SupportMessage[]
+  attachments       SupportAttachment[]
+  history           SupportTicketHistory[]
+
+  @@index([conferenceEditionId, status], map: "support_ticket_edition_status_idx")
+  @@index([conferenceEditionId, membershipId], map: "support_ticket_edition_membership_idx")
+  @@index([conferenceEditionId, assignedToMembershipId], map: "support_ticket_edition_assigned_idx")
+  @@index([conferenceEditionId, category], map: "support_ticket_edition_category_idx")
+  @@index([createdAt], map: "support_ticket_created_at_idx")
+}
+
+model SupportMessage {
+  id                 String               @id @default(uuid()) @db.Uuid
+  ticketId           String               @db.Uuid
+  senderMembershipId String               @db.Uuid
+  message            String               @db.Text
+  isInternal         Boolean              @default(false)
+  clientSubmissionId String?              @db.VarChar(100)
+  createdAt          DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime             @updatedAt @db.Timestamptz(3)
+
+  ticket           SupportTicket        @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  senderMembership ConferenceMembership @relation(fields: [senderMembershipId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  attachments      SupportAttachment[]
+
+  @@index([ticketId, createdAt], map: "support_message_ticket_created_idx")
+  @@index([ticketId, isInternal], map: "support_message_ticket_internal_idx")
+  @@index([clientSubmissionId], map: "support_message_client_submission_idx")
+}
+
+model SupportAttachment {
+  id                     String               @id @default(uuid()) @db.Uuid
+  ticketId               String               @db.Uuid
+  messageId              String?              @db.Uuid
+  uploadedByMembershipId String               @db.Uuid
+  fileName               String               @db.VarChar(255)
+  fileUrl                String               @db.Text
+  mimeType               String               @db.VarChar(100)
+  fileSize               Int
+  createdAt              DateTime             @default(now()) @db.Timestamptz(3)
+
+  ticket     SupportTicket        @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  message    SupportMessage?      @relation(fields: [messageId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  uploadedBy ConferenceMembership @relation(fields: [uploadedByMembershipId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([ticketId], map: "support_attachment_ticket_idx")
+  @@index([messageId], map: "support_attachment_message_idx")
+}
+
+model SupportTicketHistory {
+  id                String               @id @default(uuid()) @db.Uuid
+  ticketId          String               @db.Uuid
+  actorMembershipId String               @db.Uuid
+  action            String               @db.VarChar(100)
+  oldValue          String?              @db.Text
+  newValue          String?              @db.Text
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+
+  ticket SupportTicket        @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  actor  ConferenceMembership @relation(fields: [actorMembershipId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([ticketId, createdAt], map: "support_history_ticket_created_idx")
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+enum NotificationType {
+  ANNOUNCEMENT
+  SCHEDULE_UPDATE
+  SESSION_REMINDER
+  TRANSPORT_ALERT
+  SUPPORT_TICKET
+  SURVEY_INVITE
+  REGISTRATION
+  CERTIFICATE
+  VENUE
+  EMERGENCY
+  GENERAL
+}
+
+enum NotificationCategory {
+  GENERAL
+  IMPORTANT_ANNOUNCEMENT
+  PROGRAMME_SCHEDULE
+  SESSION_REMINDER
+  REGISTRATION
+  PAYMENT
+  HELPDESK
+  TRANSPORT
+  VENUE
+  CERTIFICATE
+  SECURITY_ACCOUNT
+  EMERGENCY
+  CUSTOM
+}
+
+enum NotificationChannel {
+  PUSH
+  IN_APP
+  EMAIL
+  SMS
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  PARTIALLY_FAILED
+  FAILED
+  CANCELLED
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  PROCESSING
+  ACCEPTED_BY_FCM
+  FAILED
+  TOKEN_INVALID
+  EXPIRED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+  CANCELLED
+}
+
+model DeviceToken {
+  id               String         @id @default(uuid()) @db.Uuid
+  userId           String         @db.Uuid
+  token            String         @unique @db.VarChar(512)
+  platform         DevicePlatform @default(ANDROID)
+  deviceId         String?        @db.VarChar(128)
+  deviceName       String?        @db.VarChar(128)
+  appVersion       String?        @db.VarChar(64)
+  isActive         Boolean        @default(true)
+  lastSeenAt       DateTime       @default(now()) @db.Timestamptz(3)
+  lastRegisteredAt DateTime       @default(now()) @db.Timestamptz(3)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  deliveries       NotificationDelivery[]
+
+  @@index([userId, isActive], map: "device_token_user_active_idx")
+  @@index([token], map: "device_token_token_idx")
+  @@index([deviceId], map: "device_token_device_id_idx")
+}
+
+model Notification {
+  id                  String               @id @default(uuid()) @db.Uuid
+  conferenceEditionId String?              @db.Uuid
+  recipientUserId     String               @db.Uuid
+  campaignId          String?              @db.Uuid
+  type                NotificationType     @default(GENERAL)
+  title               String               @db.VarChar(255)
+  body                String               @db.Text
+  data                Json?                @db.JsonB
+  priority            NotificationPriority @default(NORMAL)
+  readAt              DateTime?            @db.Timestamptz(3)
+  expiresAt           DateTime?            @db.Timestamptz(3)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+
+  recipientUser       User                 @relation("RecipientNotifications", fields: [recipientUserId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  conferenceEdition   ConferenceEdition?   @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  campaign            NotificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  deliveries          NotificationDelivery[]
+
+  @@index([recipientUserId, readAt, createdAt], map: "notification_recipient_read_idx")
+  @@index([conferenceEditionId, type, createdAt], map: "notification_edition_type_idx")
+  @@index([campaignId], map: "notification_campaign_idx")
+}
+
+model NotificationDelivery {
+  id             String                     @id @default(uuid()) @db.Uuid
+  notificationId String                     @db.Uuid
+  deviceTokenId  String                     @db.Uuid
+  status         NotificationDeliveryStatus @default(PENDING)
+  attemptCount   Int                        @default(0)
+  lastAttemptAt  DateTime?                  @db.Timestamptz(3)
+  deliveredAt    DateTime?                  @db.Timestamptz(3)
+  fcmMessageId   String?                    @db.VarChar(255)
+  failureCode    String?                    @db.VarChar(64)
+  failureMessage String?                    @db.VarChar(512)
+  createdAt      DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime                   @updatedAt @db.Timestamptz(3)
+
+  notification   Notification               @relation(fields: [notificationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  deviceToken    DeviceToken                @relation(fields: [deviceTokenId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([status, attemptCount, lastAttemptAt], map: "notification_delivery_status_idx")
+  @@index([notificationId], map: "notification_delivery_notification_idx")
+  @@index([deviceTokenId], map: "notification_delivery_device_token_idx")
+}
+
+model NotificationOutbox {
+  id                  String               @id @default(uuid()) @db.Uuid
+  eventId             String               @unique @db.VarChar(128)
+  conferenceEditionId String?              @db.Uuid
+  recipientUserId     String               @db.Uuid
+  campaignId          String?              @db.Uuid
+  type                NotificationType     @default(GENERAL)
+  title               String               @db.VarChar(255)
+  body                String               @db.Text
+  data                Json?                @db.JsonB
+  priority            NotificationPriority @default(NORMAL)
+  status              OutboxStatus         @default(PENDING)
+  retryCount          Int                  @default(0)
+  maxRetries          Int                  @default(5)
+  nextAttemptAt       DateTime             @default(now()) @db.Timestamptz(3)
+  lockedAt            DateTime?            @db.Timestamptz(3)
+  lockedBy            String?              @db.VarChar(128)
+  processedAt         DateTime?            @db.Timestamptz(3)
+  lastError           String?              @db.VarChar(512)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+
+  recipientUser       User                 @relation("RecipientOutbox", fields: [recipientUserId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  conferenceEdition   ConferenceEdition?   @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  campaign            NotificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([status, nextAttemptAt, lockedAt], map: "notification_outbox_status_next_idx")
+  @@index([recipientUserId, status], map: "notification_outbox_recipient_idx")
+  @@index([campaignId], map: "notification_outbox_campaign_idx")
+}
+
+model NotificationCampaign {
+  id                   String               @id @default(uuid()) @db.Uuid
+  conferenceEditionId  String               @db.Uuid
+  name                 String               @db.VarChar(180)
+  title                String               @db.VarChar(255)
+  body                 String               @db.Text
+  category             NotificationCategory @default(GENERAL)
+  priority             NotificationPriority @default(NORMAL)
+  mediaUrl             String?              @db.VarChar(512)
+  actionButtonText     String?              @db.VarChar(64)
+  actionButtonUrl      String?              @db.VarChar(512)
+  deepLink             String?              @db.VarChar(255)
+  channels             NotificationChannel[]
+  targetCriteria       Json                 @db.JsonB
+  status               CampaignStatus       @default(DRAFT)
+  scheduledAt          DateTime?            @db.Timestamptz(3)
+  timezone             String?              @db.VarChar(64)
+  recurringConfig      Json?                @db.JsonB
+  sentAt               DateTime?            @db.Timestamptz(3)
+  completedAt          DateTime?            @db.Timestamptz(3)
+  lockedAt             DateTime?            @db.Timestamptz(3)
+  lockedBy             String?              @db.VarChar(128)
+  estimatedRecipients  Int                  @default(0)
+  actualRecipients     Int                  @default(0)
+  successfulDeliveries Int                  @default(0)
+  failedDeliveries     Int                  @default(0)
+  createdById          String               @db.Uuid
+  updatedById          String?              @db.Uuid
+  templateId           String?              @db.Uuid
+  createdAt            DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition    ConferenceEdition    @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdBy            User                 @relation("CampaignAuthor", fields: [createdById], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  template             NotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  notifications        Notification[]
+  outboxItems          NotificationOutbox[]
+
+  @@index([conferenceEditionId, status, createdAt], map: "notification_campaign_edition_status_idx")
+  @@index([status, scheduledAt], map: "notification_campaign_status_scheduled_idx")
+}
+
+model NotificationTemplate {
+  id                  String               @id @default(uuid()) @db.Uuid
+  conferenceEditionId String?              @db.Uuid
+  name                String               @db.VarChar(128)
+  description         String?              @db.VarChar(255)
+  category            NotificationCategory @default(GENERAL)
+  title               String               @db.VarChar(255)
+  body                String               @db.Text
+  defaultPriority     NotificationPriority @default(NORMAL)
+  channels            NotificationChannel[]
+  deepLink            String?              @db.VarChar(255)
+  variables           Json?                @db.JsonB
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+
+  conferenceEdition   ConferenceEdition?   @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  campaigns           NotificationCampaign[]
+
+  @@index([conferenceEditionId, category], map: "notification_template_edition_category_idx")
+}
+
+// -----------------------------------------------------------------------------
+// CERTIFICATE MANAGEMENT (PHASE 1 — FOUNDATION & VISUAL DESIGNER)
+// -----------------------------------------------------------------------------
+
+enum CertificateAssetKind {
+  BACKGROUND
+  SIGNATURE
+  SEAL
+}
+
+enum CertificateTemplateStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum CertificateVersionStatus {
+  DRAFT
+  ACTIVE
+  SUPERSEDED
+  ARCHIVED
+}
+
+enum CertificateOrientation {
+  LANDSCAPE
+  PORTRAIT
+}
+
+model CertificateAsset {
+  id                  String               @id @default(uuid()) @db.Uuid
+  organizationId      String               @db.Uuid
+  conferenceEditionId String               @db.Uuid
+  kind                CertificateAssetKind
+  storageKey          String               @unique(map: "certificate_asset_storage_key") @db.VarChar(255)
+  originalFilename    String               @db.VarChar(255)
+  mimeType            String               @db.VarChar(64)
+  byteSize            Int
+  widthPx             Int
+  heightPx            Int
+  sha256              String               @db.VarChar(64)
+  uploadedByUserId    String?              @db.Uuid
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+
+  organization         Organization                 @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition    ConferenceEdition            @relation(fields: [conferenceEditionId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade)
+  uploadedBy           User?                        @relation("CertificateAssetUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  templateVersions     CertificateTemplateVersion[]
+  settingsAsSignature  CertificateSettings[]        @relation("CertificateSettingsSignature")
+  settingsAsSeal       CertificateSettings[]        @relation("CertificateSettingsSeal")
+
+  @@unique([id, conferenceEditionId], map: "certificate_asset_id_edition_key")
+  @@index([conferenceEditionId, kind, createdAt], map: "certificate_asset_edition_kind_idx")
+}
+
+model CertificateTemplate {
+  id                   String                    @id @default(uuid()) @db.Uuid
+  organizationId       String                    @db.Uuid
+  conferenceEditionId  String                    @db.Uuid
+  title                String                    @db.VarChar(200)
+  description          String?                   @db.Text
+  status               CertificateTemplateStatus @default(DRAFT)
+  currentVersionId     String?                   @db.Uuid
+  activeVersionId      String?                   @db.Uuid
+  latestVersionNumber  Int                       @default(1)
+  revision             Int                       @default(1)
+  createdByUserId      String?                   @db.Uuid
+  updatedByUserId      String?                   @db.Uuid
+  createdAt            DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime                  @updatedAt @db.Timestamptz(3)
+
+  organization      Organization                 @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition ConferenceEdition            @relation(fields: [conferenceEditionId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade)
+  createdBy         User?                        @relation("CertificateTemplateCreator", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  updatedBy         User?                        @relation("CertificateTemplateUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  versions          CertificateTemplateVersion[]
+  defaultForTypes   CertificateTypeConfig[]
+  batches           CertificateBatch[]
+  certificates      Certificate[]
+
+  @@unique([id, conferenceEditionId], map: "certificate_template_id_edition_key")
+  @@index([conferenceEditionId, status, updatedAt], map: "certificate_template_edition_status_idx")
+}
+
+model CertificateTemplateVersion {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  templateId          String                   @db.Uuid
+  conferenceEditionId String                   @db.Uuid
+  versionNumber       Int
+  status              CertificateVersionStatus @default(DRAFT)
+  backgroundAssetId   String?                  @db.Uuid
+  canvasWidthPx       Int
+  canvasHeightPx      Int
+  orientation         CertificateOrientation   @default(LANDSCAPE)
+  fields              Json                     @db.JsonB
+  createdByUserId     String?                  @db.Uuid
+  createdAt           DateTime                 @default(now()) @db.Timestamptz(3)
+
+  template          CertificateTemplate @relation(fields: [templateId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Cascade, onUpdate: Cascade)
+  conferenceEdition ConferenceEdition   @relation(fields: [conferenceEditionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  backgroundAsset   CertificateAsset?   @relation(fields: [backgroundAssetId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  createdBy         User?               @relation("CertificateVersionCreator", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([templateId, versionNumber], map: "certificate_template_version_number_key")
+  @@index([conferenceEditionId, templateId, status], map: "certificate_template_version_edition_idx")
+}
+
+model CertificateSettings {
+  id                  String   @id @default(uuid()) @db.Uuid
+  organizationId      String   @db.Uuid
+  conferenceEditionId String   @unique(map: "certificate_settings_edition_key") @db.Uuid
+  authorityName       String?  @db.VarChar(200)
+  authorityTitle      String?  @db.VarChar(200)
+  organizationName    String?  @db.VarChar(240)
+  signerName          String?  @db.VarChar(200)
+  signerDesignation   String?  @db.VarChar(200)
+  signatureAssetId    String?  @db.Uuid
+  sealAssetId         String?  @db.Uuid
+  emailSubject                   String?  @db.VarChar(255)
+  emailBodyTemplate              String?  @db.Text
+  showRecipientNameOnPublicVerify Boolean @default(false)
+  gradientPresets                Json     @default("[]") @db.JsonB
+  revision            Int      @default(1)
+  updatedByUserId     String?  @db.Uuid
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  conferenceEdition ConferenceEdition @relation(fields: [conferenceEditionId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade)
+  signatureAsset    CertificateAsset? @relation("CertificateSettingsSignature", fields: [signatureAssetId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  sealAsset         CertificateAsset? @relation("CertificateSettingsSeal", fields: [sealAssetId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  updatedBy         User?             @relation("CertificateSettingsUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([conferenceEditionId, organizationId], map: "certificate_settings_edition_org_key")
+}
+
+// -----------------------------------------------------------------------------
+// CERTIFICATE MANAGEMENT (PHASE 2 — TYPES, ELIGIBILITY, ISSUANCE & BATCHES)
+// -----------------------------------------------------------------------------
+
+enum CertificateRecipientType {
+  PARTICIPANT
+  SPEAKER
+  VOLUNTEER
+  SESSION_CHAIR
+  ORGANIZER
+}
+
+enum CertificateBatchStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+  CANCELLED
+}
+
+enum CertificateBatchItemStatus {
+  PENDING
+  PROCESSING
+  GENERATED
+  FAILED
+  SKIPPED
+  CANCELLED
+}
+
+enum CertificateIssuanceStatus {
+  ISSUED
+  SUPERSEDED
+  REVOKED
+}
+
+model CertificateTypeConfig {
+  id                       String                     @id @default(uuid()) @db.Uuid
+  organizationId           String                     @db.Uuid
+  conferenceEditionId      String                     @db.Uuid
+  code                     String                     @db.VarChar(64)
+  name                     String                     @db.VarChar(160)
+  description              String?                    @db.Text
+  applicableRecipientTypes CertificateRecipientType[]
+  defaultTemplateId        String?                    @db.Uuid
+  eligibilityPolicy        Json                       @db.JsonB
+  isActive                 Boolean                    @default(true)
+  allowMultipleIssuances   Boolean                    @default(false)
+  allowReissue             Boolean                    @default(true)
+  createdAt                DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime                   @updatedAt @db.Timestamptz(3)
+
+  defaultTemplate CertificateTemplate? @relation(fields: [defaultTemplateId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  batches         CertificateBatch[]
+  certificates    Certificate[]
+
+  @@unique([conferenceEditionId, code], map: "certificate_type_edition_code_key")
+  @@unique([id, conferenceEditionId], map: "certificate_type_id_edition_key")
+  @@index([conferenceEditionId, isActive], map: "certificate_type_edition_active_idx")
+}
+
+model CertificateSelectionSnapshot {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  organizationId      String                   @db.Uuid
+  conferenceEditionId String                   @db.Uuid
+  certificateTypeId   String                   @db.Uuid
+  templateId          String                   @db.Uuid
+  recipientType       CertificateRecipientType?
+  criteria            Json                     @db.JsonB
+  recipientKeys       String[]
+  totalMatched        Int
+  createdByUserId     String                   @db.Uuid
+  expiresAt           DateTime                 @db.Timestamptz(3)
+  createdAt           DateTime                 @default(now()) @db.Timestamptz(3)
+
+  batches CertificateBatch[]
+
+  @@index([conferenceEditionId, createdByUserId, createdAt], map: "certificate_selection_edition_actor_idx")
+}
+
+model CertificateBatch {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  organizationId      String                 @db.Uuid
+  conferenceEditionId String                 @db.Uuid
+  certificateTypeId   String                 @db.Uuid
+  templateId          String                 @db.Uuid
+  templateVersionId   String                 @db.Uuid
+  selectionSnapshotId String?                @db.Uuid
+  createdByUserId     String?                @db.Uuid
+  idempotencyKey      String                 @unique(map: "certificate_batch_idempotency_key") @db.VarChar(128)
+  status              CertificateBatchStatus @default(QUEUED)
+  totalRecipients            Int
+  eligibleRecipients         Int
+  processedCount             Int                    @default(0)
+  successCount               Int                    @default(0)
+  failedCount                Int                    @default(0)
+  skippedCount               Int                    @default(0)
+  enableInAppAvailability    Boolean                @default(true)
+  enablePushNotification     Boolean                @default(true)
+  enableEmailDelivery        Boolean                @default(true)
+  startedAt                  DateTime?              @db.Timestamptz(3)
+  completedAt         DateTime?              @db.Timestamptz(3)
+  createdAt           DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime               @updatedAt @db.Timestamptz(3)
+
+  certificateType   CertificateTypeConfig         @relation(fields: [certificateTypeId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  template          CertificateTemplate           @relation(fields: [templateId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  selectionSnapshot CertificateSelectionSnapshot? @relation(fields: [selectionSnapshotId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  items             CertificateBatchItem[]
+  certificates      Certificate[]
+
+  @@index([conferenceEditionId, status, createdAt], map: "certificate_batch_edition_status_idx")
+}
+
+model CertificateBatchItem {
+  id                    String                     @id @default(uuid()) @db.Uuid
+  batchId               String                     @db.Uuid
+  conferenceEditionId   String                     @db.Uuid
+  recipientType         CertificateRecipientType
+  recipientEntityId     String                     @db.Uuid
+  membershipId          String                     @db.Uuid
+  recipientUserId       String?                    @db.Uuid
+  recipientSnapshot     Json                       @db.JsonB
+  status                CertificateBatchItemStatus @default(PENDING)
+  attemptCount          Int                        @default(0)
+  maxRetries            Int                        @default(3)
+  nextAttemptAt         DateTime                   @default(now()) @db.Timestamptz(3)
+  lockedAt              DateTime?                  @db.Timestamptz(3)
+  lockedBy              String?                    @db.VarChar(128)
+  errorClassification   String?                    @db.VarChar(32)
+  failureReason         String?                    @db.VarChar(500)
+  isReissue             Boolean                    @default(false)
+  reissueReason         String?                    @db.VarChar(300)
+  previousCertificateId String?                    @db.Uuid
+  certificateId         String?                    @db.Uuid
+  createdAt             DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime                   @updatedAt @db.Timestamptz(3)
+
+  batch CertificateBatch @relation(fields: [batchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([batchId, recipientType, recipientEntityId], map: "certificate_batch_item_unique_recipient")
+  @@index([status, nextAttemptAt, lockedAt], map: "certificate_batch_item_worker_idx")
+  @@index([batchId, status], map: "certificate_batch_item_batch_status_idx")
+}
+
+model Certificate {
+  id                        String                    @id @default(uuid()) @db.Uuid
+  organizationId            String                    @db.Uuid
+  conferenceEditionId       String                    @db.Uuid
+  certificateNumber         String                    @unique(map: "certificate_number_key") @db.VarChar(64)
+  verificationToken         String                    @unique(map: "certificate_verification_token_key") @db.VarChar(96)
+  certificateTypeId         String                    @db.Uuid
+  templateId                String                    @db.Uuid
+  templateVersionId         String                    @db.Uuid
+  recipientType             CertificateRecipientType
+  recipientEntityId         String                    @db.Uuid
+  membershipId              String                    @db.Uuid
+  recipientUserId           String?                   @db.Uuid
+  recipientName             String                    @db.VarChar(200)
+  recipientEmail            String?                   @db.VarChar(320)
+  recipientSnapshot         Json                      @db.JsonB
+  authoritySnapshot         Json                      @db.JsonB
+  templateSnapshot          Json                      @db.JsonB
+  pdfStorageKey             String                    @unique(map: "certificate_pdf_storage_key") @db.VarChar(255)
+  pdfByteSize               Int
+  pdfSha256                 String                    @db.VarChar(64)
+  status                    CertificateIssuanceStatus @default(ISSUED)
+  isActiveForScope          Boolean                   @default(true)
+  supersededByCertificateId String?                   @db.Uuid
+  reissueOfCertificateId    String?                   @db.Uuid
+  reissueReason             String?                   @db.VarChar(300)
+  revokedAt                 DateTime?                 @db.Timestamptz(3)
+  revokedByUserId           String?                   @db.Uuid
+  revocationReason          String?                   @db.VarChar(300)
+  issuedByUserId            String?                   @db.Uuid
+  issuedAt                  DateTime                  @default(now()) @db.Timestamptz(3)
+  batchId                   String?                   @db.Uuid
+  createdAt                 DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime                  @updatedAt @db.Timestamptz(3)
+
+  certificateType CertificateTypeConfig       @relation(fields: [certificateTypeId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  template        CertificateTemplate         @relation(fields: [templateId, conferenceEditionId], references: [id, conferenceEditionId], onDelete: Restrict, onUpdate: Cascade)
+  batch           CertificateBatch?           @relation(fields: [batchId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  deliveryRecords CertificateDeliveryRecord[]
+
+  @@index([conferenceEditionId, status, issuedAt], map: "certificate_edition_status_issued_idx")
+  @@index([conferenceEditionId, membershipId, certificateTypeId], map: "certificate_edition_member_type_idx")
+  @@index([conferenceEditionId, recipientType, recipientEntityId], map: "certificate_edition_recipient_idx")
+}
+
+// -----------------------------------------------------------------------------
+// CERTIFICATE MANAGEMENT (PHASE 3 — DELIVERY CHANNELS, ATTEMPTS & WEBHOOKS)
+// -----------------------------------------------------------------------------
+
+enum CertificateDeliveryChannel {
+  IN_APP
+  PUSH
+  EMAIL
+}
+
+enum CertificateDeliveryState {
+  NOT_REQUESTED
+  PENDING
+  PROCESSING
+  AVAILABLE
+  ACCEPTED_BY_PROVIDER
+  DELIVERED
+  BOUNCED
+  FAILED
+  SUPPRESSED
+}
+
+model CertificateDeliveryRecord {
+  id                      String                     @id @default(uuid()) @db.Uuid
+  organizationId          String                     @db.Uuid
+  conferenceEditionId     String                     @db.Uuid
+  certificateId           String                     @db.Uuid
+  recipientUserId         String?                    @db.Uuid
+  recipientEmail          String?                    @db.VarChar(320)
+  channel                 CertificateDeliveryChannel
+  idempotencyKey          String                     @unique(map: "certificate_delivery_idempotency_key") @db.VarChar(180)
+  state                   CertificateDeliveryState   @default(PENDING)
+  provider                String?                    @db.VarChar(64)
+  providerReference       String?                    @db.VarChar(255)
+  notificationOutboxId    String?                    @db.Uuid
+  notificationId          String?                    @db.Uuid
+  attemptCount            Int                        @default(0)
+  maxAttempts             Int                        @default(4)
+  nextRetryAt             DateTime?                  @db.Timestamptz(3)
+  lockedAt                DateTime?                  @db.Timestamptz(3)
+  lockedBy                String?                    @db.VarChar(128)
+  lastAttemptAt           DateTime?                  @db.Timestamptz(3)
+  deliveredAt             DateTime?                  @db.Timestamptz(3)
+  lastErrorCode           String?                    @db.VarChar(80)
+  lastErrorClassification String?                    @db.VarChar(32)
+  lastErrorMessage        String?                    @db.VarChar(500)
+  createdAt               DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime                   @updatedAt @db.Timestamptz(3)
+
+  certificate   Certificate                    @relation(fields: [certificateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  attempts      CertificateDeliveryAttempt[]
+  webhookEvents CertificateEmailWebhookEvent[]
+
+  @@unique([certificateId, channel], map: "certificate_delivery_cert_channel_key")
+  @@index([conferenceEditionId, channel, state], map: "certificate_delivery_edition_channel_state_idx")
+  @@index([channel, state, nextRetryAt, lockedAt], map: "certificate_delivery_worker_idx")
+}
+
+model CertificateDeliveryAttempt {
+  id                  String                     @id @default(uuid()) @db.Uuid
+  deliveryRecordId    String                     @db.Uuid
+  conferenceEditionId String                     @db.Uuid
+  attemptNumber       Int
+  channel             CertificateDeliveryChannel
+  provider            String?                    @db.VarChar(64)
+  providerReference   String?                    @db.VarChar(255)
+  resultState         CertificateDeliveryState
+  errorClassification String?                    @db.VarChar(32)
+  errorCode           String?                    @db.VarChar(80)
+  errorMessage        String?                    @db.VarChar(500)
+  triggeredByUserId   String?                    @db.Uuid
+  triggerReason       String?                    @db.VarChar(300)
+  attemptedAt         DateTime                   @default(now()) @db.Timestamptz(3)
+
+  deliveryRecord CertificateDeliveryRecord @relation(fields: [deliveryRecordId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([deliveryRecordId, attemptedAt], map: "certificate_delivery_attempt_record_idx")
+}
+
+model CertificateEmailWebhookEvent {
+  id               String   @id @default(uuid()) @db.Uuid
+  provider         String   @db.VarChar(64)
+  providerEventId  String   @unique(map: "certificate_email_webhook_event_id_key") @db.VarChar(180)
+  eventType        String   @db.VarChar(64)
+  deliveryRecordId String   @db.Uuid
+  eventTimestamp   DateTime @db.Timestamptz(3)
+  payloadDigest    String   @db.VarChar(64)
+  receivedAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  deliveryRecord CertificateDeliveryRecord @relation(fields: [deliveryRecordId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([deliveryRecordId, receivedAt], map: "certificate_email_webhook_delivery_idx")
 }

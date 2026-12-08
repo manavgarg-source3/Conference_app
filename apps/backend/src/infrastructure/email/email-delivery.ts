@@ -16,8 +16,34 @@ export interface InvitationEmail {
   html: string;
 }
 
+export const MAX_EMAIL_PDF_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+export interface CertificateEmailMessage {
+  to: string;
+  recipientName: string;
+  conferenceName: string;
+  certificateNumber: string;
+  subject: string;
+  text: string;
+  html: string;
+  attachment?: {
+    filename: string;
+    content: Buffer;
+    contentType: string;
+  } | undefined;
+  downloadUrl?: string | undefined;
+}
+
+export interface EmailSendResult {
+  provider: string;
+  messageId: string | null;
+  accepted: boolean;
+  response?: string | undefined;
+}
+
 export interface EmailDelivery {
   sendInvitation(message: InvitationEmail): Promise<void>;
+  sendCertificateEmail?(message: CertificateEmailMessage): Promise<EmailSendResult>;
 }
 
 export class SmtpEmailDelivery implements EmailDelivery {
@@ -58,6 +84,38 @@ export class SmtpEmailDelivery implements EmailDelivery {
       html: message.html,
     });
   }
+
+  async sendCertificateEmail(message: CertificateEmailMessage): Promise<EmailSendResult> {
+    const attach =
+      message.attachment && message.attachment.content.byteLength <= MAX_EMAIL_PDF_ATTACHMENT_BYTES;
+    const info = await this.transporter.sendMail({
+      from: this.from,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+      ...(attach && message.attachment
+        ? {
+            attachments: [
+              {
+                filename: message.attachment.filename,
+                content: message.attachment.content,
+                contentType: message.attachment.contentType,
+              },
+            ],
+          }
+        : {}),
+    });
+
+    const rejected = Array.isArray(info.rejected) ? info.rejected : [];
+    const accepted = rejected.length === 0;
+    return {
+      provider: 'smtp',
+      messageId: info.messageId ?? null,
+      accepted,
+      response: typeof info.response === 'string' ? info.response.slice(0, 200) : undefined,
+    };
+  }
 }
 
 export class LocalFileEmailDelivery implements EmailDelivery {
@@ -68,11 +126,40 @@ export class LocalFileEmailDelivery implements EmailDelivery {
     const filePath = resolve(this.directory, `${randomUUID()}.json`);
     await writeFile(filePath, JSON.stringify(message, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 });
   }
+
+  async sendCertificateEmail(message: CertificateEmailMessage): Promise<EmailSendResult> {
+    await mkdir(this.directory, { recursive: true });
+    const id = randomUUID();
+    const filePath = resolve(this.directory, `cert-${id}.json`);
+    const safeRecord = {
+      to: message.to,
+      recipientName: message.recipientName,
+      conferenceName: message.conferenceName,
+      certificateNumber: message.certificateNumber,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+      downloadUrl: message.downloadUrl ?? null,
+      attachmentFilename: message.attachment?.filename ?? null,
+      attachmentBytes: message.attachment?.content.byteLength ?? 0,
+    };
+    await writeFile(filePath, JSON.stringify(safeRecord, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    return {
+      provider: 'local-file',
+      messageId: `local-${id}`,
+      accepted: true,
+      response: 'Written to local development spool directory (SMTP disabled)',
+    };
+  }
 }
 
 export class UnconfiguredEmailDelivery implements EmailDelivery {
   async sendInvitation(_message: InvitationEmail): Promise<void> {
     throw new AppError('Invitation email delivery is not configured', 503, 'EMAIL_DELIVERY_UNAVAILABLE');
+  }
+
+  async sendCertificateEmail(_message: CertificateEmailMessage): Promise<EmailSendResult> {
+    throw new AppError('Email delivery provider is not configured', 503, 'EMAIL_DELIVERY_UNAVAILABLE');
   }
 }
 

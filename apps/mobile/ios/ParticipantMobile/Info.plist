@@ -2,12 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is used by conference staff to scan attendee check-in QR codes.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Fonts/PlusJakartaSans-Regular.ttf</string>
+		<string>Fonts/PlusJakartaSans-Medium.ttf</string>
+		<string>Fonts/PlusJakartaSans-SemiBold.ttf</string>
+		<string>Fonts/PlusJakartaSans-Bold.ttf</string>
+		<string>Fonts/PlusJakartaSans-ExtraBold.ttf</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>ParticipantMobile</string>
+	<string>Conference App</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

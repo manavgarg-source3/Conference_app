@@ -5,14 +5,12 @@ import { useSession } from '@/components/providers/session-provider';
 import { programmeApi } from '../api/programme-api';
 import type {
   AssignSpeakerInput,
-  CreateRoomInput,
   CreateSessionInput,
   CreateTrackInput,
-  CreateVenueInput,
   EligibleSpeaker,
   ProgrammeOverview,
   ProgrammeTrack,
-  Room,
+  PublishingHistoryEntry,
   ScheduleViewResult,
   SessionDetail,
   SessionDirectoryPage,
@@ -53,15 +51,15 @@ export function useTracksQuery(editionId: string | undefined | null) {
   });
 }
 
-export function useVenuesQuery(editionId: string | undefined | null) {
+export function useVenuesQuery(editionId: string | undefined | null, activeOnly = false) {
   const { accessToken, hasPermission } = useSession();
   const canRead = hasPermission('programme.read') || hasPermission('agenda.read') || hasPermission('programme.manage');
 
   return useQuery<Venue[], Error>({
-    queryKey: ['programme-venues', editionId],
+    queryKey: ['programme-venues', editionId, activeOnly],
     queryFn: async ({ signal }) => {
       if (!accessToken || !editionId) throw new Error('Missing auth or edition context');
-      return programmeApi.listVenues(accessToken, editionId, signal);
+      return programmeApi.listVenues(accessToken, editionId, activeOnly, signal);
     },
     enabled: Boolean(accessToken && editionId && canRead),
     staleTime: 60_000,
@@ -168,38 +166,6 @@ export function useUpdateTrackMutation(editionId: string | undefined | null) {
   });
 }
 
-export function useCreateVenueMutation(editionId: string | undefined | null) {
-  const queryClient = useQueryClient();
-  const { accessToken } = useSession();
-
-  return useMutation<Venue, Error, CreateVenueInput>({
-    mutationFn: async (input) => {
-      if (!accessToken || !editionId) throw new Error('Authentication required');
-      return programmeApi.createVenue(accessToken, editionId, input);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['programme-venues', editionId] });
-      queryClient.invalidateQueries({ queryKey: ['programme-overview', editionId] });
-    },
-  });
-}
-
-export function useCreateRoomMutation(editionId: string | undefined | null) {
-  const queryClient = useQueryClient();
-  const { accessToken } = useSession();
-
-  return useMutation<Room, Error, { venueId: string; input: CreateRoomInput }>({
-    mutationFn: async ({ venueId, input }) => {
-      if (!accessToken || !editionId) throw new Error('Authentication required');
-      return programmeApi.createRoom(accessToken, editionId, venueId, input);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['programme-venues', editionId] });
-      queryClient.invalidateQueries({ queryKey: ['programme-overview', editionId] });
-    },
-  });
-}
-
 export function useCreateSessionMutation(editionId: string | undefined | null) {
   const queryClient = useQueryClient();
   const { accessToken } = useSession();
@@ -282,6 +248,110 @@ export function useRemoveSpeakerAssignmentMutation(editionId: string | undefined
       queryClient.invalidateQueries({ queryKey: ['programme-session-detail', editionId, variables.sessionId] });
       queryClient.invalidateQueries({ queryKey: ['programme-sessions', editionId] });
       queryClient.invalidateQueries({ queryKey: ['programme-schedule', editionId] });
+    },
+  });
+}
+
+export function useSessionPublishingHistoryQuery(editionId: string | undefined | null, sessionId: string | undefined | null) {
+  const { accessToken, hasPermission } = useSession();
+  const canRead = hasPermission('programme.read') || hasPermission('programme.manage');
+
+  return useQuery<PublishingHistoryEntry[], Error>({
+    queryKey: ['programme-publishing-history', editionId, sessionId],
+    queryFn: async ({ signal }) => {
+      if (!accessToken || !editionId || !sessionId) throw new Error('Missing auth, edition or session ID');
+      return programmeApi.getPublishingHistory(accessToken, editionId, sessionId, signal);
+    },
+    enabled: Boolean(accessToken && editionId && sessionId && canRead),
+    staleTime: 15_000,
+  });
+}
+
+function invalidateSessionPublishing(queryClient: ReturnType<typeof useQueryClient>, editionId: string | undefined | null, sessionId: string) {
+  queryClient.invalidateQueries({ queryKey: ['programme-sessions', editionId] });
+  queryClient.invalidateQueries({ queryKey: ['programme-session-detail', editionId, sessionId] });
+  queryClient.invalidateQueries({ queryKey: ['programme-overview', editionId] });
+  queryClient.invalidateQueries({ queryKey: ['programme-schedule', editionId] });
+  queryClient.invalidateQueries({ queryKey: ['programme-publishing-history', editionId, sessionId] });
+}
+
+export function useSchedulePublishMutation(editionId: string | undefined | null) {
+  const queryClient = useQueryClient();
+  const { accessToken } = useSession();
+
+  return useMutation<SessionRecord, Error, { sessionId: string; scheduledPublishAt: string }>({
+    mutationFn: async ({ sessionId, scheduledPublishAt }) => {
+      if (!accessToken || !editionId) throw new Error('Authentication required');
+      return programmeApi.schedulePublish(accessToken, editionId, sessionId, scheduledPublishAt);
+    },
+    onSuccess: (_, variables) => {
+      invalidateSessionPublishing(queryClient, editionId, variables.sessionId);
+    },
+  });
+}
+
+export function useCancelScheduledPublishMutation(editionId: string | undefined | null) {
+  const queryClient = useQueryClient();
+  const { accessToken } = useSession();
+
+  return useMutation<SessionRecord, Error, { sessionId: string }>({
+    mutationFn: async ({ sessionId }) => {
+      if (!accessToken || !editionId) throw new Error('Authentication required');
+      return programmeApi.cancelScheduledPublish(accessToken, editionId, sessionId);
+    },
+    onSuccess: (_, variables) => {
+      invalidateSessionPublishing(queryClient, editionId, variables.sessionId);
+    },
+  });
+}
+
+export function usePublishNowMutation(editionId: string | undefined | null) {
+  const queryClient = useQueryClient();
+  const { accessToken } = useSession();
+
+  return useMutation<SessionRecord, Error, { sessionId: string }>({
+    mutationFn: async ({ sessionId }) => {
+      if (!accessToken || !editionId) throw new Error('Authentication required');
+      return programmeApi.publishNow(accessToken, editionId, sessionId);
+    },
+    onSuccess: (_, variables) => {
+      invalidateSessionPublishing(queryClient, editionId, variables.sessionId);
+    },
+  });
+}
+
+export function useUnpublishSessionMutation(editionId: string | undefined | null) {
+  const queryClient = useQueryClient();
+  const { accessToken } = useSession();
+
+  return useMutation<SessionRecord, Error, { sessionId: string; reason?: string }>({
+    mutationFn: async ({ sessionId, reason }) => {
+      if (!accessToken || !editionId) throw new Error('Authentication required');
+      return programmeApi.unpublishSession(accessToken, editionId, sessionId, reason);
+    },
+    onSuccess: (_, variables) => {
+      invalidateSessionPublishing(queryClient, editionId, variables.sessionId);
+    },
+  });
+}
+
+export function useApplySessionDelayMutation(editionId: string | undefined | null) {
+  const queryClient = useQueryClient();
+  const { accessToken } = useSession();
+
+  return useMutation<
+    import('../api/programme-types').ApplySessionDelayResult,
+    Error,
+    import('../api/programme-types').ApplySessionDelayInput
+  >({
+    mutationFn: async (input) => {
+      if (!accessToken || !editionId) throw new Error('Authentication required');
+      return programmeApi.applySessionDelay(accessToken, editionId, input);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['programme-sessions', editionId] });
+      queryClient.invalidateQueries({ queryKey: ['programme-schedule', editionId] });
+      queryClient.invalidateQueries({ queryKey: ['programme-overview', editionId] });
     },
   });
 }

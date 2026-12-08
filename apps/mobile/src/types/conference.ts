@@ -1,3 +1,5 @@
+import type { StaffProfileSummary } from './permissions';
+
 export interface ConferenceEdition {
   id: string;
   name: string;
@@ -22,5 +24,8 @@ export interface ConferenceMembership {
   conference: ConferenceEdition;
   roles: MembershipRole[];
   permissionCodes: string[];
+  permissionsVersion?: number;
+  isStaff?: boolean;
+  staffProfile?: StaffProfileSummary | null;
 }
 

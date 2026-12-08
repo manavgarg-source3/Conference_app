@@ -1,7 +1,11 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import {
+  View,
+  StyleSheet
+} from 'react-native';
 import { Card, Badge } from '../../../components';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import {
   formatConferenceDate,
   formatSessionTime,
@@ -22,6 +26,8 @@ export const AttendanceHistoryList: React.FC<AttendanceHistoryListProps> = ({
   sessionAttendances,
   timeZone,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   return (
     <View style={styles.container}>
       {/* 1. Main Conclave Attendance Check-in */}
@@ -106,7 +112,7 @@ export const AttendanceHistoryList: React.FC<AttendanceHistoryListProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     marginBottom: spacing.xl,
   },

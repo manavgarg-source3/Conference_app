@@ -1,14 +1,20 @@
+import { AppText as Text } from './AppText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import {
+  View,
+  StyleSheet
+} from 'react-native';
 import { useNetworkStatus } from '../features/network/useNetworkStatus';
-import { colors, spacing, typography } from '../theme';
+import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface OfflineBannerProps {
   customMessage?: string;
 }
 
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({ customMessage }) => {
-  const { isOffline, connectionType } = useNetworkStatus();
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
+  const { isOffline } = useNetworkStatus();
 
   if (!isOffline) {
     return null;
@@ -33,7 +39,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ customMessage }) =
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     backgroundColor: colors.warningLight,
     borderBottomWidth: 1,

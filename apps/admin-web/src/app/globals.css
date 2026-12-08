@@ -436,3 +436,97 @@ h2 { color: var(--color-brand-950); font-size: 1rem; font-weight: 650; letter-sp
 .transport-manifest strong { color: var(--color-brand-950); }
 @media(max-width:900px) { .transport-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:700px) { .transport-header { align-items: flex-start; flex-direction: column; } .transport-header > button { align-self: flex-start; } .transport-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .transport-filter { flex-wrap: wrap; } .transport-filter input { flex-basis: calc(100% - 2rem); } .transport-filter select { flex: 1; } .transport-form { grid-template-columns: 1fr; } .transport-tabs { flex-wrap: nowrap; } }
+
+/* Real-time Socket.IO Connection Status Badge */
+.realtime-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 28px;
+  padding: 0 0.55rem;
+  border-radius: var(--radius-control);
+  font-size: 0.72rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+  transition: all 150ms ease;
+}
+.realtime-status--connected {
+  background: #f0fdf4;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+.realtime-status--reconnecting {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+.realtime-status--disconnected {
+  background: #f8fafc;
+  color: #64748b;
+  border-color: #e2e8f0;
+}
+.realtime-dot--live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+.realtime-icon--spin {
+  animation: spin 1.5s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Bundled Certificate Fonts (Exact Parity with Backend PDF Renderer) */
+@font-face {
+  font-family: 'CertDejaVuSans';
+  src: url('/fonts/certificates/DejaVuSans-ExtraLight.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CertDejaVuSans';
+  src: url('/fonts/certificates/DejaVuSans.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CertDejaVuSans';
+  src: url('/fonts/certificates/DejaVuSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CertDejaVuSerif';
+  src: url('/fonts/certificates/DejaVuSerif.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CertDejaVuSerif';
+  src: url('/fonts/certificates/DejaVuSerif-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CertDejaVuMono';
+  src: url('/fonts/certificates/DejaVuSansMono.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CertDejaVuMono';
+  src: url('/fonts/certificates/DejaVuSansMono-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

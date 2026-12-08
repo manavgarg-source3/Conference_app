@@ -1,18 +1,18 @@
+import { AppText as Text } from '../../components/AppText';
 import React, { useState, useMemo } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, OfflineBanner, Input } from '../../components';
-import { colors, spacing, borderRadius, typography } from '../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useVenuesAndTransport } from '../../features/venue-transport/hooks/useVenuesAndTransport';
 import {
@@ -31,6 +31,8 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
   navigation,
   route,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { conferenceEditionId } = route.params;
   const { memberships } = useAuth();
   const [activeTab, setActiveTab] = useState<'venues' | 'routes' | 'transfers'>('venues');
@@ -95,6 +97,22 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
     }
   };
 
+  const handleViewOnMap = (focusLocation: {
+    latitude: number;
+    longitude: number;
+    title: string;
+    subtitle?: string;
+    category?: string;
+    floorPlanUrl?: string | null;
+    indoorX?: number | null;
+    indoorY?: number | null;
+  }) => {
+    navigation.navigate('ConferenceMap', {
+      conferenceEditionId,
+      focusLocation,
+    });
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <OfflineBanner />
@@ -104,7 +122,6 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
         onBack={() => navigation.goBack()}
       />
 
-      {/* Segmented Tab Bar */}
       <View style={styles.tabBar}>
         <TouchableOpacity
           onPress={() => setActiveTab('venues')}
@@ -112,48 +129,55 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
           accessibilityRole="button"
           accessibilityLabel="Show venue wayfinding and buildings"
         >
-          <Text
-            style={[
-              styles.tabText,
-              activeTab === 'venues' && styles.tabTextActive,
-            ]}
-          >
+          <Text style={[styles.tabText, activeTab === 'venues' && styles.tabTextActive]}>
             Venues & Halls
           </Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           onPress={() => setActiveTab('routes')}
           style={[styles.tab, activeTab === 'routes' && styles.tabActive]}
           accessibilityRole="button"
           accessibilityLabel="Show conference shuttle bus routes"
         >
-          <Text
-            style={[
-              styles.tabText,
-              activeTab === 'routes' && styles.tabTextActive,
-            ]}
-          >
+          <Text style={[styles.tabText, activeTab === 'routes' && styles.tabTextActive]}>
             Shuttle Routes
           </Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           onPress={() => setActiveTab('transfers')}
           style={[styles.tab, activeTab === 'transfers' && styles.tabActive]}
           accessibilityRole="button"
           accessibilityLabel="Show my airport and station transfer requests"
         >
-          <Text
-            style={[
-              styles.tabText,
-              activeTab === 'transfers' && styles.tabTextActive,
-            ]}
-          >
+          <Text style={[styles.tabText, activeTab === 'transfers' && styles.tabTextActive]}>
             My Transfers
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* Interactive Map Quick Launcher */}
+      <TouchableOpacity
+        style={styles.mapBannerBtn}
+        onPress={() =>
+          navigation.navigate('ConferenceMap', {
+            conferenceEditionId,
+          })
+        }
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Open interactive campus map"
+      >
+        <View style={styles.mapBannerLeft}>
+          <Text style={styles.mapBannerIcon}>🗺️</Text>
+          <View style={styles.mapBannerTextGroup}>
+            <Text style={styles.mapBannerTitle}>Interactive Campus Map</Text>
+            <Text style={styles.mapBannerSub}>
+              OpenStreetMap wayfinding and conference buildings
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.mapBannerArrow}>➔</Text>
+      </TouchableOpacity>
 
       {/* Search Bar for Venues / Routes */}
       {activeTab !== 'transfers' ? (
@@ -196,7 +220,17 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
               </View>
             ) : (
               filteredVenues.map((venue) => (
-                <VenueCard key={venue.id} venue={venue} />
+                <VenueCard
+                  key={venue.id}
+                  venue={venue}
+                  onViewDetails={(venueId) =>
+                    navigation.navigate('VenueDetail', {
+                      conferenceEditionId,
+                      venueId,
+                    })
+                  }
+                  onViewOnMap={handleViewOnMap}
+                />
               ))
             )}
           </View>
@@ -214,7 +248,11 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
               </View>
             ) : (
               filteredRoutes.map((routeItem) => (
-                <ShuttleRouteCard key={routeItem.id} route={routeItem} />
+                <ShuttleRouteCard
+                  key={routeItem.id}
+                  route={routeItem}
+                  onViewOnMap={handleViewOnMap}
+                />
               ))
             )}
           </View>
@@ -253,10 +291,52 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  mapBannerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+    padding: spacing.md,
+    backgroundColor: colors.primaryLight,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  mapBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  mapBannerIcon: {
+    fontSize: 24,
+    marginRight: spacing.sm,
+  },
+  mapBannerTextGroup: {
+    flex: 1,
+  },
+  mapBannerTitle: {
+    ...typography.body,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  mapBannerSub: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontSize: 11,
+    marginTop: 1,
+  },
+  mapBannerArrow: {
+    fontSize: 18,
+    color: colors.primary,
+    fontWeight: '700',
+    marginLeft: spacing.xs,
   },
   tabBar: {
     flexDirection: 'row',

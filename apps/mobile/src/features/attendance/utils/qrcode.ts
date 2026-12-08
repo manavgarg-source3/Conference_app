@@ -104,6 +104,7 @@ const VERSIONS: VersionInfo[] = [
   { version: 10, totalBytes: 346, dataBytes: 274, ecBytes: 72, numBlocks: 4, alignment: [6, 28, 50] },
   { version: 11, totalBytes: 404, dataBytes: 324, ecBytes: 80, numBlocks: 4, alignment: [6, 30, 54] },
   { version: 12, totalBytes: 466, dataBytes: 370, ecBytes: 96, numBlocks: 4, alignment: [6, 32, 58] },
+  { version: 13, totalBytes: 532, dataBytes: 428, ecBytes: 104, numBlocks: 4, alignment: [6, 34, 62] },
 ];
 
 export function encodeQRCode(text: string): boolean[][] {
@@ -122,8 +123,7 @@ export function encodeQRCode(text: string): boolean[][] {
   }
 
   if (!selectedVersion) {
-    // Truncate or use maximum supported version
-    selectedVersion = VERSIONS[VERSIONS.length - 1];
+    throw new RangeError('QR content exceeds the supported maximum size.');
   }
 
   const { version, totalBytes, dataBytes, ecBytes, numBlocks, alignment } = selectedVersion;
@@ -175,14 +175,17 @@ export function encodeQRCode(text: string): boolean[][] {
   // 2. Error Correction Codewords (Reed-Solomon)
   const dataPerBlock = Math.floor(dataBytes / numBlocks);
   const ecPerBlock = Math.floor(ecBytes / numBlocks);
+  const longBlockCount = dataBytes % numBlocks;
+  const shortBlockCount = numBlocks - longBlockCount;
   const genPoly = getGeneratorPoly(ecPerBlock);
 
   const blocksData: Uint8Array[] = [];
   const blocksEC: Uint8Array[] = [];
 
   for (let b = 0; b < numBlocks; b++) {
-    const start = b * dataPerBlock;
-    const blockData = dataByteList.slice(start, start + dataPerBlock);
+    const start = b * dataPerBlock + Math.max(0, b - shortBlockCount);
+    const blockLength = dataPerBlock + (b >= shortBlockCount ? 1 : 0);
+    const blockData = dataByteList.slice(start, start + blockLength);
     blocksData.push(blockData);
 
     const padded = new Uint8Array(blockData.length + ecPerBlock);
@@ -192,17 +195,22 @@ export function encodeQRCode(text: string): boolean[][] {
   }
 
   // Interleave data and EC bytes
-  const finalCodewords = new Uint8Array(totalBytes);
-  let cwIdx = 0;
-  for (let i = 0; i < dataPerBlock; i++) {
+  const interleavedCodewords: number[] = [];
+  const longestBlockLength = dataPerBlock + (longBlockCount > 0 ? 1 : 0);
+  for (let i = 0; i < longestBlockLength; i++) {
     for (let b = 0; b < numBlocks; b++) {
-      finalCodewords[cwIdx++] = blocksData[b][i];
+      const codeword = blocksData[b]?.[i];
+      if (codeword !== undefined) interleavedCodewords.push(codeword);
     }
   }
   for (let i = 0; i < ecPerBlock; i++) {
     for (let b = 0; b < numBlocks; b++) {
-      finalCodewords[cwIdx++] = blocksEC[b][i];
+      interleavedCodewords.push(blocksEC[b]![i]!);
     }
+  }
+  const finalCodewords = Uint8Array.from(interleavedCodewords);
+  if (finalCodewords.length !== totalBytes) {
+    throw new Error('QR error-correction block layout is invalid.');
   }
 
   // 3. Matrix Construction
@@ -257,7 +265,14 @@ export function encodeQRCode(text: string): boolean[][] {
     for (let c = 0; c < alignment.length; c++) {
       const ar = alignment[r];
       const ac = alignment[c];
-      if (isFunction[ar][ac]) continue;
+      // Alignment patterns on timing row/column are valid and must replace
+      // those timing modules. Only omit the three positions covered by finder
+      // patterns; checking isFunction here incorrectly drops them for v7+.
+      if (
+        (ar === 6 && ac === 6) ||
+        (ar === 6 && ac === size - 7) ||
+        (ar === size - 7 && ac === 6)
+      ) continue;
 
       for (let dr = -2; dr <= 2; dr++) {
         for (let dc = -2; dc <= 2; dc++) {
@@ -271,6 +286,22 @@ export function encodeQRCode(text: string): boolean[][] {
 
   // Dark module
   setModule(size - 8, 8, true);
+
+  // Version information (required by QR readers for versions 7 and above).
+  if (version >= 7) {
+    let remainder = version;
+    for (let i = 0; i < 12; i++) {
+      remainder = (remainder << 1) ^ ((remainder >>> 11) * 0x1f25);
+    }
+    const versionBits = (version << 12) | remainder;
+    for (let i = 0; i < 18; i++) {
+      const bit = ((versionBits >>> i) & 1) === 1;
+      const rowOrColumn = Math.floor(i / 3);
+      const offset = size - 11 + (i % 3);
+      setModule(rowOrColumn, offset, bit);
+      setModule(offset, rowOrColumn, bit);
+    }
+  }
 
   // Reserve format information area
   for (let i = 0; i < 9; i++) {
@@ -332,6 +363,9 @@ export function encodeQRCode(text: string): boolean[][] {
     if (i < 8) matrix[size - 1 - i][8] = bit;
     else matrix[8][size - 15 + i] = bit;
   }
+
+  // Format information overlaps the always-dark module in the lower-left copy.
+  matrix[size - 8]![8] = true;
 
   return matrix;
 }

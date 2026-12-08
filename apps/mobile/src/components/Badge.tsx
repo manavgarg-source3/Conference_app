@@ -1,6 +1,10 @@
+import { AppText as Text } from './AppText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors, spacing, borderRadius, typography } from '../theme';
+import {
+  View,
+  StyleSheet
+} from 'react-native';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface BadgeProps {
   label: string;
@@ -8,6 +12,8 @@ interface BadgeProps {
 }
 
 export const Badge: React.FC<BadgeProps> = ({ label, variant = 'neutral' }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   return (
     <View style={[styles.base, styles[variant]]}>
       <Text style={[typography.badge, styles[`${variant}Text`]]}>{label}</Text>
@@ -15,7 +21,7 @@ export const Badge: React.FC<BadgeProps> = ({ label, variant = 'neutral' }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   base: {
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,

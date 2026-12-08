@@ -82,6 +82,7 @@ const mockSessions: SessionItem[] = [
 ];
 
 describe('ScheduleScreen', () => {
+  let mountedTrees: ReactTestRenderer.ReactTestRenderer[] = [];
   let queryClient: QueryClient;
   const mockNavigation = {
     navigate: jest.fn(),
@@ -98,6 +99,7 @@ describe('ScheduleScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mountedTrees = [];
     queryClient = new QueryClient();
 
     jest.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
@@ -148,6 +150,12 @@ describe('ScheduleScreen', () => {
     });
   });
 
+  afterEach(async () => {
+    for (const tree of mountedTrees) {
+      await ReactTestRenderer.act(async () => tree.unmount());
+    }
+  });
+
   const renderScreen = () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
     ReactTestRenderer.act(() => {
@@ -156,6 +164,7 @@ describe('ScheduleScreen', () => {
           <ScheduleScreen navigation={mockNavigation} route={mockRoute} />
         </QueryClientProvider>
       );
+      mountedTrees.push(renderer!);
     });
     return renderer!;
   };

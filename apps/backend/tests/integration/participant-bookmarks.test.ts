@@ -39,6 +39,7 @@ let participantB_MembershipId = '';
 
 let publishedSessionId = '';
 let draftSessionId = '';
+let cancelledSessionId = '';
 let otherEditionSessionId = '';
 
 function app() {
@@ -205,6 +206,22 @@ beforeAll(async () => {
   });
   publishedSessionId = pubSession.id;
   ownedSessionIds.push(pubSession.id);
+
+  const cancelledSession = await db.session.create({
+    data: {
+      conferenceEditionId: editionId,
+      trackId: track.id,
+      title: 'Cancelled Panel',
+      sessionType: 'PANEL',
+      sessionDate: new Date('2027-02-15T00:00:00.000Z'),
+      startTime: new Date('2027-02-15T11:00:00.000Z'),
+      endTime: new Date('2027-02-15T12:00:00.000Z'),
+      timezone: 'Asia/Kolkata',
+      status: 'CANCELLED',
+    },
+  });
+  cancelledSessionId = cancelledSession.id;
+  ownedSessionIds.push(cancelledSession.id);
 
   // Create draft session in edition 1
   const draftSession = await db.session.create({
@@ -418,9 +435,10 @@ describe('Participant Session Bookmarks & Schedule Integration', () => {
     expect(response.body.success).toBe(true);
     expect(response.body.data.groupBy).toBe('date');
     expect(response.body.data.groups).toBeDefined();
-    // Only published session is visible (draft is excluded for attendees)
+    // Published sessions and cancellation notices are visible; drafts are not.
     const allSessions = response.body.data.groups.flatMap((g: { sessions: unknown[] }) => g.sessions);
     expect(allSessions.some((s: { id: string }) => s.id === publishedSessionId)).toBe(true);
+    expect(allSessions.some((s: { id: string; status: string }) => s.id === cancelledSessionId && s.status === 'CANCELLED')).toBe(true);
     expect(allSessions.some((s: { id: string }) => s.id === draftSessionId)).toBe(false);
   });
 

@@ -1,20 +1,21 @@
+import { AppText as Text } from '../../components/AppText';
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
-import { Header, OfflineBanner } from '../../components';
-import { colors, spacing, borderRadius, typography } from '../../theme';
+import { Header, OfflineBanner, Button } from '../../components';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useAttendance } from '../../features/attendance/hooks/useAttendance';
+import { attendanceApi } from '../../api/attendance.api';
 import {
   DigitalBadgeCard,
   CertificateEligibilityCard,
@@ -31,9 +32,18 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
   navigation,
   route,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { conferenceEditionId } = route.params;
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'pass' | 'history'>('pass');
+
+  // Geofence Check-in State
+  const [isCheckingInLocation, setIsCheckingInLocation] = useState(false);
+  const [geofenceResult, setGeofenceResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
 
   const {
     qrValue,
@@ -50,6 +60,56 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
 
   const onRefresh = async () => {
     await refetch();
+  };
+
+  const handleLocationCheckIn = async () => {
+    const navGeo = (globalThis as any).navigator?.geolocation;
+    if (!navGeo) {
+      setGeofenceResult({
+        success: false,
+        message: 'Device geolocation service is not available on this platform.',
+      });
+      return;
+    }
+
+    setIsCheckingInLocation(true);
+    setGeofenceResult(null);
+
+    navGeo.getCurrentPosition(
+      async (pos: any) => {
+        try {
+          const res = await attendanceApi.geofenceCheckIn(conferenceEditionId, {
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            accuracyMeters: pos.coords.accuracy,
+          });
+          setGeofenceResult({
+            success: true,
+            message: res.message || 'Geofence self check-in verified successfully!',
+          });
+          await refetch();
+        } catch (err: any) {
+          const errMsg =
+            err?.response?.data?.error?.message ||
+            err?.message ||
+            'Location check-in rejected: Outside verified conference geofence boundary.';
+          setGeofenceResult({
+            success: false,
+            message: errMsg,
+          });
+        } finally {
+          setIsCheckingInLocation(false);
+        }
+      },
+      (err: any) => {
+        setIsCheckingInLocation(false);
+        setGeofenceResult({
+          success: false,
+          message: 'Location access denied or unavailable: ' + err.message,
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   return (
@@ -119,6 +179,54 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
               isRefreshing={isRefetching}
             />
 
+            {/* Geofence Location Self Check-in Card */}
+            <View style={styles.geofenceCard}>
+              <View style={styles.geofenceHeader}>
+                <Text style={styles.geofenceIcon}>📍</Text>
+                <View style={styles.geofenceTitleGroup}>
+                  <Text style={styles.geofenceTitle}>Venue Location Check-in</Text>
+                  <Text style={styles.geofenceSub}>
+                    Verify presence at venue entrance via GPS geofencing
+                  </Text>
+                </View>
+              </View>
+
+              {geofenceResult ? (
+                <View
+                  style={[
+                    styles.resultBanner,
+                    geofenceResult.success
+                      ? styles.resultSuccess
+                      : styles.resultError,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.resultText,
+                      geofenceResult.success
+                        ? styles.resultTextSuccess
+                        : styles.resultTextError,
+                    ]}
+                  >
+                    {geofenceResult.success ? '✓ ' : '⚠️ '}
+                    {geofenceResult.message}
+                  </Text>
+                </View>
+              ) : null}
+
+              <Button
+                title={
+                  isCheckingInLocation
+                    ? 'Verifying Location Coordinates...'
+                    : 'Check In via GPS Location'
+                }
+                variant="outline"
+                onPress={handleLocationCheckIn}
+                disabled={isCheckingInLocation}
+                style={styles.geofenceBtn}
+              />
+            </View>
+
             {/* Scanning Guidance */}
             <View style={styles.tipsCard}>
               <Text style={styles.tipsTitle}>💡 Check-in Scanner Tips</Text>
@@ -150,7 +258,7 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -199,6 +307,64 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     color: colors.textMuted,
     marginTop: spacing.sm,
+  },
+  geofenceCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  geofenceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  geofenceIcon: {
+    fontSize: 22,
+    marginRight: spacing.sm,
+  },
+  geofenceTitleGroup: {
+    flex: 1,
+  },
+  geofenceTitle: {
+    ...typography.body,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  geofenceSub: {
+    ...typography.caption,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  geofenceBtn: {
+    marginTop: spacing.xs,
+  },
+  resultBanner: {
+    padding: spacing.sm,
+    borderRadius: borderRadius.sm,
+    marginBottom: spacing.xs,
+  },
+  resultSuccess: {
+    backgroundColor: colors.successLight,
+    borderWidth: 1,
+    borderColor: colors.success,
+  },
+  resultError: {
+    backgroundColor: colors.errorLight,
+    borderWidth: 1,
+    borderColor: colors.error,
+  },
+  resultText: {
+    ...typography.caption,
+    fontWeight: '600',
+  },
+  resultTextSuccess: {
+    color: colors.successText,
+  },
+  resultTextError: {
+    color: colors.errorText,
   },
   tipsCard: {
     padding: spacing.md,

@@ -1,21 +1,18 @@
-﻿import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TransportPage from './page';
-import { useSession } from '@/components/providers/session-provider';
-import { transportApi } from '@/features/transport/api/transport-api';
+import { redirect } from 'next/navigation';
 
-vi.mock('@/components/providers/session-provider', () => ({ useSession: vi.fn() }));
-vi.mock('@/features/transport/api/transport-api', () => ({ transportApi: { dashboard: vi.fn(), requests: vi.fn(), routes: vi.fn(), vehicles: vi.fn(), drivers: vi.fn(), trips: vi.fn(), locations: vi.fn(), manifest: vi.fn(), decide: vi.fn(), createLocation: vi.fn(), saveRoute: vi.fn(), saveVehicle: vi.fn(), saveDriver: vi.fn(), createTrip: vi.fn(), setTripStatus: vi.fn(), allocate: vi.fn(), setAllocation: vi.fn(), history: vi.fn(), report: vi.fn() } }));
-const empty = { items: [], pagination: { page: 1, limit: 50, total: 0, totalPages: 0 } };
-const requestPage = { items: [{ id: 'request-1', membershipId: 'member-1', status: 'REQUESTED', direction: 'PICKUP', requestedPickupAt: '2027-01-12T03:00:00Z', requestedDropAt: null, passengerCount: 1, specialRequirements: null, membership: { registrationId: 'REG-1', user: { name: 'Asha Sharma' } }, pickupLocation: { id: 'loc-1', name: 'Airport' }, dropLocation: { id: 'loc-2', name: 'Venue' }, allocations: [] }], pagination: { page: 1, limit: 50, total: 1, totalPages: 1 } };
-const allPermissions = new Set(['transport.read','transport.request.manage','transport.route.manage','transport.vehicle.read','transport.vehicle.manage','transport.driver.read','transport.driver.manage','transport.trip.manage','transport.allocation.manage','transport.operations.manage','transport.report.read']);
-function renderPage() { const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }); return render(<QueryClientProvider client={qc}><TransportPage /></QueryClientProvider>); }
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn((destination: string) => {
+    throw new Error(`redirect:${destination}`);
+  }),
+}));
+
 describe('TransportPage', () => {
- beforeEach(() => { vi.clearAllMocks(); vi.mocked(useSession).mockReturnValue({ activeConference: { id: 'edition-1', name: 'Innovation Conclave', editionCode: 'IIIC-2027', timezone: 'Asia/Kolkata' }, accessToken: 'access-token', hasPermission: (code: string) => allPermissions.has(code) } as unknown as ReturnType<typeof useSession>); vi.mocked(transportApi.dashboard).mockResolvedValue({ requests: { total: 2, pending: 1, approved: 1 }, allocatedPassengers: 2, trips: { scheduled: 1, active: 0, completed: 0, cancelled: 0 }, vehicleUtilization: 25, activeVehicles: 1 }); vi.mocked(transportApi.requests).mockResolvedValue(empty); vi.mocked(transportApi.history).mockResolvedValue([{ id: 'history-1', action: 'transport.request.create', createdAt: '2027-01-11T12:00:00Z', metadata: {} }]); vi.mocked(transportApi.routes).mockResolvedValue(empty); vi.mocked(transportApi.vehicles).mockResolvedValue(empty); vi.mocked(transportApi.drivers).mockResolvedValue(empty); vi.mocked(transportApi.trips).mockResolvedValue({ ...empty, timezone: 'Asia/Kolkata' }); vi.mocked(transportApi.locations).mockResolvedValue(empty); });
- it('shows the conference dashboard, directories and empty states', async () => { renderPage(); expect((await screen.findAllByText('2')).length).toBeGreaterThan(0); expect(screen.getByText('Vehicle utilization')).toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: 'Vehicles' })); expect(await screen.findByText('No vehicles found')).toBeInTheDocument(); });
- it('filters sections using backend permission codes and refuses unauthorized access', () => { vi.mocked(useSession).mockReturnValue({ activeConference: { id: 'edition-1', name: 'Innovation Conclave', editionCode: 'IIIC-2027', timezone: 'Asia/Kolkata' }, accessToken: 'access-token', hasPermission: (code: string) => code === 'transport.request.create' } as unknown as ReturnType<typeof useSession>); renderPage(); expect(screen.getByRole('heading', { name: 'Permission denied' })).toBeInTheDocument(); });
- it('opens a vehicle form for an authorized fleet manager', async () => { renderPage(); fireEvent.click(screen.getByRole('button', { name: 'Vehicles' })); expect(await screen.findByText('No vehicles found')).toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: 'Add vehicle' })); expect(screen.getByRole('dialog')).toBeInTheDocument(); expect(screen.getByLabelText('Registration')).toBeInTheDocument(); });
- it('shows request details and its audit history', async () => { vi.mocked(transportApi.requests).mockResolvedValue(requestPage); renderPage(); expect(await screen.findByText('Asha Sharma')).toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: 'Details' })); expect(await screen.findByText('Request history')).toBeInTheDocument(); expect(await screen.findByText('transport.request.create')).toBeInTheDocument(); });
-});
+  beforeEach(() => vi.clearAllMocks());
 
+  it('redirects the retired transport route to the dashboard', () => {
+    expect(() => TransportPage()).toThrow('redirect:/dashboard');
+    expect(redirect).toHaveBeenCalledWith('/dashboard');
+  });
+});

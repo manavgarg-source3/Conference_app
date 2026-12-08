@@ -3,6 +3,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { logger } from '../../common/logger/logger.js';
 import { assertPermissions, type AuthorizationContext } from '../authorization/authorization.service.js';
 import type { CreateAnnouncementInput, UpdateAnnouncementInput } from './announcement-validation.js';
+import type { NotificationService } from '../notifications/notification.service.js';
 
 type Tx = Prisma.TransactionClient;
 type Audience = CreateAnnouncementInput['audiences'][number];
@@ -23,7 +24,10 @@ function validateExpiry(expiresAt: Date | null | undefined, base: Date, field: s
 }
 
 export class AnnouncementService {
-  constructor(private readonly client: PrismaClient) {}
+  constructor(
+    private readonly client: PrismaClient,
+    private readonly notificationService?: NotificationService | undefined
+  ) {}
 
   async listAdmin(context: AuthorizationContext, filters: {
     page: number; limit: number; q?: string | undefined; status?: string | undefined; priority?: string | undefined; publishedFrom?: string | undefined; publishedTo?: string | undefined;
@@ -382,6 +386,23 @@ export class AnnouncementService {
       action: 'announcement.published', entityType: 'Announcement', entityId: item.id,
       metadata: { recipientCount: recipientIds.length, scheduled: item.status === 'SCHEDULED' },
     } });
+    if (this.notificationService && recipientIds.length > 0) {
+      const memberships = await tx.conferenceMembership.findMany({
+        where: { id: { in: recipientIds } },
+        select: { userId: true },
+      });
+      const userIds = Array.from(new Set(memberships.map((m) => m.userId)));
+      void this.notificationService.notifyAnnouncementPublished(
+        {
+          id: published.id,
+          conferenceEditionId: editionId,
+          title: published.title,
+          summary: published.summary,
+          priority: published.priority,
+        },
+        userIds
+      ).catch(() => {});
+    }
     return published;
   }
 

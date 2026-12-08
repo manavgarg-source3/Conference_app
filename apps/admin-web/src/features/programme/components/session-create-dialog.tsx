@@ -6,6 +6,7 @@ import { useToast } from '@/components/providers/toast-provider';
 import type { ProgrammeTrack, Venue } from '../api/programme-types';
 import { useCreateSessionMutation } from '../hooks/use-programme';
 import { localDateTimeToIso } from '../utils/programme-time';
+import { SharedRoomSelector } from './shared-room-selector';
 import {
   createSessionFormSchema,
   sessionStatuses,
@@ -52,6 +53,10 @@ export function SessionCreateDialog({
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [conflictError, setConflictError] = useState<string | null>(null);
+  const activeVenues = venues
+    .filter((venue) => venue.isActive)
+    .map((venue) => ({ ...venue, rooms: venue.rooms.filter((room) => room.isActive) }))
+    .filter((venue) => venue.rooms.length > 0);
 
   if (!isOpen) return null;
 
@@ -174,27 +179,11 @@ export function SessionCreateDialog({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">
-              Venue & Room
-            </label>
-            <select
-              value={formData.roomId}
-              onChange={(e) => setFormData({ ...formData, roomId: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-900"
-            >
-              <option value="">Unassigned (Planning Draft)</option>
-              {venues.map((v) => (
-                <optgroup key={v.id} label={v.name}>
-                  {v.rooms.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} ({r.roomCode}) {r.capacity ? `- Cap: ${r.capacity}` : ''}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+          <SharedRoomSelector
+            venues={venues}
+            value={formData.roomId ?? ''}
+            onChange={(roomId) => setFormData({ ...formData, roomId })}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>

@@ -1,6 +1,11 @@
+import { AppText as Text } from './AppText';
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity
+} from 'react-native';
+import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface HeaderProps {
   title: string;
@@ -18,6 +23,8 @@ export const Header: React.FC<HeaderProps> = ({
   onBack,
   rightAction,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   return (
     <View style={styles.container}>
       <View style={styles.leftRow}>
@@ -50,7 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,18 +1,18 @@
+import { AppText as Text } from '../../components/AppText';
 import React, { useState, useMemo } from 'react';
 import {
   View,
-  Text,
   FlatList,
   RefreshControl,
   StyleSheet,
   ActivityIndicator,
-  TouchableOpacity,
+  TouchableOpacity
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, OfflineBanner, Button } from '../../components';
-import { colors, spacing, typography, borderRadius } from '../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useAnnouncements } from '../../features/announcements/hooks/useAnnouncements';
 import { useUnreadCount } from '../../features/announcements/hooks/useUnreadCount';
@@ -21,7 +21,6 @@ import {
   InAppAlertBanner,
 } from '../../features/announcements/components';
 import type { RootStackParamList } from '../../types/navigation';
-import type { AnnouncementItem } from '../../types/announcement';
 
 interface AnnouncementsScreenProps {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Announcements'>;
@@ -32,6 +31,8 @@ export const AnnouncementsScreen: React.FC<AnnouncementsScreenProps> = ({
   navigation,
   route,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { conferenceEditionId } = route.params;
   const { memberships } = useAuth();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -204,7 +205,7 @@ export const AnnouncementsScreen: React.FC<AnnouncementsScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

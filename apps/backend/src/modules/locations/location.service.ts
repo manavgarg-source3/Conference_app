@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { assertPermissions, type AuthorizationContext } from '../authorization/authorization.service.js';
-import type { CreateBuilding, CreateFacility, CreateRoom, CreateVenue, DirectoryQuery, UpdateBuilding, UpdateFacility, UpdateRoom, UpdateVenue } from './location-validation.js';
+import type { CreateBuilding, CreateFacility, CreateFloor, CreateRoom, CreateVenue, DirectoryQuery, UpdateBuilding, UpdateFacility, UpdateFloor, UpdateRoom, UpdateVenue } from './location-validation.js';
 
 type LocationDb = PrismaClient | Prisma.TransactionClient;
 type LocationKind = 'venue' | 'building' | 'room' | 'facility';
@@ -185,7 +185,10 @@ export class LocationService {
         const room = await tx.room.create({ data: { conferenceEditionId: context.conferenceEditionId, venueId,
           buildingId: input.buildingId ?? null, buildingVenueId: input.buildingId ? venueId : null,
           buildingEditionId: input.buildingId ? context.conferenceEditionId : null,
+          floorId: input.floorId ?? null,
           name: input.name, roomCode: input.roomCode, capacity: input.capacity ?? null, floorNumber: input.floorNumber ?? null,
+          indoorX: input.indoorX ?? null, indoorY: input.indoorY ?? null,
+          latitude: input.latitude ?? null, longitude: input.longitude ?? null,
           roomType: input.roomType, description: input.description ?? null, seatingArrangement: input.seatingArrangement ?? null,
           avEquipment: input.avEquipment, accessibilityInfo: input.accessibilityInfo ?? null, directions: input.directions ?? null, isActive: input.isActive } });
         await this.audit(tx, context, 'room.create', 'Room', room.id, { venueId, buildingId: room.buildingId, roomCode: room.roomCode });
@@ -205,6 +208,9 @@ export class LocationService {
         const room = await tx.room.update({ where: { id }, data: {
           ...(input.name !== undefined ? { name: input.name } : {}), ...(input.roomCode !== undefined ? { roomCode: input.roomCode } : {}),
           ...(input.capacity !== undefined ? { capacity: input.capacity } : {}), ...(input.floorNumber !== undefined ? { floorNumber: input.floorNumber } : {}),
+          ...(input.indoorX !== undefined ? { indoorX: input.indoorX } : {}), ...(input.indoorY !== undefined ? { indoorY: input.indoorY } : {}),
+          ...(input.latitude !== undefined ? { latitude: input.latitude } : {}), ...(input.longitude !== undefined ? { longitude: input.longitude } : {}),
+          ...(input.floorId !== undefined ? { floorId: input.floorId } : {}),
           ...(input.roomType !== undefined ? { roomType: input.roomType } : {}), ...(input.description !== undefined ? { description: input.description } : {}),
           ...(input.seatingArrangement !== undefined ? { seatingArrangement: input.seatingArrangement } : {}), ...(input.avEquipment !== undefined ? { avEquipment: input.avEquipment } : {}),
           ...(input.accessibilityInfo !== undefined ? { accessibilityInfo: input.accessibilityInfo } : {}), ...(input.directions !== undefined ? { directions: input.directions } : {}),
@@ -215,6 +221,90 @@ export class LocationService {
         return room;
       });
     } catch (error) { conflictFor(error, 'ROOM_CODE_CONFLICT', 'This room code already exists at the selected venue.'); }
+  }
+
+  async listFloors(context: AuthorizationContext, buildingId: string) {
+    this.assertRead(context, 'building');
+    return this.db.floor.findMany({
+      where: { buildingId, conferenceEditionId: context.conferenceEditionId },
+      orderBy: { floorNumber: 'asc' },
+      include: { rooms: { where: { isActive: true }, orderBy: { name: 'asc' } } },
+    });
+  }
+
+  async createFloor(context: AuthorizationContext, buildingId: string, input: CreateFloor) {
+    this.assertManage(context, 'building');
+    try {
+      return await this.db.$transaction(async (tx) => {
+        const building = await tx.building.findFirst({
+          where: { id: buildingId, conferenceEditionId: context.conferenceEditionId, isActive: true },
+          select: { id: true },
+        });
+        if (!building) throw missing('building');
+        const floor = await tx.floor.create({
+          data: {
+            conferenceEditionId: context.conferenceEditionId,
+            buildingId,
+            floorNumber: input.floorNumber,
+            name: input.name,
+            floorPlanUrl: input.floorPlanUrl ?? null,
+            floorPlanWidth: input.floorPlanWidth ?? null,
+            floorPlanHeight: input.floorPlanHeight ?? null,
+            isActive: input.isActive ?? true,
+          },
+        });
+        await this.audit(tx, context, 'floor.create', 'Floor', floor.id, { buildingId, floorNumber: floor.floorNumber, name: floor.name });
+        return floor;
+      });
+    } catch (error) {
+      conflictFor(error, 'FLOOR_NUMBER_CONFLICT', 'A floor with this number already exists in this building.');
+    }
+  }
+
+  async getFloor(context: AuthorizationContext, id: string) {
+    this.assertRead(context, 'building');
+    const floor = await this.db.floor.findFirst({
+      where: { id, conferenceEditionId: context.conferenceEditionId },
+      include: { rooms: { where: { isActive: true }, orderBy: { name: 'asc' } } },
+    });
+    if (!floor) throw missing('building');
+    return floor;
+  }
+
+  async updateFloor(context: AuthorizationContext, id: string, input: UpdateFloor) {
+    this.assertManage(context, 'building');
+    try {
+      return await this.db.$transaction(async (tx) => {
+        const current = await tx.floor.findFirst({ where: { id, conferenceEditionId: context.conferenceEditionId } });
+        if (!current) throw missing('building');
+        const floor = await tx.floor.update({
+          where: { id },
+          data: {
+            ...(input.floorNumber !== undefined ? { floorNumber: input.floorNumber } : {}),
+            ...(input.name !== undefined ? { name: input.name } : {}),
+            ...(input.floorPlanUrl !== undefined ? { floorPlanUrl: input.floorPlanUrl } : {}),
+            ...(input.floorPlanWidth !== undefined ? { floorPlanWidth: input.floorPlanWidth } : {}),
+            ...(input.floorPlanHeight !== undefined ? { floorPlanHeight: input.floorPlanHeight } : {}),
+            ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+          },
+        });
+        await this.audit(tx, context, 'floor.update', 'Floor', id, { changes: input as Prisma.InputJsonObject });
+        return floor;
+      });
+    } catch (error) {
+      conflictFor(error, 'FLOOR_NUMBER_CONFLICT', 'A floor with this number already exists in this building.');
+    }
+  }
+
+  async deleteFloor(context: AuthorizationContext, id: string) {
+    this.assertManage(context, 'building');
+    return this.db.$transaction(async (tx) => {
+      const current = await tx.floor.findFirst({ where: { id, conferenceEditionId: context.conferenceEditionId } });
+      if (!current) throw missing('building');
+      await tx.floor.delete({ where: { id } });
+      await this.audit(tx, context, 'floor.delete', 'Floor', id, { name: current.name });
+      return { success: true };
+    });
   }
 
   private async facilityScope(tx: Prisma.TransactionClient, context: AuthorizationContext, locationType: NonNullable<CreateFacility['locationType']>, locationId: string | null | undefined) {
@@ -312,9 +402,13 @@ export class LocationService {
       buildings: {
         orderBy: { name: 'asc' },
         include: {
+          floors: {
+            orderBy: { floorNumber: 'asc' },
+          },
           rooms: {
             orderBy: [{ floorNumber: 'asc' }, { name: 'asc' }],
             include: {
+              floor: true,
               facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
               _count: { select: { sessions: true } },
             },
@@ -325,6 +419,7 @@ export class LocationService {
       rooms: {
         where: { buildingId: null }, orderBy: [{ floorNumber: 'asc' }, { name: 'asc' }],
         include: {
+          floor: true,
           facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
           _count: { select: { sessions: true } },
         },
@@ -342,10 +437,15 @@ export class LocationService {
           where: { isActive: true },
           orderBy: { name: 'asc' },
           include: {
+            floors: {
+              where: { isActive: true },
+              orderBy: { floorNumber: 'asc' },
+            },
             rooms: {
               where: { isActive: true },
               orderBy: [{ floorNumber: 'asc' }, { name: 'asc' }],
               include: {
+                floor: true,
                 facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
                 _count: { select: { sessions: true } },
               },
@@ -357,6 +457,7 @@ export class LocationService {
           where: { buildingId: null, isActive: true },
           orderBy: [{ floorNumber: 'asc' }, { name: 'asc' }],
           include: {
+            floor: true,
             facilities: { where: { isActive: true }, orderBy: { name: 'asc' } },
             _count: { select: { sessions: true } },
           },

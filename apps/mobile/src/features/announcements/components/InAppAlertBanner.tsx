@@ -1,6 +1,11 @@
+import { AppText as Text } from '../../../components/AppText';
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import {
+  View,
+  TouchableOpacity,
+  StyleSheet
+} from 'react-native';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import type { AnnouncementItem } from '../../../types/announcement';
 
 export interface InAppAlertBannerProps {
@@ -12,6 +17,8 @@ export const InAppAlertBanner: React.FC<InAppAlertBannerProps> = ({
   urgentAnnouncements,
   onOpenAnnouncement,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
 
   // Find first unread urgent announcement that has not been dismissed
@@ -63,7 +70,7 @@ export const InAppAlertBanner: React.FC<InAppAlertBannerProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

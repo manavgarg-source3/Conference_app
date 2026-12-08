@@ -1,12 +1,19 @@
+import { AppText as Text } from './AppText';
 import React from 'react';
-import { View, ActivityIndicator, Text, StyleSheet } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import {
+  View,
+  ActivityIndicator,
+  StyleSheet
+} from 'react-native';
+import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface LoadingScreenProps {
   message?: string;
 }
 
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ message = 'Loading...' }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   return (
     <View style={styles.container}>
       <ActivityIndicator size="large" color={colors.primary} />
@@ -15,7 +22,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ message = 'Loading
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',

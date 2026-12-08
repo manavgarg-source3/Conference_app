@@ -129,6 +129,19 @@ export const transitionSessionStatusSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
+export const schedulePublishSchema = z.object({
+  scheduledPublishAt: z.string().datetime({
+    offset: true,
+    message: 'Scheduled publish time must be a valid ISO timestamp with timezone offset',
+  }),
+});
+
+export const unpublishSessionSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const PUBLISH_JOB_STATUSES = ['NONE', 'PENDING', 'PROCESSING', 'FAILED'] as const;
+
 // Speaker Assignments
 export const assignSpeakerSchema = z.object({
   speakerProfileId: z.string().uuid('Valid speakerProfileId is required'),
@@ -149,10 +162,12 @@ export const sessionDirectoryQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   q: z.string().trim().max(200).optional(),
   trackId: z.string().uuid().optional(),
+  venueId: z.string().uuid().optional(),
   roomId: z.string().uuid().optional(),
   sessionDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   status: z.enum(SESSION_STATUSES).optional(),
   sessionType: z.enum(SESSION_TYPES).optional(),
+  publishJobStatus: z.enum(PUBLISH_JOB_STATUSES).optional(),
 });
 
 export const scheduleQuerySchema = z.object({
@@ -161,6 +176,31 @@ export const scheduleQuerySchema = z.object({
   trackId: z.string().uuid().optional(),
   status: z.enum(SESSION_STATUSES).optional(),
 });
+
+export const DELAY_SCOPES = [
+  'UPCOMING_FROM_NOW',
+  'FROM_SESSION',
+  'ALL_ON_DATE',
+  'ALL_ACTIVE',
+] as const;
+
+export const applySessionDelaySchema = z.object({
+  delayMinutes: z.coerce
+    .number()
+    .int()
+    .min(1, 'Delay must be at least 1 minute')
+    .max(720, 'Delay cannot exceed 720 minutes (12 hours)'),
+  scope: z.enum(DELAY_SCOPES).default('UPCOMING_FROM_NOW'),
+  fromSessionId: z.string().uuid().optional(),
+  sessionDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  reason: z.string().trim().max(300).optional(),
+}).refine(
+  (data) => data.scope !== 'FROM_SESSION' || Boolean(data.fromSessionId),
+  { message: 'fromSessionId is required when scope is FROM_SESSION', path: ['fromSessionId'] }
+).refine(
+  (data) => data.scope !== 'ALL_ON_DATE' || Boolean(data.sessionDate),
+  { message: 'sessionDate is required when scope is ALL_ON_DATE', path: ['sessionDate'] }
+);
 
 export type ParsedCreateTrack = z.infer<typeof createTrackSchema>;
 export type ParsedUpdateTrack = z.infer<typeof updateTrackSchema>;
@@ -171,8 +211,11 @@ export type ParsedUpdateRoom = z.infer<typeof updateRoomSchema>;
 export type ParsedCreateSession = z.infer<typeof createSessionSchema>;
 export type ParsedUpdateSession = z.infer<typeof updateSessionSchema>;
 export type ParsedTransitionSessionStatus = z.infer<typeof transitionSessionStatusSchema>;
+export type ParsedSchedulePublish = z.infer<typeof schedulePublishSchema>;
+export type ParsedUnpublishSession = z.infer<typeof unpublishSessionSchema>;
 export type ParsedAssignSpeaker = z.infer<typeof assignSpeakerSchema>;
 export type ParsedUpdateSpeakerAssignment = z.infer<typeof updateSpeakerAssignmentSchema>;
 export type ParsedSessionDirectoryQuery = z.infer<typeof sessionDirectoryQuerySchema>;
 export type ParsedScheduleQuery = z.infer<typeof scheduleQuerySchema>;
+export type ParsedApplySessionDelay = z.infer<typeof applySessionDelaySchema>;
 

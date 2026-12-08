@@ -23,10 +23,24 @@ export function PermissionMatrix({
   onSaveOverrides,
   saving,
 }: PermissionMatrixProps) {
+  const visibleCategories = useMemo(
+    () =>
+      categories
+        .filter((c) => !['volunteer', 'volunteers', 'transport'].includes(c.module.toLowerCase()))
+        .map((c) => ({
+          ...c,
+          permissions: c.permissions.filter(
+            (p) => !p.code.startsWith('volunteer.') && !p.code.startsWith('transport.')
+          ),
+        }))
+        .filter((c) => c.permissions.length > 0),
+    [categories]
+  );
+
   // Map of permissionCode -> 'GRANT' | 'DENY' | 'RESET'
   const [stagedOverrides, setStagedOverrides] = useState<Map<string, 'GRANT' | 'DENY' | 'RESET'>>(new Map());
   const [overrideReasons, setOverrideReasons] = useState<Map<string, string>>(new Map());
-  const [activeModule, setActiveModule] = useState<string>(categories[0]?.module || '');
+  const [activeModule, setActiveModule] = useState<string>(visibleCategories[0]?.module || '');
 
   // Inherited permissions set
   const inheritedSet = useMemo(() => new Set(detail.inheritedPermissions), [detail.inheritedPermissions]);
@@ -135,14 +149,14 @@ export function PermissionMatrix({
     setOverrideReasons(new Map());
   }
 
-  const currentCategory = categories.find((c) => c.module === activeModule) || categories[0];
+  const currentCategory = visibleCategories.find((c) => c.module === activeModule) || visibleCategories[0];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {/* Category Tabs */}
       <section className="surface-card transport-tabs-card">
         <nav className="transport-tabs" aria-label="Permission categories" style={{ flexWrap: 'wrap' }}>
-          {categories.map((cat) => (
+          {visibleCategories.map((cat) => (
             <button
               key={cat.module}
               type="button"

@@ -1,12 +1,21 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { QueryClientProvider } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthProvider, useAuth, OFFLINE_USER_PROFILE_KEY } from '../../../src/features/auth/AuthContext';
 import { authApi } from '../../../src/api/auth.api';
 import { secureStorage } from '../../../src/services/secure-storage.service';
 import { cachePersistenceService } from '../../../src/services/cache-persistence.service';
+import { queryClient } from '../../../src/services/query-client.service';
 import type { ConferenceMembership } from '../../../src/types/conference';
 import type { Session } from '../../../src/types/auth';
+
+jest.mock('../../../src/features/notifications/notification.service', () => ({
+  NotificationService: {
+    initialize: jest.fn().mockResolvedValue(false),
+    cleanupOnLogout: jest.fn().mockResolvedValue(undefined),
+  },
+}));
 
 const mockUser = {
   id: 'u-offline-1',
@@ -53,9 +62,26 @@ const TestConsumer: React.FC<{ onAuth: (auth: ReturnType<typeof useAuth>) => voi
 };
 
 describe('AuthContext Offline & Cache Isolation Lifecycle', () => {
+  let mountedTrees: ReactTestRenderer.ReactTestRenderer[] = [];
+
   beforeEach(() => {
     jest.clearAllMocks();
+    mountedTrees = [];
     (AsyncStorage as any).__resetStore();
+    queryClient.clear();
+    jest.spyOn(authApi, 'getEffectivePermissions').mockResolvedValue({
+      conferenceEditionId: 'iiic-2027',
+      permissionCodes: [],
+      permissionsMetadata: [],
+      permissionsVersion: 1,
+    } as never);
+  });
+
+  afterEach(async () => {
+    for (const tree of mountedTrees) {
+      await ReactTestRenderer.act(async () => tree.unmount());
+    }
+    queryClient.clear();
   });
 
   it('restores cached user session from AsyncStorage on offline cold start without crashing', async () => {
@@ -76,11 +102,13 @@ describe('AuthContext Offline & Cache Isolation Lifecycle', () => {
 
     let authState: ReturnType<typeof useAuth> | undefined;
     await ReactTestRenderer.act(async () => {
-      ReactTestRenderer.create(
-        <AuthProvider>
-          <TestConsumer onAuth={(a) => { authState = a; }} />
-        </AuthProvider>
-      );
+      mountedTrees.push(ReactTestRenderer.create(
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <TestConsumer onAuth={(a) => { authState = a; }} />
+          </AuthProvider>
+        </QueryClientProvider>
+      ));
     });
 
     expect(authState?.isAuthenticated).toBe(true);
@@ -107,11 +135,13 @@ describe('AuthContext Offline & Cache Isolation Lifecycle', () => {
 
     let authState: ReturnType<typeof useAuth> | undefined;
     await ReactTestRenderer.act(async () => {
-      ReactTestRenderer.create(
-        <AuthProvider>
-          <TestConsumer onAuth={(a) => { authState = a; }} />
-        </AuthProvider>
-      );
+      mountedTrees.push(ReactTestRenderer.create(
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <TestConsumer onAuth={(a) => { authState = a; }} />
+          </AuthProvider>
+        </QueryClientProvider>
+      ));
     });
 
     expect(authState?.isAuthenticated).toBe(false);
@@ -138,11 +168,13 @@ describe('AuthContext Offline & Cache Isolation Lifecycle', () => {
 
     let authState: ReturnType<typeof useAuth> | undefined;
     await ReactTestRenderer.act(async () => {
-      ReactTestRenderer.create(
-        <AuthProvider>
-          <TestConsumer onAuth={(a) => { authState = a; }} />
-        </AuthProvider>
-      );
+      mountedTrees.push(ReactTestRenderer.create(
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <TestConsumer onAuth={(a) => { authState = a; }} />
+          </AuthProvider>
+        </QueryClientProvider>
+      ));
     });
 
     await ReactTestRenderer.act(async () => {
@@ -176,11 +208,13 @@ describe('AuthContext Offline & Cache Isolation Lifecycle', () => {
 
     let authState: ReturnType<typeof useAuth> | undefined;
     await ReactTestRenderer.act(async () => {
-      ReactTestRenderer.create(
-        <AuthProvider>
-          <TestConsumer onAuth={(a) => { authState = a; }} />
-        </AuthProvider>
-      );
+      mountedTrees.push(ReactTestRenderer.create(
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <TestConsumer onAuth={(a) => { authState = a; }} />
+          </AuthProvider>
+        </QueryClientProvider>
+      ));
     });
 
     await ReactTestRenderer.act(async () => {

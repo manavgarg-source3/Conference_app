@@ -1,18 +1,18 @@
+import { AppText as Text } from '../../components/AppText';
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   FlatList,
   TouchableOpacity,
   RefreshControl,
-  Platform,
+  Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useAuth } from '../../features/auth/AuthContext';
+import { useAuth, isMembershipStaffEligible } from '../../features/auth/AuthContext';
 import { Card, Badge, Header } from '../../components';
-import { colors, spacing, borderRadius, typography } from '../../theme';
+import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import type { RootStackParamList } from '../../types/navigation';
 import type { ConferenceMembership } from '../../types/conference';
 
@@ -21,6 +21,8 @@ interface ConferencesScreenProps {
 }
 
 export const ConferencesScreen: React.FC<ConferencesScreenProps> = ({ navigation }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { user, memberships, logout, selectConference, refreshCurrentUser } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -35,10 +37,19 @@ export const ConferencesScreen: React.FC<ConferencesScreenProps> = ({ navigation
 
   const handleSelectConference = (item: ConferenceMembership) => {
     selectConference(item.id);
-    navigation.navigate('ConferenceDashboard', {
-      membershipId: item.id,
-      conferenceEditionId: item.conferenceEditionId,
-    });
+
+    // Authoritative backend-derived check: route active staff to Staff Portal, participants to Participant Dashboard
+    if (isMembershipStaffEligible(item)) {
+      navigation.navigate('AdminDashboard', {
+        membershipId: item.id,
+        conferenceEditionId: item.conferenceEditionId,
+      });
+    } else {
+      navigation.navigate('ConferenceDashboard', {
+        membershipId: item.id,
+        conferenceEditionId: item.conferenceEditionId,
+      });
+    }
   };
 
   const formatDateRange = (start: string, end: string) => {
@@ -94,6 +105,9 @@ export const ConferencesScreen: React.FC<ConferencesScreenProps> = ({ navigation
             </View>
 
             <View style={styles.rolesRow}>
+              {isMembershipStaffEligible(item) && (
+                <Badge label="Staff Portal" variant="primary" />
+              )}
               {roles.map((r) => (
                 <Badge key={r.code} label={r.name} variant="neutral" />
               ))}
@@ -140,7 +154,7 @@ export const ConferencesScreen: React.FC<ConferencesScreenProps> = ({ navigation
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

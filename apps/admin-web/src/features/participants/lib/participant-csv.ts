@@ -85,11 +85,12 @@ export function validateParticipantCsvRows(rows: ParsedParticipantCsvRow[]): Val
     if (!parsed.success) {
       return { rowNumber, errorFields: [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'row')))], errorCode: 'ROW_INVALID' };
     }
+    const regId = (parsed.data.registrationId ?? '').toUpperCase();
     const input: CreateParticipantInput = {
       name: parsed.data.name,
       email: parsed.data.email,
-      registrationId: parsed.data.registrationId.toUpperCase(),
-      participantCategory: parsed.data.participantCategory,
+      ...(regId ? { registrationId: regId } : {}),
+      ...(parsed.data.participantCategory ? { participantCategory: parsed.data.participantCategory } : {}),
       ...(parsed.data.phone ? { phone: parsed.data.phone } : {}),
       ...(parsed.data.affiliation ? { affiliation: parsed.data.affiliation } : {}),
       ...(parsed.data.designation ? { designation: parsed.data.designation } : {}),
@@ -100,8 +101,10 @@ export function validateParticipantCsvRows(rows: ParsedParticipantCsvRow[]): Val
     let errorCode: string | undefined;
     if (emails.has(email)) errorCode = 'DUPLICATE_EMAIL_IN_FILE';
     else emails.add(email);
-    if (registrationIds.has(input.registrationId)) errorCode = 'DUPLICATE_REGISTRATION_ID_IN_FILE';
-    else registrationIds.add(input.registrationId);
+    if (regId) {
+      if (registrationIds.has(regId)) errorCode = 'DUPLICATE_REGISTRATION_ID_IN_FILE';
+      else registrationIds.add(regId);
+    }
     return { rowNumber, input, errorFields: errorCode ? [errorCode] : [], ...(errorCode ? { errorCode } : {}) };
   });
 }

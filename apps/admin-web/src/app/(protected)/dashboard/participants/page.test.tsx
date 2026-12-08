@@ -14,6 +14,12 @@ vi.mock('@/components/providers/session-provider', () => ({
 
 vi.mock('@/features/participants/hooks/use-participants', () => ({
   useParticipantsQuery: vi.fn(),
+  useNextRegistrationIdQuery: () => ({ data: { prefix: 'IIIC27', previewRegistrationId: 'IIIC27-00001' } }),
+  useParticipantCategoriesQuery: () => ({ data: [], isLoading: false }),
+  useCreateCategoryMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateCategoryMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteCategoryMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateParticipantProfileMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCreateParticipantMutation: () => ({
     mutateAsync: vi.fn(),
     isPending: false,
@@ -162,6 +168,6 @@ describe('ParticipantsDirectoryPage', () => {
     fireEvent.click(createBtn);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Create Participant' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Add Participant' })).toBeInTheDocument();
   });
 });

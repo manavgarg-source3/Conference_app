@@ -18,6 +18,8 @@ vi.mock('@/features/participants/hooks/use-participants', () => ({
   useUpdateParticipantProfileMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useResendParticipantInvitationMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useRevokeParticipantMembershipMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRevokeAccountMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useReactivateAccountMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 describe('ParticipantDetailPage', () => {

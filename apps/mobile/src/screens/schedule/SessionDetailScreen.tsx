@@ -1,17 +1,17 @@
+import { AppText as Text } from '../../components/AppText';
 import React, { useMemo } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   Image,
+  TouchableOpacity
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Card, Badge, Button, OfflineBanner } from '../../components';
-import { colors, spacing, borderRadius, typography } from '../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useConferenceSchedule } from '../../features/schedule/hooks/useSchedule';
 import { useBookmarks } from '../../features/schedule/hooks/useBookmarks';
@@ -21,6 +21,8 @@ import {
   getSessionTimingState,
 } from '../../features/schedule/utils/timezone';
 import { detectScheduleConflicts } from '../../features/schedule/utils/conflict-detector';
+import { useSessionSurvey } from '../../features/surveys/hooks/useSurveys';
+import { resolveSessionRoomLocation } from '../../features/map/config/map-config';
 import type { RootStackParamList } from '../../types/navigation';
 
 interface SessionDetailScreenProps {
@@ -32,6 +34,8 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
   navigation,
   route,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const { conferenceEditionId, sessionId, sessionTitle } = route.params;
   const { memberships } = useAuth();
 
@@ -42,6 +46,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
   const timeZone = conference?.timezone || 'UTC';
 
   const { allSessions } = useConferenceSchedule(conferenceEditionId);
+  const { data: sessionSurvey } = useSessionSurvey(conferenceEditionId, sessionId);
   const {
     bookmarkedSessionIds,
     isBookmarked,
@@ -146,17 +151,44 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
 
           {/* Room & Venue */}
           {session.room?.name ? (
-            <View style={styles.infoRow}>
-              <Text style={styles.infoIcon}>📍</Text>
-              <View>
-                <Text style={styles.infoPrimary}>
-                  {session.room.name}
-                  {session.room.roomCode ? ` (${session.room.roomCode})` : ''}
-                </Text>
-                {session.room.venueName ? (
-                  <Text style={styles.infoSecondary}>{session.room.venueName}</Text>
-                ) : null}
+            <View style={styles.roomLocationRow}>
+              <View style={styles.infoRowLeft}>
+                <Text style={styles.infoIcon}>📍</Text>
+                <View>
+                  <Text style={styles.infoPrimary}>
+                    {session.room.name}
+                    {session.room.roomCode ? ` (${session.room.roomCode})` : ''}
+                  </Text>
+                  {session.room.venueName ? (
+                    <Text style={styles.infoSecondary}>{session.room.venueName}</Text>
+                  ) : null}
+                </View>
               </View>
+              <TouchableOpacity
+                style={styles.viewOnMapBtn}
+                onPress={() => {
+                  const r = session.room!;
+                  const lat = Number(r.latitude || r.building?.latitude || r.venue?.latitude || 28.6139);
+                  const lng = Number(r.longitude || r.building?.longitude || r.venue?.longitude || 77.209);
+                  navigation.navigate('ConferenceMap', {
+                    conferenceEditionId,
+                    focusLocation: {
+                      latitude: lat,
+                      longitude: lng,
+                      title: r.name,
+                      subtitle: `${r.venueName || 'Campus'} · ${r.roomCode || ''}`,
+                      category: 'room',
+                      floorPlanUrl: r.floor?.floorPlanUrl || r.building?.floorPlanUrl || null,
+                      indoorX: r.indoorX != null ? Number(r.indoorX) : null,
+                      indoorY: r.indoorY != null ? Number(r.indoorY) : null,
+                    },
+                  });
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="View session room on campus map"
+              >
+                <Text style={styles.viewOnMapText}>🗺️ View on Map</Text>
+              </TouchableOpacity>
             </View>
           ) : null}
         </Card>
@@ -187,6 +219,22 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
           onPress={() => toggleBookmark(session.id)}
           style={styles.bookmarkActionBtn}
         />
+
+        {/* Session Feedback Button if feedback survey exists */}
+        {sessionSurvey ? (
+          <Button
+            title={sessionSurvey.isCompleted ? '✓ Session Feedback Submitted' : '📝 Provide Session Feedback'}
+            variant={sessionSurvey.isCompleted ? 'outline' : 'primary'}
+            onPress={() =>
+              navigation.navigate('SurveyDetail', {
+                conferenceEditionId,
+                surveyId: sessionSurvey.id,
+                surveyTitle: sessionSurvey.title,
+              })
+            }
+            style={styles.sessionFeedbackBtn}
+          />
+        ) : null}
 
         {/* Description / Abstract */}
         <Card style={styles.sectionCard}>
@@ -250,7 +298,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -278,6 +326,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     marginBottom: spacing.sm,
+  },
+  roomLocationRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  infoRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  viewOnMapBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: colors.primaryLight,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  viewOnMapText: {
+    ...typography.caption,
+    fontWeight: '700',
+    color: colors.primary,
+    fontSize: 11,
   },
   infoIcon: {
     fontSize: 16,
@@ -328,6 +401,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   bookmarkActionBtn: {
+    marginBottom: spacing.md,
+  },
+  sessionFeedbackBtn: {
     marginBottom: spacing.md,
   },
   sectionCard: {

@@ -1,14 +1,12 @@
 import { apiRequest } from '@/lib/api/client';
 import type {
   AssignSpeakerInput,
-  CreateRoomInput,
   CreateSessionInput,
   CreateTrackInput,
-  CreateVenueInput,
   EligibleSpeaker,
   ProgrammeOverview,
   ProgrammeTrack,
-  Room,
+  PublishingHistoryEntry,
   ScheduleViewResult,
   SessionDetail,
   SessionDirectoryPage,
@@ -58,57 +56,14 @@ export const programmeApi = {
     );
   },
 
-  // Venues & Rooms
-  async listVenues(accessToken: string, editionId: string, signal?: AbortSignal): Promise<Venue[]> {
+  // Shared Venues & Rooms (Read-only; master data owned by Venues module)
+  async listVenues(accessToken: string, editionId: string, activeOnly = false, signal?: AbortSignal): Promise<Venue[]> {
+    const qs = activeOnly ? '?activeOnly=true' : '';
     const res = await apiRequest<{ venues: Venue[] }>(
-      `/admin/conferences/${encodeURIComponent(editionId)}/programme/venues`,
+      `/admin/conferences/${encodeURIComponent(editionId)}/programme/venues${qs}`,
       { method: 'GET', headers: { Authorization: `Bearer ${accessToken}` }, signal },
     );
     return res.venues;
-  },
-
-  async createVenue(accessToken: string, editionId: string, input: CreateVenueInput): Promise<Venue> {
-    return apiRequest<Venue>(
-      `/admin/conferences/${encodeURIComponent(editionId)}/programme/venues`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      },
-    );
-  },
-
-  async updateVenue(accessToken: string, editionId: string, venueId: string, input: Partial<CreateVenueInput>): Promise<Venue> {
-    return apiRequest<Venue>(
-      `/admin/conferences/${encodeURIComponent(editionId)}/programme/venues/${encodeURIComponent(venueId)}`,
-      {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      },
-    );
-  },
-
-  async createRoom(accessToken: string, editionId: string, venueId: string, input: CreateRoomInput): Promise<Room> {
-    return apiRequest<Room>(
-      `/admin/conferences/${encodeURIComponent(editionId)}/programme/venues/${encodeURIComponent(venueId)}/rooms`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      },
-    );
-  },
-
-  async updateRoom(accessToken: string, editionId: string, roomId: string, input: Partial<CreateRoomInput>): Promise<Room> {
-    return apiRequest<Room>(
-      `/admin/conferences/${encodeURIComponent(editionId)}/programme/rooms/${encodeURIComponent(roomId)}`,
-      {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      },
-    );
   },
 
   // Sessions
@@ -118,10 +73,12 @@ export const programmeApi = {
     if (filters.limit) params.set('limit', String(filters.limit));
     if (filters.q?.trim()) params.set('q', filters.q.trim());
     if (filters.trackId) params.set('trackId', filters.trackId);
+    if (filters.venueId) params.set('venueId', filters.venueId);
     if (filters.roomId) params.set('roomId', filters.roomId);
     if (filters.sessionDate) params.set('sessionDate', filters.sessionDate);
     if (filters.status) params.set('status', filters.status);
     if (filters.sessionType) params.set('sessionType', filters.sessionType);
+    if (filters.publishJobStatus) params.set('publishJobStatus', filters.publishJobStatus);
 
     const qs = params.toString();
     return apiRequest<SessionDirectoryPage>(
@@ -168,6 +125,56 @@ export const programmeApi = {
         body: JSON.stringify({ status, reason }),
       },
     );
+  },
+
+  async schedulePublish(accessToken: string, editionId: string, sessionId: string, scheduledPublishAt: string): Promise<SessionRecord> {
+    return apiRequest<SessionRecord>(
+      `/admin/conferences/${encodeURIComponent(editionId)}/programme/sessions/${encodeURIComponent(sessionId)}/schedule-publish`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheduledPublishAt }),
+      },
+    );
+  },
+
+  async cancelScheduledPublish(accessToken: string, editionId: string, sessionId: string): Promise<SessionRecord> {
+    return apiRequest<SessionRecord>(
+      `/admin/conferences/${encodeURIComponent(editionId)}/programme/sessions/${encodeURIComponent(sessionId)}/cancel-schedule`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+  },
+
+  async publishNow(accessToken: string, editionId: string, sessionId: string): Promise<SessionRecord> {
+    return apiRequest<SessionRecord>(
+      `/admin/conferences/${encodeURIComponent(editionId)}/programme/sessions/${encodeURIComponent(sessionId)}/publish-now`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+  },
+
+  async unpublishSession(accessToken: string, editionId: string, sessionId: string, reason?: string): Promise<SessionRecord> {
+    return apiRequest<SessionRecord>(
+      `/admin/conferences/${encodeURIComponent(editionId)}/programme/sessions/${encodeURIComponent(sessionId)}/unpublish`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      },
+    );
+  },
+
+  async getPublishingHistory(accessToken: string, editionId: string, sessionId: string, signal?: AbortSignal): Promise<PublishingHistoryEntry[]> {
+    const res = await apiRequest<{ history: PublishingHistoryEntry[] }>(
+      `/admin/conferences/${encodeURIComponent(editionId)}/programme/sessions/${encodeURIComponent(sessionId)}/publishing-history`,
+      { method: 'GET', headers: { Authorization: `Bearer ${accessToken}` }, signal },
+    );
+    return res.history;
   },
 
   // Speaker Assignments
@@ -235,6 +242,21 @@ export const programmeApi = {
     return apiRequest<ScheduleViewResult>(
       `/admin/conferences/${encodeURIComponent(editionId)}/programme/schedule?${params.toString()}`,
       { method: 'GET', headers: { Authorization: `Bearer ${accessToken}` }, signal },
+    );
+  },
+
+  async applySessionDelay(
+    accessToken: string,
+    editionId: string,
+    input: import('./programme-types').ApplySessionDelayInput,
+  ): Promise<import('./programme-types').ApplySessionDelayResult> {
+    return apiRequest<import('./programme-types').ApplySessionDelayResult>(
+      `/admin/conferences/${encodeURIComponent(editionId)}/programme/sessions/apply-delay`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      },
     );
   },
 };

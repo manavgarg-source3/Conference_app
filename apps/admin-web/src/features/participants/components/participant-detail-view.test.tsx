@@ -9,16 +9,27 @@ const sampleParticipant: ParticipantDetailRecord = {
   registrationId: 'REG-2027-042',
   name: 'Dr. Jane Smith',
   email: 'jane.smith@mit.edu',
+  phone: '+1 617 555 0100',
   affiliation: 'Massachusetts Institute of Technology',
   designation: 'Principal Researcher',
   department: 'Computer Science & AI',
   country: 'United States',
+  city: 'Cambridge',
+  gender: 'Female',
   participantCategory: 'RESEARCHER',
+  categoryId: null,
+  categoryColor: null,
+  registrationType: 'PARTICIPANT',
   membershipStatus: 'ACTIVE',
   accountStatus: 'ACTIVE',
   activationStatus: 'ACTIVATED',
+  invitationStatus: 'SENT',
   createdAt: '2026-03-01T12:00:00.000Z',
-  invitation: { status: 'SENT', expiresAt: '2026-03-04T12:00:00.000Z', lastDeliveryStatus: 'SENT' },
+  avatarUrl: null,
+  joinedAt: '2026-03-01T12:00:00.000Z',
+  lastLoginAt: null,
+  invitation: { status: 'SENT', expiresAt: '2026-03-04T12:00:00.000Z', sentAt: '2026-03-01T12:00:00.000Z', lastDeliveryStatus: 'SENT' },
+  attendance: { eventCheckedIn: false, eventCheckedInAt: null, sessionsAttendedCount: 0 },
 };
 
 describe('ParticipantDetailView', () => {
@@ -66,8 +77,7 @@ describe('ParticipantDetailView', () => {
       />,
     );
 
-    expect(screen.getByText(/The participant has not completed account activation/i)).toBeInTheDocument();
-    expect(screen.getAllByText('SENT').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('Last delivery result')?.parentElement).toHaveTextContent('SENT');
+    expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Invitation Status')?.parentElement).toHaveTextContent('SENT');
   });
 });

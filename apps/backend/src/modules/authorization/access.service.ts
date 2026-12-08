@@ -6,6 +6,10 @@ import {
   calculateMembershipPermissions,
   resolveAuthorizationContext,
 } from './authorization.service.js';
+import {
+  buildCategorizedPermissionCatalog,
+  getPermissionMetadata,
+} from './permission-registry.js';
 import type {
   CreateRoleInput,
   ListAccessUsersQuery,
@@ -827,12 +831,19 @@ export class AccessService {
 
     const enriched = permissions.map((p) => {
       const { module: mod, action } = this.parsePermissionCode(p.code);
+      const reg = getPermissionMetadata(p.code);
       return {
         id: p.id,
+        key: p.code,
         code: p.code,
-        description: p.description,
+        name: reg?.name ?? p.code,
+        description: reg?.description ?? p.description,
+        category: reg?.category ?? 'Management',
         module: mod,
         action,
+        riskLevel: reg?.riskLevel ?? 'LOW',
+        assignableToStaff: reg?.assignableToStaff ?? true,
+        deprecated: reg?.deprecated ?? false,
       };
     });
 
@@ -868,9 +879,17 @@ export class AccessService {
       permissions: items,
     }));
 
+    const registry = buildCategorizedPermissionCatalog(permissions, {
+      includeDeprecated: false,
+      includeNonAssignable: false,
+      ...(query?.module ? { moduleFilter: query.module } : {}),
+      ...(query?.q ? { search: query.q } : {}),
+    });
+
     return {
       all: filtered,
       categories,
+      registryCategories: registry.categories,
     };
   }
 

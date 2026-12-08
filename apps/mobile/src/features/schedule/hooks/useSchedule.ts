@@ -23,7 +23,9 @@ export function useConferenceSchedule(
     queryKey: scheduleQueryKeys.schedule(conferenceEditionId, params),
     queryFn: () => scheduleApi.getSchedule(conferenceEditionId, params),
     enabled: Boolean(conferenceEditionId),
-    staleTime: 1000 * 60 * 5, // 5 minutes fresh
+    staleTime: 1000 * 60, // 1 minute fresh so venue/room updates propagate promptly
+    refetchOnReconnect: true,
+    refetchOnWindowFocus: true,
   });
 
   // Flattened session array across all date groups

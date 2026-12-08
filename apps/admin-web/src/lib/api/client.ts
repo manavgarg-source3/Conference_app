@@ -29,15 +29,18 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   let payload: unknown;
   try { payload = await response.json(); } catch { throw new ApiError('The server returned an unreadable response.', response.status, 'INVALID_RESPONSE'); }
   if (!response.ok) {
-    const record = payload && typeof payload === 'object' ? payload as { message?: unknown; error?: { code?: unknown; message?: unknown } } : {};
+    const record = payload && typeof payload === 'object' ? payload as { message?: unknown; error?: { code?: unknown; message?: unknown; details?: unknown } } : {};
     const code = typeof record.error?.code === 'string' ? record.error.code : 'REQUEST_FAILED';
     const serverMessage = typeof record.error?.message === 'string' ? record.error.message : undefined;
+    const validationDetails = Array.isArray(record.error?.details)
+      ? record.error.details.map((detail) => detail && typeof detail === 'object' && 'message' in detail && typeof detail.message === 'string' ? detail.message : '').filter(Boolean).join(' ')
+      : '';
     const message = code === 'AUTHENTICATION_FAILED'
       ? 'We could not sign you in. Check your details and try again.'
       : code === 'FORBIDDEN'
         ? 'You do not have permission to complete this action.'
         : code === 'VALIDATION_ERROR'
-          ? 'Check the information provided and try again.'
+        ? validationDetails || 'Check the information provided and try again.'
           : code === 'RATE_LIMITED'
             ? 'Too many requests. Please wait and try again.'
             : (serverMessage || 'The request could not be completed.');

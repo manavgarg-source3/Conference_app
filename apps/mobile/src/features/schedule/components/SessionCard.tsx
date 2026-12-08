@@ -1,12 +1,12 @@
+import { AppText as Text } from '../../../components/AppText';
 import React from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
-  StyleSheet,
+  StyleSheet
 } from 'react-native';
 import { Card, Badge } from '../../../components';
-import { colors, spacing, borderRadius, typography } from '../../../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import {
   formatSessionTimeRange,
   getSessionTimingState,
@@ -30,6 +30,8 @@ export const SessionCard: React.FC<SessionCardProps> = ({
   onToggleBookmark,
   onPress,
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   const timeRange = formatSessionTimeRange(
     session.startTime,
     session.endTime,
@@ -37,16 +39,21 @@ export const SessionCard: React.FC<SessionCardProps> = ({
   );
 
   const timingState = getSessionTimingState(session.startTime, session.endTime);
+  const isCancelled = session.status === 'CANCELLED';
 
   const statusBadgeVariant =
-    timingState === 'in_progress'
+    isCancelled
+      ? 'error'
+      : timingState === 'in_progress'
       ? 'success'
       : timingState === 'completed'
       ? 'neutral'
       : 'primary';
 
   const statusLabel =
-    timingState === 'in_progress'
+    isCancelled
+      ? 'Cancelled'
+      : timingState === 'in_progress'
       ? 'Happening Now'
       : timingState === 'completed'
       ? 'Completed'
@@ -80,13 +87,15 @@ export const SessionCard: React.FC<SessionCardProps> = ({
 
           <TouchableOpacity
             onPress={onToggleBookmark}
+            disabled={isCancelled}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             style={[
               styles.bookmarkBtn,
               isBookmarked && styles.bookmarkBtnActive,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={
+            accessibilityState={{ disabled: isCancelled }}
+            accessibilityLabel={isCancelled ? `${session.title} is cancelled` :
               isBookmarked
                 ? `Remove bookmark for ${session.title}`
                 : `Bookmark ${session.title}`
@@ -159,7 +168,7 @@ export const SessionCard: React.FC<SessionCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   card: {
     padding: spacing.md,
     marginBottom: spacing.md,

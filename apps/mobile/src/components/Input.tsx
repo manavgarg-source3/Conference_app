@@ -1,12 +1,11 @@
+import { AppText as Text, AppTextInput as TextInput } from './AppText';
 import React from 'react';
 import {
   View,
-  Text,
-  TextInput,
   StyleSheet,
-  TextInputProps,
+  TextInputProps
 } from 'react-native';
-import { colors, spacing, borderRadius, typography } from '../theme';
+import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -21,6 +20,8 @@ export const Input: React.FC<InputProps> = ({
   style,
   ...rest
 }) => {
+  const { colors, typography } = useAppTheme();
+  const styles = createStyles(colors, typography);
   return (
     <View style={styles.container}>
       {Boolean(label) && <Text style={styles.label}>{label}</Text>}
@@ -38,7 +39,7 @@ export const Input: React.FC<InputProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   container: {
     marginBottom: spacing.md,
   },

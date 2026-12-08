@@ -1,7 +1,38 @@
 export type MembershipStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
 export type AccountStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'LOCKED';
 export type ActivationStatus = 'ACTIVATED' | 'PENDING';
-export type InvitationDeliveryStatus = 'SENT' | 'FAILED';
+export type InvitationDeliveryStatus = 'SENT' | 'FAILED' | 'NOT_REQUIRED';
+
+export interface ParticipantCategoryRecord {
+  id: string;
+  conferenceEditionId: string;
+  name: string;
+  code: string;
+  description: string | null;
+  color: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  participantCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateParticipantCategoryInput {
+  name: string;
+  code?: string;
+  description?: string | null;
+  color?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+}
+
+export interface UpdateParticipantCategoryInput {
+  name?: string;
+  description?: string | null;
+  color?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+}
 
 export interface ParticipantDirectoryRecord {
   participantId: string;
@@ -9,14 +40,21 @@ export interface ParticipantDirectoryRecord {
   registrationId: string;
   name: string;
   email: string;
+  phone: string | null;
   affiliation: string | null;
   designation: string | null;
   department: string | null;
   country: string | null;
+  city: string | null;
+  gender: string | null;
   participantCategory: string | null;
+  categoryId: string | null;
+  categoryColor: string | null;
+  registrationType: string;
   membershipStatus: MembershipStatus;
   accountStatus: AccountStatus;
   activationStatus: ActivationStatus;
+  invitationStatus: 'PENDING' | 'SENT' | 'FAILED' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED' | null;
   createdAt: string;
 }
 
@@ -39,19 +77,37 @@ export interface ParticipantDetailData {
 export interface ParticipantInvitationDetails {
   status: 'PENDING' | 'SENT' | 'FAILED' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED' | null;
   expiresAt: string | null;
+  sentAt: string | null;
   lastDeliveryStatus: 'SENT' | 'FAILED' | 'PENDING' | null;
 }
 
+export interface ParticipantAttendanceSummary {
+  eventCheckedIn: boolean;
+  eventCheckedInAt: string | null;
+  sessionsAttendedCount: number;
+}
+
 export interface ParticipantDetailRecord extends ParticipantDirectoryRecord {
+  avatarUrl: string | null;
+  joinedAt: string | null;
+  lastLoginAt: string | null;
   invitation: ParticipantInvitationDetails;
+  attendance: ParticipantAttendanceSummary;
 }
 
 export interface UpdateParticipantProfileInput {
+  name?: string;
+  phone?: string | null;
+  gender?: string | null;
+  city?: string | null;
   affiliation?: string | null;
   designation?: string | null;
   department?: string | null;
   country?: string | null;
+  categoryId?: string | null;
   participantCategory?: string;
+  registrationType?: string;
+  membershipStatus?: MembershipStatus;
 }
 
 export type ParticipantImportRowInput = Record<string, string>;
@@ -96,12 +152,18 @@ export interface CreateParticipantInput {
   name: string;
   email: string;
   phone?: string;
-  registrationId: string;
+  gender?: string;
+  city?: string;
+  registrationId?: string;
   affiliation?: string;
   designation?: string;
   department?: string;
   country?: string;
-  participantCategory: string;
+  categoryId?: string;
+  participantCategory?: string;
+  registrationType?: string;
+  membershipStatus?: 'PENDING' | 'ACTIVE';
+  password?: string;
 }
 
 export interface CreatedParticipant {
@@ -111,7 +173,9 @@ export interface CreatedParticipant {
   name: string;
   email: string;
   participantCategory: string;
-  membershipStatus: 'PENDING';
+  categoryId: string | null;
+  membershipStatus: 'PENDING' | 'ACTIVE';
+  accountStatus: 'PENDING' | 'ACTIVE';
+  creationMethod: 'PASSWORD_CREATED' | 'INVITATION_SENT';
   invitationDeliveryStatus: InvitationDeliveryStatus;
 }
-

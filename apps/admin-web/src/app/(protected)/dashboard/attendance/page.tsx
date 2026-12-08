@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, CalendarDays, CheckCircle2, Clock3, FileBarChart, LogIn, LogOut, QrCode, Search, ShieldAlert, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { useSession } from '@/components/providers/session-provider';
 import { attendanceApi } from '@/features/attendance/api/attendance-api';
+import { subscribeRealtime } from '@/lib/realtime/socket-client';
 
 type AttendanceTab = 'overview' | 'event' | 'sessions' | 'reports';
 
@@ -29,6 +30,15 @@ export default function AttendancePage() {
   const canMarkSessions = hasPermission('attendance.session.mark');
   const canCorrect = hasPermission('attendance.correct');
   const canReport = hasPermission('attendance.report.read');
+
+  useEffect(() => {
+    if (!activeConference?.id || !accessToken || !canReport) return;
+    return subscribeRealtime(accessToken, activeConference.id, 'attendance', ['attendance.checkin.created', 'attendance.checkin.updated', 'attendance.checkout.created', 'attendance.session.count_updated', 'attendance.summary.updated'], () => {
+      void queryClient.invalidateQueries({ queryKey: ['attendance', 'summary', activeConference.id] });
+      void queryClient.invalidateQueries({ queryKey: ['attendance', 'reports', activeConference.id] });
+      void queryClient.invalidateQueries({ queryKey: ['attendance', 'events', activeConference.id] });
+    });
+  }, [activeConference?.id, accessToken, canReport, queryClient]);
 
   const { data: summary, isLoading, isError } = useQuery({
     queryKey: ['attendance', 'summary', activeConference?.id, accessToken],

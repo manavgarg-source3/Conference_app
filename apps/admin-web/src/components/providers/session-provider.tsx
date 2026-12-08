@@ -97,13 +97,6 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
     return permissions.has(permission);
   }, [permissions]);
 
-  const setActiveConference = useCallback((conferenceEditionId: string) => {
-    const exists = memberships.some((m) => m.conference.id === conferenceEditionId);
-    if (exists) {
-      setActiveConferenceId(conferenceEditionId);
-    }
-  }, [memberships]);
-
   const applyCurrentUser = useCallback((data: CurrentUserResult) => {
     setUser(data.user);
     setSession(data.session);
@@ -112,6 +105,26 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
       setActiveConferenceId(data.memberships[0].conference.id);
     }
   }, [activeConferenceId]);
+
+  const setActiveConference = useCallback((conferenceEditionId: string) => {
+    const exists = memberships.some((m) => m.conference.id === conferenceEditionId);
+    if (exists) {
+      setActiveConferenceId(conferenceEditionId);
+      if (accessToken) {
+        // Re-evaluate authoritative server permissions on edition switch
+        void authApi
+          .me(accessToken)
+          .then((fresh) => {
+            setUser(fresh.user);
+            setSession(fresh.session);
+            setMemberships(fresh.memberships);
+          })
+          .catch(() => {
+            // Retain existing membership snapshot if transient network failure occurs
+          });
+      }
+    }
+  }, [memberships, accessToken]);
 
   const refreshSession = useCallback(async (): Promise<boolean> => {
     if (inFlightRefreshPromise) {
