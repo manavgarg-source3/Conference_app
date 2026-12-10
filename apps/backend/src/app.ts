@@ -139,6 +139,8 @@ export function createApp(
   const helpdeskService = authentication.helpdeskService ?? new HelpdeskService(client, notificationService);
   const certificateService = authentication.certificateService ?? new CertificateService(client);
   const app = express();
+  // Render terminates TLS at its edge proxy and forwards one trusted hop.
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(helmet({ ...(env.NODE_ENV === 'production' ? {} : { strictTransportSecurity: false }) }));
   app.use(requestIdMiddleware);
