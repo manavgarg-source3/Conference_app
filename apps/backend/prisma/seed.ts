@@ -17,6 +17,7 @@ if (!databaseUrl?.startsWith('postgresql://')) {
 const localAdminEmail = 'admin@conference.local';
 const localAdminPassword = 'ConferenceAdmin2026!';
 const localDemoParticipants = [
+  { email: 'test@email.com', name: 'Test Participant', password: 'test@123', registrationId: 'DEMO-TEST-2027' },
   { email: 'ukanjilal@ignou.ac.in', name: 'Uma', password: 'uma@12345', registrationId: 'DEMO-UMA-2027' },
   { email: 'archana@ignou.ac.in', name: 'Archana', password: 'archana@12345', registrationId: 'DEMO-ARCHANA-2027' },
 ] as const;

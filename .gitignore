@@ -19,6 +19,12 @@ out/
 !.env.template
 *.pem
 *.key
+*.keystore
+*.jks
+keystore.properties
+apps/mobile/android/keystore.properties
+*.apk
+*.aab
 secrets/
 
 # React Native / Metro / Expo generated files

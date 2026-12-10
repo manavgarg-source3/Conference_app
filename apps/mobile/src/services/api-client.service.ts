@@ -1,19 +1,24 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { APP_CONFIG } from '../config/app.config';
 import { secureStorage } from './secure-storage.service';
 
 const DEFAULT_PORT = 4000;
 const BACKEND_MODE_KEY = '@conference/backend-mode';
 export type BackendMode = 'local' | 'ngrok';
-export const NGROK_BASE_URL = 'https://annie-witnesses-dogs-nascar.trycloudflare.com/api/v1';
+export const NGROK_BASE_URL = APP_CONFIG.PRODUCTION_API_URL;
 export const getLocalBaseUrl = (): string => Platform.OS === 'android'
   ? `http://10.0.2.2:${DEFAULT_PORT}/api/v1`
   : `http://localhost:${DEFAULT_PORT}/api/v1`;
 export const getBaseUrl = (): string => NGROK_BASE_URL;
 
-export const getBackendMode = async (): Promise<BackendMode> =>
-  (await AsyncStorage.getItem(BACKEND_MODE_KEY)) === 'local' ? 'local' : 'ngrok';
+export const getBackendMode = async (): Promise<BackendMode> => {
+  if (typeof __DEV__ !== 'undefined' && !__DEV__) {
+    return 'ngrok';
+  }
+  return (await AsyncStorage.getItem(BACKEND_MODE_KEY)) === 'local' ? 'local' : 'ngrok';
+};
 
 export const setBackendMode = async (mode: BackendMode): Promise<void> => {
   await AsyncStorage.setItem(BACKEND_MODE_KEY, mode);
@@ -21,7 +26,7 @@ export const setBackendMode = async (mode: BackendMode): Promise<void> => {
 
 export const apiClient = axios.create({
   baseURL: getBaseUrl(),
-  timeout: 15000,
+  timeout: APP_CONFIG.REQUEST_TIMEOUT_MS,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -54,8 +59,9 @@ export const setOnLogoutCallback = (cb: () => void) => {
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const backendMode = await getBackendMode();
-    config.baseURL = backendMode === 'ngrok' ? NGROK_BASE_URL : getLocalBaseUrl();
-    if (backendMode === 'ngrok') {
+    const resolvedBaseUrl = backendMode === 'ngrok' ? NGROK_BASE_URL : getLocalBaseUrl();
+    config.baseURL = resolvedBaseUrl;
+    if (resolvedBaseUrl.includes('ngrok')) {
       config.headers.set('ngrok-skip-browser-warning', 'true');
     }
     if (config.url?.startsWith('/api/v1')) {
