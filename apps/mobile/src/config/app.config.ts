@@ -6,6 +6,6 @@
  * and rebuild the release APK/AAB.
  */
 export const APP_CONFIG = {
-  PRODUCTION_API_URL: 'https://annie-witnesses-dogs-nascar.trycloudflare.com/api/v1',
+  PRODUCTION_API_URL: 'https://conference-app-1.onrender.com/api/v1',
   REQUEST_TIMEOUT_MS: 15000,
 } as const;
