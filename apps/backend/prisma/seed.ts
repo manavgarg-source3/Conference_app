@@ -28,7 +28,7 @@ const localDemoSpeaker = {
   registrationId: 'SPEAKER-MOHIT-GARG-2027',
 } as const;
 
-const seedPlatform = async (tx: Prisma.TransactionClient) => {
+export const seedPlatform = async (tx: Prisma.TransactionClient) => {
   const organization = await tx.organization.upsert({
     where: { slug: 'ignou' },
     update: { name: 'Indira Gandhi National Open University', website: 'https://www.ignou.ac.in' },
