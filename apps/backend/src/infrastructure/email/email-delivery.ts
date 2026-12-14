@@ -252,7 +252,8 @@ export class FallbackEmailDelivery implements EmailDelivery {
         return;
       } catch (error) {
         lastError = error;
-        console.warn(`[email] ${provider.name} invitation delivery failed, trying fallback`);
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`[email] ${provider.name} invitation delivery failed (${reason}), trying fallback`);
       }
     }
 
@@ -273,7 +274,8 @@ export class FallbackEmailDelivery implements EmailDelivery {
         return await provider.delivery.sendCertificateEmail(message);
       } catch (error) {
         lastError = error;
-        console.warn(`[email] ${provider.name} certificate delivery failed, trying fallback`);
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`[email] ${provider.name} certificate delivery failed (${reason}), trying fallback`);
       }
     }
 
