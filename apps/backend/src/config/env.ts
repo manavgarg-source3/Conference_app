@@ -51,6 +51,9 @@ export const envSchema = z.object({
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']).default('info'),
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(10000),
   EMAIL_DELIVERY_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  EMAIL_FALLBACK_TO_LOCAL_ON_ERROR: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  RESEND_API_KEY: z.string().trim().min(1).optional(),
+  RESEND_FROM: z.string().trim().min(1).optional(),
   SMTP_HOST: z.string().trim().min(1).optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
@@ -64,10 +67,10 @@ export const envSchema = z.object({
   FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
   FIREBASE_SERVICE_ACCOUNT_PATH: z.string().min(1).optional(),
 }).superRefine((value, context) => {
-  if (value.EMAIL_DELIVERY_ENABLED) {
+  if (value.EMAIL_DELIVERY_ENABLED && !value.RESEND_API_KEY) {
     for (const field of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'] as const) {
       if (!value[field]) {
-        context.addIssue({ code: 'custom', path: [field], message: `${field} is required when email delivery is enabled` });
+        context.addIssue({ code: 'custom', path: [field], message: `${field} is required when email delivery is enabled without RESEND_API_KEY` });
       }
     }
   }
