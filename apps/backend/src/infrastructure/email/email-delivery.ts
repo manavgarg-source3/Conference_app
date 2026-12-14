@@ -163,6 +163,83 @@ export class UnconfiguredEmailDelivery implements EmailDelivery {
   }
 }
 
+export class BrevoEmailDelivery implements EmailDelivery {
+  constructor(
+    private readonly apiKey: string,
+    private readonly fromEmail: string,
+    private readonly fromName: string,
+  ) {}
+
+  private async postEmail(payload: Record<string, unknown>): Promise<{ messageId?: string }> {
+    let response: Response;
+    try {
+      response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': this.apiKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Network error';
+      throw new AppError(`Brevo email request failed: ${reason}`, 503, 'EMAIL_DELIVERY_UNAVAILABLE');
+    }
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => '');
+      throw new AppError(
+        `Brevo API rejected email (${response.status}): ${errorText.slice(0, 200)}`,
+        503,
+        'EMAIL_DELIVERY_UNAVAILABLE',
+      );
+    }
+
+    return (await response.json().catch(() => ({}))) as { messageId?: string };
+  }
+
+  async sendInvitation(message: InvitationEmail): Promise<void> {
+    await this.postEmail({
+      sender: { name: this.fromName, email: this.fromEmail },
+      to: [{ email: message.to, name: message.recipientName }],
+      subject: message.subject,
+      textContent: message.text,
+      htmlContent: message.html,
+    });
+  }
+
+  async sendCertificateEmail(message: CertificateEmailMessage): Promise<EmailSendResult> {
+    const attach =
+      message.attachment && message.attachment.content.byteLength <= MAX_EMAIL_PDF_ATTACHMENT_BYTES;
+    const data = await this.postEmail({
+      sender: { name: this.fromName, email: this.fromEmail },
+      to: [{ email: message.to, name: message.recipientName }],
+      subject: message.subject,
+      textContent: message.text,
+      htmlContent: message.html,
+      ...(attach && message.attachment
+        ? {
+            attachment: [
+              {
+                name: message.attachment.filename,
+                content: message.attachment.content.toString('base64'),
+              },
+            ],
+          }
+        : {}),
+    });
+
+    return {
+      provider: 'brevo',
+      messageId: typeof data.messageId === 'string' ? data.messageId : null,
+      accepted: true,
+      response: 'Accepted by Brevo API',
+    };
+  }
+}
+
 export class ResendEmailDelivery implements EmailDelivery {
   constructor(
     private readonly apiKey: string,
@@ -300,6 +377,15 @@ export function createEmailDelivery(): EmailDelivery {
   }
 
   const providers: Array<{ name: string; delivery: EmailDelivery }> = [];
+  if (env.BREVO_API_KEY) {
+    const brevoFrom = env.BREVO_FROM_EMAIL ?? env.SMTP_FROM ?? env.SMTP_USER;
+    if (brevoFrom) {
+      providers.push({
+        name: 'brevo',
+        delivery: new BrevoEmailDelivery(env.BREVO_API_KEY, brevoFrom, env.BREVO_FROM_NAME),
+      });
+    }
+  }
   if (env.RESEND_API_KEY) {
     const from = env.RESEND_FROM ?? env.SMTP_FROM ?? env.SMTP_USER ?? 'Conference App <onboarding@resend.dev>';
     providers.push({ name: 'resend', delivery: new ResendEmailDelivery(env.RESEND_API_KEY, from) });

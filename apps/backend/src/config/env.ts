@@ -52,6 +52,9 @@ export const envSchema = z.object({
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(10000),
   EMAIL_DELIVERY_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
   EMAIL_FALLBACK_TO_LOCAL_ON_ERROR: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  BREVO_API_KEY: z.string().trim().min(1).optional(),
+  BREVO_FROM_EMAIL: z.string().trim().email().optional(),
+  BREVO_FROM_NAME: z.string().trim().min(1).default('Conference App'),
   RESEND_API_KEY: z.string().trim().min(1).optional(),
   RESEND_FROM: z.string().trim().min(1).optional(),
   SMTP_HOST: z.string().trim().min(1).optional(),
@@ -67,12 +70,15 @@ export const envSchema = z.object({
   FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
   FIREBASE_SERVICE_ACCOUNT_PATH: z.string().min(1).optional(),
 }).superRefine((value, context) => {
-  if (value.EMAIL_DELIVERY_ENABLED && !value.RESEND_API_KEY) {
+  if (value.EMAIL_DELIVERY_ENABLED && !value.RESEND_API_KEY && !value.BREVO_API_KEY) {
     for (const field of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'] as const) {
       if (!value[field]) {
-        context.addIssue({ code: 'custom', path: [field], message: `${field} is required when email delivery is enabled without RESEND_API_KEY` });
+        context.addIssue({ code: 'custom', path: [field], message: `${field} is required when email delivery is enabled without BREVO_API_KEY or RESEND_API_KEY` });
       }
     }
+  }
+  if (value.EMAIL_DELIVERY_ENABLED && value.BREVO_API_KEY && !value.BREVO_FROM_EMAIL && !value.SMTP_FROM && !value.SMTP_USER) {
+    context.addIssue({ code: 'custom', path: ['BREVO_FROM_EMAIL'], message: 'BREVO_FROM_EMAIL (or SMTP_FROM/SMTP_USER) is required when BREVO_API_KEY is set' });
   }
   const accessTtl = durationSeconds(value.ACCESS_TOKEN_TTL);
   if (accessTtl < 300 || accessTtl > 900) {
