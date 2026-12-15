@@ -34,6 +34,7 @@ export type ParticipantSessionValue = {
   activeConference: ParticipantConferenceEdition | null;
   login: (input: ParticipantLoginInput) => Promise<void>;
   logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
   selectConference: (membershipId: string) => void;
   refreshCurrentUser: () => Promise<void>;
 };
@@ -207,6 +208,11 @@ export function ParticipantSessionProvider({ children }: Readonly<{ children: Re
     }
   }, [clearSessionState]);
 
+  const logoutAll = useCallback(async () => {
+    await participantAuthApi.logoutAll();
+    clearSessionState();
+  }, [clearSessionState]);
+
   const selectConference = useCallback(
     (membershipId: string) => {
       const target = memberships.find((m) => m.id === membershipId);
@@ -246,6 +252,7 @@ export function ParticipantSessionProvider({ children }: Readonly<{ children: Re
       activeConference,
       login,
       logout,
+      logoutAll,
       selectConference,
       refreshCurrentUser,
     }),
@@ -258,6 +265,7 @@ export function ParticipantSessionProvider({ children }: Readonly<{ children: Re
       activeConference,
       login,
       logout,
+      logoutAll,
       selectConference,
       refreshCurrentUser,
     ],

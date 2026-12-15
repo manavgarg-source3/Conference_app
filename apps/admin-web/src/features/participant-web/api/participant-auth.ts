@@ -5,6 +5,7 @@ export type ParticipantUser = {
   email: string;
   name: string;
   phone?: string | null;
+  avatarUrl?: string | null;
   status: string;
   emailVerified: boolean;
 };
@@ -123,6 +124,14 @@ export const participantAuthApi = {
 
   logout(signal?: AbortSignal) {
     return participantRequest<void>('/auth/logout', {
+      method: 'POST',
+      body: '{}',
+      signal,
+    });
+  },
+
+  logoutAll(signal?: AbortSignal) {
+    return participantRequest<void>('/auth/logout-all', {
       method: 'POST',
       body: '{}',
       signal,

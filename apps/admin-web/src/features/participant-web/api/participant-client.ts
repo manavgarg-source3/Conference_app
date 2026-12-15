@@ -78,21 +78,19 @@ function normalizeError(status: number, payload: unknown): ParticipantApiError {
   return new ParticipantApiError(message, status, code);
 }
 
-export async function participantRequest<T>(
+async function executeAuthenticatedFetch(
   path: string,
-  init: RequestInit & { skipAuth?: boolean; timeoutMs?: number; unwrapEnvelope?: boolean } = {},
-): Promise<T> {
+  init: RequestInit & { skipAuth?: boolean; timeoutMs?: number },
+  defaultAccept: string,
+): Promise<Response> {
   const normalizedPath = normalizePath(path);
-  const {
-    skipAuth = false,
-    timeoutMs = PARTICIPANT_API_TIMEOUT_MS,
-    unwrapEnvelope = true,
-    ...fetchInit
-  } = init;
+  const { skipAuth = false, timeoutMs = PARTICIPANT_API_TIMEOUT_MS, ...fetchInit } = init;
 
   const execute = async (tokenOverride?: string | null): Promise<Response> => {
     const headers = new Headers(fetchInit.headers);
-    headers.set('Accept', 'application/json');
+    if (!headers.has('Accept')) {
+      headers.set('Accept', defaultAccept);
+    }
     const isFormData = typeof FormData !== 'undefined' && fetchInit.body instanceof FormData;
     if (fetchInit.body && !isFormData && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');
@@ -138,6 +136,16 @@ export async function participantRequest<T>(
     }
   }
 
+  return response;
+}
+
+export async function participantRequest<T>(
+  path: string,
+  init: RequestInit & { skipAuth?: boolean; timeoutMs?: number; unwrapEnvelope?: boolean } = {},
+): Promise<T> {
+  const { unwrapEnvelope = true, ...fetchInit } = init;
+  const response = await executeAuthenticatedFetch(path, fetchInit, 'application/json');
+
   if (response.status === 204) {
     return undefined as T;
   }
@@ -165,4 +173,51 @@ export async function participantRequest<T>(
     throw new ParticipantApiError('The server returned an invalid response.', response.status, 'INVALID_RESPONSE');
   }
   return envelope.data;
+}
+
+export interface ParticipantBinaryResponse {
+  blob: Blob;
+  contentType: string;
+  filename: string | null;
+}
+
+function parseFilenameFromContentDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const utf8Match = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(header);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1]).replace(/["/\\]/g, '');
+    } catch {
+      // fall through
+    }
+  }
+  const plainMatch = /filename\s*=\s*"?([^";]+)"?/i.exec(header);
+  return plainMatch?.[1] ? plainMatch[1].trim().replace(/["/\\]/g, '') : null;
+}
+
+export async function participantRequestBlob(
+  path: string,
+  init: RequestInit & { timeoutMs?: number; accept?: string } = {},
+): Promise<ParticipantBinaryResponse> {
+  const { accept = 'application/pdf', ...fetchInit } = init;
+  const response = await executeAuthenticatedFetch(path, fetchInit, accept);
+
+  if (!response.ok) {
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new ParticipantApiError(
+        'The requested file could not be downloaded.',
+        response.status,
+        'DOWNLOAD_FAILED',
+      );
+    }
+    throw normalizeError(response.status, payload);
+  }
+
+  const contentType = response.headers.get('content-type') || 'application/octet-stream';
+  const filename = parseFilenameFromContentDisposition(response.headers.get('content-disposition'));
+  const blob = await response.blob();
+  return { blob, contentType, filename };
 }

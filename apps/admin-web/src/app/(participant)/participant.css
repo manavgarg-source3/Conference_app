@@ -83,17 +83,19 @@
   box-shadow: var(--p-shadow-card);
 }
 
-.p-input {
-  width: 100%;
-  min-height: 46px;
-  padding: 11px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--p-border);
-  background-color: var(--p-surface);
-  color: var(--p-text-primary);
-  font-size: 16px;
-  line-height: 22px;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+@layer components {
+  .p-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--p-border);
+    background-color: var(--p-surface);
+    color: var(--p-text-primary);
+    font-size: 16px;
+    line-height: 22px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
 }
 
 .p-input::placeholder {
@@ -104,4 +106,28 @@
   outline: none;
   border-color: var(--p-border-focus);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+}
+
+.p-btn-primary {
+  border-radius: 10px;
+  background-color: var(--p-primary);
+  color: var(--p-text-inverse);
+  border: 1px solid var(--p-primary);
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.p-btn-primary:hover:not(:disabled) {
+  background-color: var(--p-primary-dark);
+}
+
+.p-btn-secondary {
+  border-radius: 10px;
+  background-color: var(--p-surface);
+  color: var(--p-text-primary);
+  border: 1px solid var(--p-border);
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.p-btn-secondary:hover:not(:disabled) {
+  background-color: var(--p-surface-subtle);
 }
