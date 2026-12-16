@@ -20,6 +20,7 @@ import {
   type ParticipantSessionInfo,
   type ParticipantUser,
 } from '../api/participant-auth';
+import { unregisterWebPushOnLogout } from '../services/firebase-web-push';
 
 export type ParticipantAuthStatus = 'unknown' | 'authenticated' | 'unauthenticated';
 
@@ -199,6 +200,7 @@ export function ParticipantSessionProvider({ children }: Readonly<{ children: Re
   const logout = useCallback(async () => {
     try {
       if (accessTokenRef.current) {
+        await unregisterWebPushOnLogout();
         await participantAuthApi.logout();
       }
     } catch {
@@ -209,6 +211,9 @@ export function ParticipantSessionProvider({ children }: Readonly<{ children: Re
   }, [clearSessionState]);
 
   const logoutAll = useCallback(async () => {
+    if (accessTokenRef.current) {
+      await unregisterWebPushOnLogout();
+    }
     await participantAuthApi.logoutAll();
     clearSessionState();
   }, [clearSessionState]);

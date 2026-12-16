@@ -286,7 +286,9 @@ describe('Participant Web Step 2F — Notifications & Push Experience', () => {
     expect(
       await screen.findByText('Keynote starts in 5 minutes'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Browser Web Push Unavailable')).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Browser push notifications' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
 
     // Critical: rendering list never prompts Notification permission & never marks read!

@@ -281,7 +281,7 @@ describe('Participant Web Step 2I — Profile, Account Settings & Security', () 
     renderWithClient(<ParticipantPreferencesPage />);
 
     expect(
-      await screen.findByText('Browser Web Push Unavailable'),
+      await screen.findByRole('region', { name: 'Browser push notifications' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Account Settings & Preferences' }),

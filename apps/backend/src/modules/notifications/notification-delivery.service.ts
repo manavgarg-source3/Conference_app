@@ -1,5 +1,6 @@
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { getFirebaseMessaging } from './firebase-admin.js';
+import { buildWebPushConfig, resolveSafeParticipantWebPath } from './webpush-payload.js';
 import { NOTIFICATION_CHANNELS, NOTIFICATION_LIMITS } from './notification.constants.js';
 import type { DeviceTokenService } from './device-token.service.js';
 import type { NotificationPriority, NotificationType } from './notification.types.js';
@@ -69,6 +70,12 @@ export class NotificationDeliveryService {
       }
 
       // Build real FCM Multicast Message
+      const webPath = resolveSafeParticipantWebPath({
+        notificationId,
+        type,
+        data,
+      });
+
       const message: MulticastMessage = {
         tokens,
         notification: {
@@ -80,6 +87,7 @@ export class NotificationDeliveryService {
           notificationId,
           type,
           priority,
+          webPath,
           sentAt: new Date().toISOString(),
           schemaVersion: '1.0',
         },
@@ -101,6 +109,15 @@ export class NotificationDeliveryService {
             },
           },
         },
+        webpush: buildWebPushConfig({
+          notificationId,
+          title,
+          body,
+          type,
+          priority,
+          webPath,
+          conferenceEditionId: data.conferenceEditionId,
+        }),
       };
 
       try {

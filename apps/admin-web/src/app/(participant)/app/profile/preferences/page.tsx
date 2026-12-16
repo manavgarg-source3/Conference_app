@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowLeft,
-  BellOff,
   CheckCircle2,
   Loader2,
   RefreshCw,
@@ -16,6 +15,7 @@ import {
   PreferenceSwitchRow,
   ProfilePageSkeleton,
 } from '@/features/participant-web/components/ProfileComponents';
+import { WebPushSettingsCard } from '@/features/participant-web/components/WebPushSettingsCard';
 import { ParticipantApiError } from '@/features/participant-web/api/participant-client';
 import {
   useParticipantProfile,
@@ -306,26 +306,8 @@ export default function ParticipantPreferencesPage() {
                 </p>
               </div>
 
-              {/* Honest Web Push capability notice */}
-              <div
-                className="flex items-start gap-2.5 rounded-xl border p-3 text-xs"
-                style={{
-                  backgroundColor: 'var(--p-surface-subtle)',
-                  borderColor: 'var(--p-border)',
-                  color: 'var(--p-text-secondary)',
-                }}
-              >
-                <BellOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <div>
-                  <p className="font-semibold" style={{ color: 'var(--p-text-primary)' }}>
-                    Browser Web Push Unavailable
-                  </p>
-                  <p className="mt-0.5 leading-relaxed">
-                    Browser Web Push subscriptions are not supported by this backend. The switches below
-                    save your participant notification category preferences to your server profile.
-                  </p>
-                </div>
-              </div>
+              {/* Real Browser Push Notification Controls */}
+              <WebPushSettingsCard userId={sessionUser?.id} compact />
 
               <div>
                 <PreferenceSwitchRow

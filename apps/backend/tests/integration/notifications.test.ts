@@ -253,6 +253,62 @@ describe('Firebase Cloud Messaging & Push Notification Infrastructure (Phase 1-1
     expect(count).toBe(1);
   });
 
+  it('registers WEB platform token, deactivates stale token on rotation/account switch, and unregisters cleanly by deviceId', async () => {
+    const webDeviceId = `web-pwa-${randomUUID()}`;
+    const webToken1 = `fcm-web-token-v1-${randomUUID()}`;
+    const webToken2 = `fcm-web-token-v2-${randomUUID()}`;
+
+    const reg1 = await request(app())
+      .post('/api/v1/me/devices/register')
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({
+        token: webToken1,
+        platform: 'WEB',
+        deviceId: webDeviceId,
+        deviceName: 'Chrome Desktop PWA',
+        appVersion: 'pwa-web',
+      });
+
+    expect(reg1.status).toBe(200);
+    expect(reg1.body.device.platform).toBe('WEB');
+    expect(reg1.body.device.deviceId).toBe(webDeviceId);
+
+    // Token rotation or account switch on same browser deactivates previous WEB token for that deviceId
+    const reg2 = await request(app())
+      .post('/api/v1/me/devices/register')
+      .set('Authorization', `Bearer ${user2Token}`)
+      .send({
+        token: webToken2,
+        platform: 'WEB',
+        deviceId: webDeviceId,
+        deviceName: 'Chrome Desktop PWA',
+      });
+
+    expect(reg2.status).toBe(200);
+    const oldRow = await db.deviceToken.findUnique({ where: { token: webToken1 } });
+    const newRow = await db.deviceToken.findUnique({ where: { token: webToken2 } });
+    expect(oldRow?.isActive).toBe(false);
+    expect(newRow?.isActive).toBe(true);
+    expect(newRow?.userId).toBe(user2Id);
+
+    // User 1 cannot delete User 2's WEB device
+    const crossUserDelete = await request(app())
+      .delete(`/api/v1/me/devices/${encodeURIComponent(webDeviceId)}`)
+      .set('Authorization', `Bearer ${user1Token}`);
+    expect(crossUserDelete.status).toBe(200);
+    expect(crossUserDelete.body.count).toBe(0);
+
+    // User 2 unregisters own browser cleanly by deviceId
+    const ownDelete = await request(app())
+      .delete(`/api/v1/me/devices/${encodeURIComponent(webDeviceId)}`)
+      .set('Authorization', `Bearer ${user2Token}`);
+    expect(ownDelete.status).toBe(200);
+    expect(ownDelete.body.count).toBe(1);
+
+    const afterDelete = await db.deviceToken.findUnique({ where: { token: webToken2 } });
+    expect(afterDelete?.isActive).toBe(false);
+  });
+
   it('reassigns token to new user on account switch preventing notification leakage', async () => {
     const sharedToken = `fcm-token-shared-device-${randomUUID()}`;
 

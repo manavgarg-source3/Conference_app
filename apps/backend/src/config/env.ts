@@ -39,6 +39,7 @@ export const envSchema = z.object({
   REFRESH_TOKEN_TTL: durationSchema.default('30d'),
   INVITATION_TTL: durationSchema.default('72h'),
   ACTIVATION_BASE_URL: z.string().url().default('http://localhost:3000/activate'),
+  PUBLIC_WEB_URL: z.string().url().optional(),
   CERTIFICATE_VERIFY_BASE_URL: z.string().url().optional(),
   EMAIL_WEBHOOK_SECRET: z.string().min(16).optional(),
   JWT_ISSUER: z.string().trim().min(1).max(200).default('conference-platform'),

@@ -3,8 +3,6 @@
 import Link from 'next/link';
 import {
   AlertCircle,
-  Bell,
-  BellOff,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -18,6 +16,7 @@ import type {
 } from '../api/participant-notifications';
 import { resolveNotificationDeepLink } from '../utils/notification-deep-links';
 import { ParticipantBadge, type ParticipantBadgeVariant } from './ParticipantPrimitives';
+import { WebPushSettingsCard } from './WebPushSettingsCard';
 import { formatConferenceDate, formatSessionTime } from '../utils/schedule-time';
 
 export const NOTIFICATION_TYPE_FILTERS: Array<{
@@ -87,36 +86,8 @@ export function getNotificationTypeVariant(
   }
 }
 
-export function NotificationPushStatusBanner() {
-  return (
-    <div
-      className="flex items-start gap-2.5 rounded-xl border px-3.5 py-3"
-      style={{
-        backgroundColor: 'var(--p-surface)',
-        borderColor: 'var(--p-border)',
-      }}
-      role="status"
-      aria-label="Browser push notification availability"
-    >
-      <div
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-        style={{
-          backgroundColor: 'var(--p-surface-subtle)',
-          color: 'var(--p-text-secondary)',
-        }}
-      >
-        <BellOff className="h-4 w-4" aria-hidden="true" />
-      </div>
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-xs font-bold" style={{ color: 'var(--p-text-primary)' }}>
-          Browser Web Push Unavailable
-        </p>
-        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--p-text-secondary)' }}>
-          In-app notifications are active below. Background browser push notifications are not configured in the current backend (VAPID Web Push subscription support is required; on iPhone/iPad, Web Push also requires adding the app to your Home Screen).
-        </p>
-      </div>
-    </div>
-  );
+export function NotificationPushStatusBanner({ userId }: { userId?: string }) {
+  return <WebPushSettingsCard userId={userId} compact />;
 }
 
 export function NotificationListItem({

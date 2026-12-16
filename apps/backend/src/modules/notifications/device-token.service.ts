@@ -10,6 +10,21 @@ export class DeviceTokenService {
    */
   async registerDeviceToken(userId: string, input: RegisterDeviceInput): Promise<DeviceTokenSummary> {
     const now = new Date();
+    const targetPlatform = input.platform ?? 'ANDROID';
+
+    // Deactivate older active WEB tokens bound to the same browser installation ID
+    // (handles FCM token rotation and account switches cleanly on shared browsers).
+    if (targetPlatform === 'WEB' && input.deviceId) {
+      await this.prisma.deviceToken.updateMany({
+        where: {
+          platform: 'WEB',
+          deviceId: input.deviceId,
+          isActive: true,
+          token: { not: input.token },
+        },
+        data: { isActive: false },
+      });
+    }
 
     // Check if this token was previously associated with another user or device
     const existing = await this.prisma.deviceToken.findUnique({
@@ -37,7 +52,7 @@ export class DeviceTokenService {
         data: {
           userId,
           token: input.token,
-          platform: input.platform ?? 'ANDROID',
+          platform: targetPlatform,
           deviceId: input.deviceId ?? null,
           deviceName: input.deviceName ?? null,
           appVersion: input.appVersion ?? null,

@@ -44,6 +44,24 @@ export interface ParticipantNotificationQueryParams {
   conferenceEditionId?: string;
 }
 
+export interface ParticipantDeviceTokenSummary {
+  id: string;
+  platform: 'ANDROID' | 'IOS' | 'WEB';
+  deviceId: string | null;
+  deviceName: string | null;
+  appVersion: string | null;
+  isActive: boolean;
+  lastSeenAt: string;
+  maskedToken: string;
+}
+
+export interface RegisterWebPushDeviceInput {
+  token: string;
+  deviceId: string;
+  deviceName?: string;
+  appVersion?: string;
+}
+
 export const participantNotificationsApi = {
   async getNotifications(
     params?: ParticipantNotificationQueryParams,
@@ -113,5 +131,50 @@ export const participantNotificationsApi = {
           ? res.count
           : 0;
     return { updatedCount };
+  },
+
+  async registerWebPushDevice(
+    input: RegisterWebPushDeviceInput,
+  ): Promise<ParticipantDeviceTokenSummary> {
+    const res = await participantRequest<{
+      success: true;
+      device: ParticipantDeviceTokenSummary;
+    }>('/me/devices/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        token: input.token,
+        platform: 'WEB',
+        deviceId: input.deviceId,
+        ...(input.deviceName ? { deviceName: input.deviceName } : {}),
+        ...(input.appVersion ? { appVersion: input.appVersion } : {}),
+      }),
+      unwrapEnvelope: false,
+    });
+    return res.device;
+  },
+
+  async listRegisteredDevices(
+    signal?: AbortSignal,
+  ): Promise<ParticipantDeviceTokenSummary[]> {
+    const res = await participantRequest<{
+      success: true;
+      devices: ParticipantDeviceTokenSummary[];
+    }>('/me/devices', {
+      method: 'GET',
+      unwrapEnvelope: false,
+      signal,
+    });
+    return res.devices ?? [];
+  },
+
+  async unregisterDevice(deviceId: string): Promise<number> {
+    const res = await participantRequest<{
+      success: true;
+      count?: number;
+    }>(`/me/devices/${encodeURIComponent(deviceId)}`, {
+      method: 'DELETE',
+      unwrapEnvelope: false,
+    });
+    return typeof res.count === 'number' ? res.count : 0;
   },
 };

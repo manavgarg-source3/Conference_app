@@ -210,8 +210,8 @@ function NotificationsPageContent() {
         </div>
       </div>
 
-      {/* Honest Web Push Status Notice */}
-      <NotificationPushStatusBanner />
+      {/* Browser Web Push Status & Opt-In Controls */}
+      <NotificationPushStatusBanner userId={userId} />
 
       {/* Read/Unread Tabs + Type Filter Chips (strictly backend-supported params) */}
       <div className="space-y-2.5 min-w-0">

@@ -1,4 +1,5 @@
 export * from './firebase-admin.js';
+export * from './webpush-payload.js';
 export * from './notification.constants.js';
 export * from './notification.types.js';
 export * from './notification.validation.js';

@@ -12,6 +12,7 @@ import { publishConferenceEvent } from '../../infrastructure/realtime/socket-ser
 import { DeviceTokenService } from '../notifications/device-token.service.js';
 import { getFirebaseMessaging } from '../notifications/firebase-admin.js';
 import { NOTIFICATION_CHANNELS } from '../notifications/notification.constants.js';
+import { buildWebPushConfig, resolveSafeParticipantWebPath } from '../notifications/webpush-payload.js';
 import { readCertificatePdfFile } from './certificate-pdf-storage.js';
 import {
   buildPublicVerificationUrl,
@@ -428,12 +429,19 @@ export class CertificateDeliveryWorker {
     }
 
     try {
+      const webPath = resolveSafeParticipantWebPath({
+        notificationId,
+        type: 'CERTIFICATE',
+        data: dataPayload,
+      });
+
       const response = await messaging.sendEachForMulticast({
         tokens: activeDevices.map((d) => d.token),
         notification: { title, body },
         data: {
           ...dataPayload,
           notificationId,
+          webPath,
           sentAt: now.toISOString(),
           schemaVersion: '1.0',
         },
@@ -455,6 +463,15 @@ export class CertificateDeliveryWorker {
             },
           },
         },
+        webpush: buildWebPushConfig({
+          notificationId,
+          title,
+          body,
+          type: 'CERTIFICATE',
+          priority: 'HIGH',
+          webPath,
+          conferenceEditionId: record.conferenceEditionId,
+        }),
       });
 
       let successCount = 0;
