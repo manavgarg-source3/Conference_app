@@ -8,8 +8,16 @@ export class ApiError extends Error {
 }
 
 function apiBaseUrl() {
+  // Always route browser requests through the same-origin Next.js /api/v1 proxy so
+  // __Host- Strict HttpOnly refresh cookies are stored and sent on page refresh.
+  if (typeof window !== 'undefined' && !process.env.VITEST) {
+    return '/api/v1';
+  }
   const value = process.env.NEXT_PUBLIC_BACKEND_API_URL?.trim();
-  if (!value) throw new ApiError('The backend API is not configured.', 0, 'API_NOT_CONFIGURED');
+  if (!value) {
+    if (typeof window !== 'undefined') return '/api/v1';
+    throw new ApiError('The backend API is not configured.', 0, 'API_NOT_CONFIGURED');
+  }
   return value.replace(/\/$/, '');
 }
 
