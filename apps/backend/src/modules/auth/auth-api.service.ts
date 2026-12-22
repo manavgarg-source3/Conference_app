@@ -57,6 +57,9 @@ export class AuthApiService {
               membershipRoles: {
                 select: { conferenceRole: { select: { code: true, name: true } } },
               },
+              participantProfile: {
+                select: { passType: true },
+              },
               staffProfile: {
                 select: {
                   firstName: true,
@@ -96,6 +99,7 @@ export class AuthApiService {
         conferenceEditionId: membership.conferenceEdition.id,
         registrationId: membership.registrationId,
         membershipType: membership.membershipType,
+        passType: membership.participantProfile?.passType ?? 'BOTH',
         status: membership.status,
         conference: membership.conferenceEdition,
         roles: membership.membershipRoles.map(({ conferenceRole }) => ({ code: conferenceRole.code, name: conferenceRole.name })),

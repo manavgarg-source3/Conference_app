@@ -20,6 +20,7 @@ export interface ConferenceMembership {
   conferenceEditionId: string;
   registrationId: string;
   membershipType: string;
+  passType?: 'CONFERENCE_ONLY' | 'WORKSHOP_ONLY' | 'BOTH';
   status: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
   conference: ConferenceEdition;
   roles: MembershipRole[];

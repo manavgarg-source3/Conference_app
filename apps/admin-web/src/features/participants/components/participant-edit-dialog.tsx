@@ -31,6 +31,7 @@ function initialValues(participant: ParticipantDetailRecord): UpdateParticipantP
     country: participant.country ?? '',
     categoryId: participant.categoryId ?? '',
     participantCategory: participant.participantCategory ?? '',
+    passType: participant.passType ?? 'BOTH',
     registrationType: participant.registrationType || 'PARTICIPANT',
     membershipStatus: participant.membershipStatus,
   };
@@ -99,6 +100,7 @@ export function ParticipantEditDialog({
         country: parsed.data.country || null,
         categoryId: parsed.data.categoryId || null,
         participantCategory: parsed.data.participantCategory || undefined,
+        passType: parsed.data.passType,
         registrationType: parsed.data.registrationType,
         membershipStatus: parsed.data.membershipStatus,
       });
@@ -334,6 +336,23 @@ export function ParticipantEditDialog({
                       <option value="DELEGATE">Delegate</option>
                       <option value="SPEAKER">Speaker</option>
                       <option value="GUEST">Guest</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="field-label" htmlFor="edit-pass-type">Pass / Access Type *</label>
+                  <div className="field-wrap">
+                    <select
+                      id="edit-pass-type"
+                      value={values.passType ?? 'BOTH'}
+                      onChange={(e) => updateField('passType', e.target.value as UpdateParticipantProfileFormData['passType'])}
+                      disabled={mutation.isPending}
+                      style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.875rem' }}
+                    >
+                      <option value="BOTH">Conference + Workshop (Both)</option>
+                      <option value="CONFERENCE_ONLY">Conference Only</option>
+                      <option value="WORKSHOP_ONLY">Workshop Only</option>
                     </select>
                   </div>
                 </div>

@@ -106,6 +106,7 @@ describe('AttendanceScreen', () => {
     jest.spyOn(AttendanceHookModule, 'useAttendance').mockReturnValue({
       qrValue: 'jwt.token.sample',
       isLiveToken: true,
+      passType: 'WORKSHOP_ONLY',
       expiresIn: 120,
       attendanceData: mockAttendanceData,
       membership: mockMembership,
@@ -133,6 +134,7 @@ describe('AttendanceScreen', () => {
     expect(root.findByProps({ children: 'National Research Center' })).toBeTruthy();
     expect(root.findByProps({ children: 'REG-1001-A' })).toBeTruthy();
     expect(root.findByProps({ children: 'PARTICIPANT' })).toBeTruthy();
+    expect(root.findByProps({ children: 'Workshop Only' })).toBeTruthy();
 
     // Live token indicator
     expect(root.findByProps({ children: '● Live Secure QR Token' })).toBeTruthy();
@@ -150,6 +152,7 @@ describe('AttendanceScreen', () => {
     jest.spyOn(AttendanceHookModule, 'useAttendance').mockReturnValue({
       qrValue: 'jwt.token.sample',
       isLiveToken: true,
+      passType: 'BOTH',
       expiresIn: 120,
       attendanceData: mockAttendanceData,
       membership: mockMembership,
@@ -189,8 +192,9 @@ describe('AttendanceScreen', () => {
 
   it('renders offline pass when live token is not available', () => {
     jest.spyOn(AttendanceHookModule, 'useAttendance').mockReturnValue({
-      qrValue: 'OFFLINE_PASS:ed-1:REG-1001-A:mem-101',
+      qrValue: 'OFFLINE_PASS:ed-1:REG-1001-A:mem-101:BOTH',
       isLiveToken: false,
+      passType: 'BOTH',
       expiresIn: 0,
       attendanceData: undefined,
       membership: mockMembership,

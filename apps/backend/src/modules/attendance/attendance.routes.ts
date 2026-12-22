@@ -191,8 +191,11 @@ export function createAttendanceRoutes(client: PrismaClient, service: Attendance
     permission('attendance.scan'),
     handler(
       (req) => {
-        const body = z.object({ token: z.string().min(1).max(4096) }).strict().parse(req.body);
-        return service.scanToken(req.authorization!, body.token);
+        const body = z.object({
+          token: z.string().min(1).max(4096),
+          gateType: z.enum(['ALL', 'CONFERENCE', 'WORKSHOP']).optional(),
+        }).strict().parse(req.body);
+        return service.scanToken(req.authorization!, body.token, body.gateType ?? 'ALL');
       },
       201,
       'attendance.checkin.created'

@@ -57,6 +57,12 @@ enum SpeakerStatus {
   WITHDRAWN
 }
 
+enum ParticipantPassType {
+  CONFERENCE_ONLY
+  WORKSHOP_ONLY
+  BOTH
+}
+
 enum SessionType {
   KEYNOTE
   WORKSHOP
@@ -510,16 +516,18 @@ model ParticipantProfile {
   country               String?  @db.VarChar(100)
   city                  String?  @db.VarChar(120)
   gender                String?  @db.VarChar(32)
-  participantCategory   String?  @db.VarChar(80)
-  categoryId            String?  @db.Uuid
-  additionalProfileData Json?    @db.JsonB
-  createdAt             DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt             DateTime @updatedAt @db.Timestamptz(3)
+  participantCategory   String?             @db.VarChar(80)
+  categoryId            String?             @db.Uuid
+  passType              ParticipantPassType @default(BOTH)
+  additionalProfileData Json?               @db.JsonB
+  createdAt             DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @db.Timestamptz(3)
 
   membership ConferenceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   category   ParticipantCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([categoryId], map: "participant_profile_category_idx")
+  @@index([passType], map: "participant_profile_pass_type_idx")
 }
 
 model ParticipantCategory {

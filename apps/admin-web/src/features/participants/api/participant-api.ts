@@ -28,6 +28,7 @@ function buildDirectoryParams(filters: ParticipantDirectoryFilters, includePagin
   }
   if (filters.search && filters.search.trim().length > 0) params.set('search', filters.search.trim());
   if (filters.category && filters.category.trim().length > 0) params.set('category', filters.category.trim());
+  if (filters.passType) params.set('passType', filters.passType);
   if (filters.membershipStatus) params.set('membershipStatus', filters.membershipStatus);
   if (filters.accountStatus) params.set('accountStatus', filters.accountStatus);
   if (filters.activationStatus) params.set('activationStatus', filters.activationStatus);

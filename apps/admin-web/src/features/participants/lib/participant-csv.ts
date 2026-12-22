@@ -2,7 +2,7 @@ import type { CreateParticipantInput } from '../api/participant-types';
 import { createParticipantFormSchema } from '../schemas/participant-schema';
 
 export const participantCsvColumns = [
-  'name', 'email', 'registrationId', 'participantCategory', 'phone', 'affiliation', 'designation', 'department', 'country',
+  'name', 'email', 'registrationId', 'participantCategory', 'passType', 'phone', 'affiliation', 'designation', 'department', 'country',
 ] as const;
 const requiredColumns = ['name', 'email', 'registrationId', 'participantCategory'];
 
@@ -91,6 +91,7 @@ export function validateParticipantCsvRows(rows: ParsedParticipantCsvRow[]): Val
       email: parsed.data.email,
       ...(regId ? { registrationId: regId } : {}),
       ...(parsed.data.participantCategory ? { participantCategory: parsed.data.participantCategory } : {}),
+      ...(parsed.data.passType ? { passType: parsed.data.passType } : {}),
       ...(parsed.data.phone ? { phone: parsed.data.phone } : {}),
       ...(parsed.data.affiliation ? { affiliation: parsed.data.affiliation } : {}),
       ...(parsed.data.designation ? { designation: parsed.data.designation } : {}),

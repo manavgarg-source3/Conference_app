@@ -444,6 +444,17 @@ const StaffParticipantDetailContent: React.FC<{
             styles={styles}
           />
           <InfoRow
+            label="Pass / Access Type"
+            value={
+              participant.passType === 'WORKSHOP_ONLY'
+                ? 'Workshop Only'
+                : participant.passType === 'CONFERENCE_ONLY'
+                  ? 'Conference Only'
+                  : 'Conference + Workshop'
+            }
+            styles={styles}
+          />
+          <InfoRow
             label="Registration Type"
             value={participant.registrationType || 'PARTICIPANT'}
             styles={styles}

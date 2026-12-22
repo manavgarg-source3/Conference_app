@@ -1,8 +1,14 @@
 import { z } from 'zod';
+import { normalizePassTypeInput, PARTICIPANT_PASS_TYPES } from './pass-type.js';
 
 const optionalText = (max: number) => z.string().trim().min(1).max(max).optional();
 
 const phonePattern = /^\+?[0-9][0-9\s().-]*$/;
+
+export const passTypeSchema = z.preprocess((value) => {
+  const normalized = normalizePassTypeInput(value);
+  return normalized === null ? value : normalized;
+}, z.enum(PARTICIPANT_PASS_TYPES));
 
 export const createParticipantSchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -20,6 +26,7 @@ export const createParticipantSchema = z.object({
   country: optionalText(100),
   categoryId: z.string().uuid().optional(),
   participantCategory: z.string().trim().min(1).max(80).optional(),
+  passType: passTypeSchema.optional(),
   registrationType: z.string().trim().min(1).max(32).optional(),
   membershipStatus: z.enum(['PENDING', 'ACTIVE']).optional(),
   password: z.string().min(8, 'Password must be at least 8 characters').max(128, 'Password must be at most 128 characters').optional(),
@@ -53,6 +60,7 @@ export const updateParticipantProfileSchema = z.object({
   country: z.string().trim().max(100).nullable().optional(),
   categoryId: z.string().uuid().nullable().optional(),
   participantCategory: z.string().trim().min(1).max(80).optional(),
+  passType: passTypeSchema.optional(),
   registrationType: z.string().trim().min(1).max(32).optional(),
   membershipStatus: z.enum(['PENDING', 'ACTIVE', 'SUSPENDED', 'CANCELLED']).optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, 'At least one profile field is required');

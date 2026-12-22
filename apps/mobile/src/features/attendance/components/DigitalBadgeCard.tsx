@@ -3,17 +3,33 @@ import React, { useState } from 'react';
 import {
   View,
   StyleSheet,
-  Switch
+  Switch,
 } from 'react-native';
 import { Card, Badge, Button } from '../../../components';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import { QRCodeDisplay } from './QRCodeDisplay';
 import type { ConferenceMembership } from '../../../types/conference';
+import type { ParticipantPassType } from '../../../types/attendance';
+
+function formatPassTypeBadge(passType?: ParticipantPassType): {
+  label: string;
+  variant: 'success' | 'primary' | 'warning' | 'neutral';
+} {
+  switch (passType) {
+    case 'WORKSHOP_ONLY':
+      return { label: 'Workshop Only', variant: 'warning' };
+    case 'CONFERENCE_ONLY':
+      return { label: 'Conference Only', variant: 'primary' };
+    default:
+      return { label: 'Conference + Workshop', variant: 'success' };
+  }
+}
 
 interface DigitalBadgeCardProps {
   user: { name: string; email: string } | null;
   membership?: ConferenceMembership;
   affiliation?: string | null;
+  passType?: ParticipantPassType;
   qrValue: string;
   isLiveToken: boolean;
   onRefresh: () => void;
@@ -24,6 +40,7 @@ export const DigitalBadgeCard: React.FC<DigitalBadgeCardProps> = ({
   user,
   membership,
   affiliation,
+  passType,
   qrValue,
   isLiveToken,
   onRefresh,
@@ -36,6 +53,7 @@ export const DigitalBadgeCard: React.FC<DigitalBadgeCardProps> = ({
   const conference = membership?.conference;
   const registrationId = membership?.registrationId || 'PENDING';
   const membershipType = membership?.membershipType || 'PARTICIPANT';
+  const passBadge = formatPassTypeBadge(passType ?? membership?.passType);
 
   return (
     <Card
@@ -122,6 +140,10 @@ export const DigitalBadgeCard: React.FC<DigitalBadgeCardProps> = ({
           <Badge
             label={membershipType}
             variant={highContrast ? 'neutral' : 'primary'}
+          />
+          <Badge
+            label={passBadge.label}
+            variant={highContrast ? 'neutral' : passBadge.variant}
           />
         </View>
       </View>
@@ -257,6 +279,8 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: spacing.sm,
     marginTop: spacing.sm,
   },

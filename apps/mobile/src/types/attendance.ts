@@ -1,6 +1,9 @@
+export type ParticipantPassType = 'CONFERENCE_ONLY' | 'WORKSHOP_ONLY' | 'BOTH';
+
 export interface AttendanceTokenData {
   token: string;
   expiresIn: number;
+  passType?: ParticipantPassType;
 }
 
 export interface EventAttendanceRecord {
@@ -45,6 +48,7 @@ export interface ParticipantAttendanceData {
     department: string | null;
     country: string | null;
     participantCategory: string | null;
+    passType?: ParticipantPassType;
   } | null;
   eventAttendance: EventAttendanceRecord | null;
   sessionAttendances: SessionAttendanceRecord[];

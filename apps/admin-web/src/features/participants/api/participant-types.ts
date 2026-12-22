@@ -2,6 +2,7 @@ export type MembershipStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
 export type AccountStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'LOCKED';
 export type ActivationStatus = 'ACTIVATED' | 'PENDING';
 export type InvitationDeliveryStatus = 'SENT' | 'FAILED' | 'NOT_REQUIRED';
+export type ParticipantPassType = 'CONFERENCE_ONLY' | 'WORKSHOP_ONLY' | 'BOTH';
 
 export interface ParticipantCategoryRecord {
   id: string;
@@ -50,6 +51,7 @@ export interface ParticipantDirectoryRecord {
   participantCategory: string | null;
   categoryId: string | null;
   categoryColor: string | null;
+  passType?: ParticipantPassType;
   registrationType: string;
   membershipStatus: MembershipStatus;
   accountStatus: AccountStatus;
@@ -106,6 +108,7 @@ export interface UpdateParticipantProfileInput {
   country?: string | null;
   categoryId?: string | null;
   participantCategory?: string;
+  passType?: ParticipantPassType;
   registrationType?: string;
   membershipStatus?: MembershipStatus;
 }
@@ -139,6 +142,7 @@ export interface ParticipantDirectoryFilters {
   limit?: number;
   search?: string;
   category?: string;
+  passType?: ParticipantPassType;
   membershipStatus?: MembershipStatus;
   accountStatus?: AccountStatus;
   activationStatus?: ActivationStatus;
@@ -161,6 +165,7 @@ export interface CreateParticipantInput {
   country?: string;
   categoryId?: string;
   participantCategory?: string;
+  passType?: ParticipantPassType;
   registrationType?: string;
   membershipStatus?: 'PENDING' | 'ACTIVE';
   password?: string;
@@ -174,6 +179,7 @@ export interface CreatedParticipant {
   email: string;
   participantCategory: string;
   categoryId: string | null;
+  passType?: ParticipantPassType;
   membershipStatus: 'PENDING' | 'ACTIVE';
   accountStatus: 'PENDING' | 'ACTIVE';
   creationMethod: 'PASSWORD_CREATED' | 'INVITATION_SENT';

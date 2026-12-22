@@ -6,6 +6,7 @@ import type {
   ActivationStatus,
   MembershipStatus,
   ParticipantDirectoryFilters,
+  ParticipantPassType,
 } from '../api/participant-types';
 
 interface ParticipantFiltersProps {
@@ -23,6 +24,7 @@ export function ParticipantFilters({
     filters.membershipStatus ||
     filters.accountStatus ||
     filters.activationStatus ||
+    filters.passType ||
     filters.category ||
     filters.registeredFrom ||
     filters.registeredTo
@@ -125,6 +127,31 @@ export function ParticipantFilters({
           <option value="">Activation: All</option>
           <option value="ACTIVATED">Activation: Activated</option>
           <option value="PENDING">Activation: Pending</option>
+        </select>
+
+        {/* Pass Type Filter */}
+        <select
+          value={filters.passType ?? ''}
+          onChange={(e) =>
+            onChange({
+              passType: (e.target.value || undefined) as ParticipantPassType | undefined,
+            })
+          }
+          aria-label="Filter by pass type"
+          style={{
+            padding: '6px 10px',
+            borderRadius: 'var(--radius-control)',
+            border: '1px solid #d8e0e9',
+            backgroundColor: '#ffffff',
+            fontSize: '0.8rem',
+            color: '#1f2937',
+            cursor: 'pointer',
+          }}
+        >
+          <option value="">Pass: All</option>
+          <option value="BOTH">Pass: Conference + Workshop</option>
+          <option value="CONFERENCE_ONLY">Pass: Conference Only</option>
+          <option value="WORKSHOP_ONLY">Pass: Workshop Only</option>
         </select>
 
         {/* Category input */}

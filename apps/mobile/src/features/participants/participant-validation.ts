@@ -1,4 +1,4 @@
-import type { MembershipStatus } from '../../types/participants';
+import type { MembershipStatus, ParticipantPassType } from '../../types/participants';
 
 export interface ParticipantFormValues {
   name: string;
@@ -10,6 +10,7 @@ export interface ParticipantFormValues {
   registrationId: string;
   categoryId: string;
   participantCategory: string;
+  passType: ParticipantPassType;
   registrationType: string;
   membershipStatus: MembershipStatus;
   affiliation: string;

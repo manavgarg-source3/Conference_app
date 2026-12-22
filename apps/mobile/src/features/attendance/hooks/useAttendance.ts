@@ -39,11 +39,16 @@ export function useAttendance(conferenceEditionId: string) {
   });
 
   const isLiveToken = Boolean(tokenQuery.data?.token && isConnected);
+  const passType =
+    attendanceQuery.data?.participantProfile?.passType ??
+    tokenQuery.data?.passType ??
+    activeMembership?.passType ??
+    'BOTH';
 
   // Deterministic fallback QR code string when offline or token call is unavailable
   const fallbackQRValue = activeMembership
-    ? `OFFLINE_PASS:${conferenceEditionId}:${activeMembership.registrationId}:${activeMembership.id}`
-    : `OFFLINE_PASS:${conferenceEditionId}:${userId}`;
+    ? `OFFLINE_PASS:${conferenceEditionId}:${activeMembership.registrationId}:${activeMembership.id}:${passType}`
+    : `OFFLINE_PASS:${conferenceEditionId}:${userId}:${passType}`;
 
   const qrValue = isLiveToken && tokenQuery.data?.token ? tokenQuery.data.token : fallbackQRValue;
 
@@ -57,6 +62,7 @@ export function useAttendance(conferenceEditionId: string) {
   return {
     qrValue,
     isLiveToken,
+    passType,
     expiresIn: tokenQuery.data?.expiresIn ?? 0,
     attendanceData: attendanceQuery.data,
     membership: activeMembership,

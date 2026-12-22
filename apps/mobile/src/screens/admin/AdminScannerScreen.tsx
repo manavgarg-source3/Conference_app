@@ -17,7 +17,11 @@ import { WebView } from 'react-native-webview';
 import { useQueryClient } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
-import { adminAttendanceApi, type ScanResult } from '../../api/admin-attendance.api';
+import {
+  adminAttendanceApi,
+  type AttendanceGateType,
+  type ScanResult,
+} from '../../api/admin-attendance.api';
 import { Header, Card, Button, StaffAccessGuard } from '../../components';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useStaffPermissions } from '../../features/auth/PermissionContext';
@@ -79,6 +83,7 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
+  const [gateType, setGateType] = useState<AttendanceGateType>('ALL');
   const [lastScannedResult, setLastScannedResult] = useState<ScanResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanErrorKind, setScanErrorKind] = useState<'network' | 'validation' | null>(null);
@@ -88,11 +93,11 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
   );
   const webViewRef = useRef<any>(null);
   const processingRef = useRef(false);
-  const activeContextRef = useRef({ conferenceEditionId, sessionId });
+  const activeContextRef = useRef({ conferenceEditionId, sessionId, gateType });
   const WebViewComponent = WebView as any;
 
   useEffect(() => {
-    activeContextRef.current = { conferenceEditionId, sessionId };
+    activeContextRef.current = { conferenceEditionId, sessionId, gateType };
     processingRef.current = false;
     setIsProcessing(false);
     setLastScannedResult(null);
@@ -100,7 +105,7 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
     setScanErrorKind(null);
     setLastFailedToken(null);
     setTorchOn(false);
-  }, [conferenceEditionId, sessionId]);
+  }, [conferenceEditionId, sessionId, gateType]);
 
   const requestCameraPermission = useCallback(async () => {
     if (Platform.OS !== 'android') {
@@ -293,7 +298,7 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
       return;
     }
 
-    const requestContext = { conferenceEditionId, sessionId };
+    const requestContext = { conferenceEditionId, sessionId, gateType };
     processingRef.current = true;
     setIsProcessing(true);
     setScanError(null);
@@ -302,7 +307,9 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
     try {
       const result = sessionId
         ? await adminAttendanceApi.scanSessionToken(conferenceEditionId, sessionId, token)
-        : await adminAttendanceApi.scanToken(conferenceEditionId, token);
+        : gateType === 'ALL'
+          ? await adminAttendanceApi.scanToken(conferenceEditionId, token)
+          : await adminAttendanceApi.scanToken(conferenceEditionId, token, gateType);
 
       if (
         activeContextRef.current.conferenceEditionId !== requestContext.conferenceEditionId ||
@@ -342,6 +349,7 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
       } else {
         setScanErrorKind('validation');
         const errMsg =
+          err?.response?.data?.error?.message ||
           err?.response?.data?.message ||
           err?.message ||
           'Attendance QR token is invalid, expired, or for another conference.';
@@ -437,6 +445,32 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
           </View>
           <View style={styles.overlayBottom} />
         </View>
+
+        {/* Gate Scope Selector for Venue Check-in */}
+        {!sessionId && (
+          <View style={styles.gateBar}>
+            {(
+              [
+                { value: 'ALL', label: 'All Gates' },
+                { value: 'CONFERENCE', label: 'Conference Gate' },
+                { value: 'WORKSHOP', label: 'Workshop Gate' },
+              ] as const
+            ).map((opt) => {
+              const active = gateType === opt.value;
+              return (
+                <TouchableOpacity
+                  key={opt.value}
+                  onPress={() => setGateType(opt.value)}
+                  style={[styles.gateChip, active && styles.gateChipActive]}
+                >
+                  <Text style={[styles.gateChipText, active && styles.gateChipTextActive]}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
 
         {/* Controls Bar */}
         <View style={styles.controlsBar}>
@@ -549,6 +583,14 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
                   </Text>
                   <Text style={styles.participantReg}>
                     Registration ID: {lastScannedResult.participant.registrationId}
+                  </Text>
+                  <Text style={styles.participantReg}>
+                    Pass Type:{' '}
+                    {lastScannedResult.participant.passType === 'WORKSHOP_ONLY'
+                      ? 'Workshop Only'
+                      : lastScannedResult.participant.passType === 'CONFERENCE_ONLY'
+                        ? 'Conference Only'
+                        : 'Conference + Workshop'}
                   </Text>
                   <Text style={styles.attendanceMethod}>
                     Method: {lastScannedResult.attendance.checkInMethod} •{' '}
@@ -734,6 +776,38 @@ const createStyles = (
     overlayBottom: {
       flex: 1.2,
       backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    },
+    gateBar: {
+      position: 'absolute',
+      top: 44,
+      left: 0,
+      right: 0,
+      flexDirection: 'row',
+      justifyContent: 'center',
+      flexWrap: 'wrap',
+      gap: 8,
+      paddingHorizontal: spacing.md,
+      zIndex: 12,
+    },
+    gateChip: {
+      backgroundColor: 'rgba(15, 23, 42, 0.8)',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: borderRadius.full,
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.25)',
+    },
+    gateChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: '#ffffff',
+    },
+    gateChipText: {
+      color: '#e2e8f0',
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    gateChipTextActive: {
+      color: '#ffffff',
     },
     controlsBar: {
       position: 'absolute',

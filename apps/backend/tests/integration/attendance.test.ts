@@ -282,4 +282,106 @@ describe('attendance lifecycle', () => {
       await db.user.delete({ where: { id: scanUser.id } });
     }
   });
+
+  it('strictly enforces WORKSHOP_ONLY, CONFERENCE_ONLY, and BOTH pass types across workshop and conference sessions', async () => {
+    const workshopSession = await db.session.create({
+      data: {
+        conferenceEditionId: editionId,
+        title: `Workshop Session ${suffix}`,
+        sessionType: 'WORKSHOP',
+        timezone: 'Asia/Kolkata',
+        status: 'PUBLISHED',
+      },
+    });
+    const conferenceSession = await db.session.create({
+      data: {
+        conferenceEditionId: editionId,
+        title: `Keynote Session ${suffix}`,
+        sessionType: 'KEYNOTE',
+        timezone: 'Asia/Kolkata',
+        status: 'PUBLISHED',
+      },
+    });
+
+    const createPassUser = async (tag: string, passType: 'WORKSHOP_ONLY' | 'CONFERENCE_ONLY' | 'BOTH') => {
+      const user = await db.user.create({
+        data: {
+          email: `pass-${tag}-${suffix}@example.invalid`,
+          normalizedEmail: `pass-${tag}-${suffix}@example.invalid`,
+          name: `Pass ${tag}`,
+          status: 'ACTIVE',
+        },
+      });
+      const mem = await db.conferenceMembership.create({
+        data: {
+          userId: user.id,
+          conferenceEditionId: editionId,
+          registrationId: `PASS-${tag.toUpperCase()}-${suffix.slice(0, 8)}`,
+          status: 'ACTIVE',
+          participantProfile: { create: { passType } },
+        },
+      });
+      return { user, mem };
+    };
+
+    const ws = await createPassUser('ws', 'WORKSHOP_ONLY');
+    const conf = await createPassUser('conf', 'CONFERENCE_ONLY');
+    const both = await createPassUser('both', 'BOTH');
+
+    try {
+      const [wsToken, confToken, bothToken] = await Promise.all([
+        service.issueToken(ws.user.id, editionId),
+        service.issueToken(conf.user.id, editionId),
+        service.issueToken(both.user.id, editionId),
+      ]);
+
+      expect(wsToken.passType).toBe('WORKSHOP_ONLY');
+      expect(confToken.passType).toBe('CONFERENCE_ONLY');
+      expect(bothToken.passType).toBe('BOTH');
+
+      // WORKSHOP_ONLY: allowed at workshop, blocked at conference keynote
+      await expect(service.scanSessionToken(context, workshopSession.id, wsToken.token)).resolves.toMatchObject({
+        duplicate: false,
+        participant: { passType: 'WORKSHOP_ONLY' },
+      });
+      await expect(service.scanSessionToken(context, conferenceSession.id, wsToken.token)).rejects.toMatchObject({
+        code: 'PASS_TYPE_NOT_ELIGIBLE',
+        statusCode: 403,
+      });
+      await expect(service.markSession(context, conferenceSession.id, ws.mem.registrationId, 'PRESENT')).rejects.toMatchObject({
+        code: 'PASS_TYPE_NOT_ELIGIBLE',
+        statusCode: 403,
+      });
+
+      // CONFERENCE_ONLY: allowed at conference keynote, blocked at workshop
+      await expect(service.scanSessionToken(context, conferenceSession.id, confToken.token)).resolves.toMatchObject({
+        duplicate: false,
+        participant: { passType: 'CONFERENCE_ONLY' },
+      });
+      await expect(service.scanSessionToken(context, workshopSession.id, confToken.token)).rejects.toMatchObject({
+        code: 'PASS_TYPE_NOT_ELIGIBLE',
+        statusCode: 403,
+      });
+      await expect(service.markSession(context, workshopSession.id, conf.mem.registrationId, 'LATE')).rejects.toMatchObject({
+        code: 'PASS_TYPE_NOT_ELIGIBLE',
+        statusCode: 403,
+      });
+
+      // BOTH: allowed at both workshop and conference keynote
+      await expect(service.scanSessionToken(context, workshopSession.id, bothToken.token)).resolves.toMatchObject({
+        duplicate: false,
+        participant: { passType: 'BOTH' },
+      });
+      await expect(service.scanSessionToken(context, conferenceSession.id, bothToken.token)).resolves.toMatchObject({
+        duplicate: false,
+        participant: { passType: 'BOTH' },
+      });
+    } finally {
+      await db.auditLog.deleteMany({ where: { conferenceEditionId: editionId, entityType: 'SessionAttendance' } });
+      await db.sessionAttendance.deleteMany({ where: { sessionId: { in: [workshopSession.id, conferenceSession.id] } } });
+      await db.session.deleteMany({ where: { id: { in: [workshopSession.id, conferenceSession.id] } } });
+      await db.conferenceMembership.deleteMany({ where: { id: { in: [ws.mem.id, conf.mem.id, both.mem.id] } } });
+      await db.user.deleteMany({ where: { id: { in: [ws.user.id, conf.user.id, both.user.id] } } });
+    }
+  });
 });

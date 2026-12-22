@@ -19,6 +19,7 @@ import type { ParticipantDirectoryRecord } from '../api/participant-types';
 import {
   AccountStatusBadge,
   MembershipStatusBadge,
+  PassTypeBadge,
 } from './participant-status-badge';
 
 interface ParticipantTableProps {
@@ -282,6 +283,7 @@ export function ParticipantTable({
             <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Phone</th>
             <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>Organization</th>
             <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Category</th>
+            <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Pass Type</th>
             <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Reg. Status</th>
             <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Account</th>
             <th style={{ padding: '12px 14px', fontWeight: 600, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>Invitation</th>
@@ -436,6 +438,11 @@ export function ParticipantTable({
                   ) : (
                     <span style={{ color: '#cbd5e1' }}>—</span>
                   )}
+                </td>
+
+                {/* Pass Type */}
+                <td style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
+                  <PassTypeBadge passType={p.passType} />
                 </td>
 
                 {/* Registration Status */}

@@ -262,6 +262,7 @@ describe('Mobile Participant Management', () => {
         registrationId: 'bad id!',
         categoryId: '',
         participantCategory: '',
+        passType: 'BOTH',
         registrationType: 'PARTICIPANT',
         membershipStatus: 'ACTIVE',
         affiliation: '',

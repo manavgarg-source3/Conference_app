@@ -5,6 +5,13 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { env } from '../../config/env.js';
 import { AppError } from '../../common/errors/app-error.js';
 import type { AuthorizationContext } from '../authorization/authorization.service.js';
+import {
+  assertPassTypeAllowsGate,
+  assertPassTypeAllowsSession,
+  isValidPassType,
+  type AttendanceGateType,
+  type ParticipantPassType,
+} from '../participants/pass-type.js';
 
 const attendanceKey = new TextEncoder().encode(env.ATTENDANCE_TOKEN_SECRET);
 const notFound = () => new AppError('Attendance record was not found.', 404, 'NOT_FOUND');
@@ -38,13 +45,14 @@ export class AttendanceService {
   async issueToken(userId: string, editionId: string) {
     const membership = await this.db.conferenceMembership.findFirst({
       where: { userId, conferenceEditionId: editionId, status: 'ACTIVE', participantProfile: { isNot: null } },
-      select: { id: true },
+      select: { id: true, participantProfile: { select: { passType: true } } },
     });
     if (!membership) throw notFound();
-    const token = await new SignJWT({ mid: membership.id, eid: editionId })
+    const passType: ParticipantPassType = membership.participantProfile?.passType ?? 'BOTH';
+    const token = await new SignJWT({ mid: membership.id, eid: editionId, pt: passType })
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' }).setIssuer('conference-platform-attendance')
       .setAudience('attendance-scan').setJti(randomUUID()).setIssuedAt().setExpirationTime('2m').sign(attendanceKey);
-    return { token, expiresIn: 120 };
+    return { token, expiresIn: 120, passType };
   }
 
   async getParticipantAttendance(userId: string, editionId: string) {
@@ -129,6 +137,7 @@ export class AttendanceService {
             department: membership.participantProfile.department,
             country: membership.participantProfile.country,
             participantCategory: membership.participantProfile.participantCategory,
+            passType: membership.participantProfile.passType,
           }
         : null,
       eventAttendance: eventAttendance
@@ -166,10 +175,20 @@ export class AttendanceService {
   private async membership(ctx: AuthorizationContext, registrationId: string) {
     const member = await this.db.conferenceMembership.findFirst({
       where: { conferenceEditionId: ctx.conferenceEditionId, registrationId, status: 'ACTIVE', participantProfile: { isNot: null } },
-      select: { id: true, registrationId: true, user: { select: { name: true } } },
+      select: {
+        id: true,
+        registrationId: true,
+        user: { select: { name: true } },
+        participantProfile: { select: { passType: true } },
+      },
     });
     if (!member) throw notFound();
-    return member;
+    return {
+      id: member.id,
+      registrationId: member.registrationId,
+      passType: member.participantProfile?.passType ?? ('BOTH' as ParticipantPassType),
+      user: member.user,
+    };
   }
 
   private async audit(db: PrismaClient | Prisma.TransactionClient, ctx: AuthorizationContext, action: string, entityType: string, entityId: string, metadata: object) {
@@ -177,12 +196,12 @@ export class AttendanceService {
       actorUserId: ctx.userId, action, entityType, entityId, metadata } });
   }
 
-  private async recordCheckIn(db: Prisma.TransactionClient, ctx: AuthorizationContext, member: { id: string; registrationId: string; user: { name: string } }, method: 'MANUAL' | 'QR_SCAN') {
+  private async recordCheckIn(db: Prisma.TransactionClient, ctx: AuthorizationContext, member: { id: string; registrationId: string; passType: ParticipantPassType; user: { name: string } }, method: 'MANUAL' | 'QR_SCAN') {
     const prior = await db.eventAttendance.findFirst({ where: { membershipId: member.id, conferenceEditionId: ctx.conferenceEditionId, checkOutAt: null } });
     if (prior) return { attendance: prior, duplicate: true, participant: member };
     const attendance = await db.eventAttendance.create({ data: { membershipId: member.id, conferenceEditionId: ctx.conferenceEditionId,
       checkInMethod: method, checkInOperatorMembershipId: ctx.membershipId } });
-    await this.audit(db, ctx, 'attendance.event.checkin', 'EventAttendance', attendance.id, { method });
+    await this.audit(db, ctx, 'attendance.event.checkin', 'EventAttendance', attendance.id, { method, passType: member.passType });
     return { attendance, duplicate: false, participant: member };
   }
 
@@ -199,26 +218,48 @@ export class AttendanceService {
     }
   }
 
-  async scanToken(ctx: AuthorizationContext, token: string) {
+  async scanToken(ctx: AuthorizationContext, token: string, gateType: AttendanceGateType = 'ALL') {
     let payload;
     try {
       ({ payload } = await jwtVerify(token, attendanceKey, { issuer: 'conference-platform-attendance', audience: 'attendance-scan', algorithms: ['HS256'] }));
     } catch {
       throw new AppError('Attendance QR token is invalid, expired, or for another conference.', 400, 'INVALID_ATTENDANCE_TOKEN');
     }
-    if (payload.eid !== ctx.conferenceEditionId || typeof payload.mid !== 'string' || typeof payload.exp !== 'number' || typeof payload.jti !== 'string' || !payload.jti) {
+    if (
+      payload.eid !== ctx.conferenceEditionId ||
+      typeof payload.mid !== 'string' ||
+      typeof payload.exp !== 'number' ||
+      typeof payload.jti !== 'string' ||
+      !payload.jti ||
+      (payload.pt !== undefined && !isValidPassType(payload.pt))
+    ) {
       throw new AppError('Attendance QR token is invalid, expired, or for another conference.', 400, 'INVALID_ATTENDANCE_TOKEN');
     }
-    const member = await this.db.conferenceMembership.findFirst({ where: { id: payload.mid, conferenceEditionId: ctx.conferenceEditionId, status: 'ACTIVE', participantProfile: { isNot: null } }, select: { id: true, registrationId: true } });
+    const member = await this.db.conferenceMembership.findFirst({
+      where: { id: payload.mid, conferenceEditionId: ctx.conferenceEditionId, status: 'ACTIVE', participantProfile: { isNot: null } },
+      select: { id: true, registrationId: true, participantProfile: { select: { passType: true } } },
+    });
     if (!member) throw new AppError('Attendance QR token is invalid, expired, or for another conference.', 400, 'INVALID_ATTENDANCE_TOKEN');
+    const authoritativePassType: ParticipantPassType = member.participantProfile?.passType ?? 'BOTH';
+    assertPassTypeAllowsGate(authoritativePassType, gateType);
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const tokenExpiresAt = new Date(payload.exp * 1000);
     try {
       return await this.db.$transaction(async (tx) => {
         const previousUse = await tx.attendanceTokenUse.findUnique({ where: { tokenHash }, include: { attendance: true } });
         if (previousUse) return { attendance: previousUse.attendance, duplicate: true, participant: await this.membership(ctx, member.registrationId) };
-        const participant = await tx.conferenceMembership.findFirst({ where: { id: member.id, conferenceEditionId: ctx.conferenceEditionId, status: 'ACTIVE', participantProfile: { isNot: null } }, select: { id: true, registrationId: true, user: { select: { name: true } } } });
-        if (!participant) throw new AppError('Attendance QR token is invalid, expired, or for another conference.', 400, 'INVALID_ATTENDANCE_TOKEN');
+        const participantRow = await tx.conferenceMembership.findFirst({
+          where: { id: member.id, conferenceEditionId: ctx.conferenceEditionId, status: 'ACTIVE', participantProfile: { isNot: null } },
+          select: { id: true, registrationId: true, user: { select: { name: true } }, participantProfile: { select: { passType: true } } },
+        });
+        if (!participantRow) throw new AppError('Attendance QR token is invalid, expired, or for another conference.', 400, 'INVALID_ATTENDANCE_TOKEN');
+        const participant = {
+          id: participantRow.id,
+          registrationId: participantRow.registrationId,
+          passType: participantRow.participantProfile?.passType ?? authoritativePassType,
+          user: participantRow.user,
+        };
+        assertPassTypeAllowsGate(participant.passType, gateType);
         const result = await this.recordCheckIn(tx, ctx, participant, 'QR_SCAN');
         await tx.attendanceTokenUse.create({ data: { tokenHash, conferenceEditionId: ctx.conferenceEditionId,
           membershipId: member.id, attendanceId: result.attendance.id, expiresAt: tokenExpiresAt } });
@@ -263,13 +304,13 @@ export class AttendanceService {
     const where = { conferenceEditionId: ctx.conferenceEditionId, ...(status === 'CHECKED_IN' ? { checkOutAt: null } : status === 'CHECKED_OUT' ? { checkOutAt: { not: null } } : {}),
       ...(q ? { membership: { registrationId: { contains: q, mode: 'insensitive' as const } } } : {}) };
     const [items, total] = await Promise.all([this.db.eventAttendance.findMany({ where, orderBy: { checkInAt: 'desc' }, skip: (page - 1) * limit, take: limit,
-      include: { membership: { select: { registrationId: true, user: { select: { name: true } } } } } }), this.db.eventAttendance.count({ where })]);
+      include: { membership: { select: { registrationId: true, user: { select: { name: true } }, participantProfile: { select: { passType: true } } } } } }), this.db.eventAttendance.count({ where })]);
     return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
 
   async eventDetail(ctx: AuthorizationContext, id: string) {
     const attendance = await this.db.eventAttendance.findFirst({ where: { id, conferenceEditionId: ctx.conferenceEditionId },
-      include: { membership: { select: { registrationId: true, user: { select: { name: true } } } } } });
+      include: { membership: { select: { registrationId: true, user: { select: { name: true } }, participantProfile: { select: { passType: true } } } } } });
     if (!attendance) throw notFound();
     return attendance;
   }
@@ -298,15 +339,15 @@ export class AttendanceService {
 
   async listSessions(ctx: AuthorizationContext) {
     return this.db.session.findMany({ where: { conferenceEditionId: ctx.conferenceEditionId, status: { in: ['PUBLISHED', 'COMPLETED'] } },
-      orderBy: [{ sessionDate: 'asc' }, { startTime: 'asc' }], select: { id: true, title: true, status: true, sessionDate: true, startTime: true, endTime: true, timezone: true } });
+      orderBy: [{ sessionDate: 'asc' }, { startTime: 'asc' }], select: { id: true, title: true, sessionType: true, status: true, sessionDate: true, startTime: true, endTime: true, timezone: true } });
   }
 
   async sessionDirectory(ctx: AuthorizationContext, sessionId: string, q?: string) {
-    const session = await this.db.session.findFirst({ where: { id: sessionId, conferenceEditionId: ctx.conferenceEditionId, status: { in: ['PUBLISHED', 'COMPLETED'] } }, select: { id: true, title: true, status: true } });
+    const session = await this.db.session.findFirst({ where: { id: sessionId, conferenceEditionId: ctx.conferenceEditionId, status: { in: ['PUBLISHED', 'COMPLETED'] } }, select: { id: true, title: true, sessionType: true, status: true } });
     if (!session) throw notFound();
     const memberships = await this.db.conferenceMembership.findMany({ where: { conferenceEditionId: ctx.conferenceEditionId, status: 'ACTIVE', participantProfile: { isNot: null }, ...(q ? { OR: [{ registrationId: { contains: q, mode: 'insensitive' } }, { user: { name: { contains: q, mode: 'insensitive' } } }] } : {}) },
-      select: { id: true, registrationId: true, user: { select: { name: true } }, sessionAttendances: { where: { sessionId }, select: { id: true, status: true, checkInAt: true, checkOutAt: true, checkInMethod: true } } }, take: 100, orderBy: { registrationId: 'asc' } });
-    return { session, participants: memberships.map((m) => ({ membershipId: m.id, registrationId: m.registrationId, name: m.user.name, attendance: m.sessionAttendances[0] ?? null })) };
+      select: { id: true, registrationId: true, user: { select: { name: true } }, participantProfile: { select: { passType: true } }, sessionAttendances: { where: { sessionId }, select: { id: true, status: true, checkInAt: true, checkOutAt: true, checkInMethod: true } } }, take: 100, orderBy: { registrationId: 'asc' } });
+    return { session, participants: memberships.map((m) => ({ membershipId: m.id, registrationId: m.registrationId, name: m.user.name, passType: m.participantProfile?.passType ?? ('BOTH' as ParticipantPassType), attendance: m.sessionAttendances[0] ?? null })) };
   }
 
   async scanSessionToken(ctx: AuthorizationContext, sessionId: string, token: string) {
@@ -329,7 +370,8 @@ export class AttendanceService {
       typeof payload.mid !== 'string' ||
       typeof payload.exp !== 'number' ||
       typeof payload.jti !== 'string' ||
-      !payload.jti
+      !payload.jti ||
+      (payload.pt !== undefined && !isValidPassType(payload.pt))
     ) {
       throw new AppError(
         'Attendance QR token is invalid, expired, or for another conference.',
@@ -340,20 +382,25 @@ export class AttendanceService {
 
     const session = await this.db.session.findFirst({
       where: { id: sessionId, conferenceEditionId: ctx.conferenceEditionId, status: 'PUBLISHED' },
-      select: { id: true },
+      select: { id: true, title: true, sessionType: true },
     });
     if (!session) throw notFound();
 
-    const participant = await this.db.conferenceMembership.findFirst({
+    const participantRow = await this.db.conferenceMembership.findFirst({
       where: {
         id: payload.mid,
         conferenceEditionId: ctx.conferenceEditionId,
         status: 'ACTIVE',
         participantProfile: { isNot: null },
       },
-      select: { id: true, registrationId: true, user: { select: { name: true } } },
+      select: {
+        id: true,
+        registrationId: true,
+        user: { select: { name: true } },
+        participantProfile: { select: { passType: true } },
+      },
     });
-    if (!participant) {
+    if (!participantRow) {
       throw new AppError(
         'Attendance QR token is invalid, expired, or for another conference.',
         400,
@@ -361,13 +408,23 @@ export class AttendanceService {
       );
     }
 
+    const passType: ParticipantPassType = participantRow.participantProfile?.passType ?? 'BOTH';
+    assertPassTypeAllowsSession(passType, session.sessionType);
+
+    const participant = {
+      id: participantRow.id,
+      registrationId: participantRow.registrationId,
+      passType,
+      user: participantRow.user,
+    };
+
     try {
       return await this.db.$transaction(async (tx) => {
         const existing = await tx.sessionAttendance.findUnique({
           where: { sessionId_membershipId: { sessionId, membershipId: participant.id } },
         });
         if (existing) {
-          return { attendance: existing, duplicate: true, participant };
+          return { attendance: existing, duplicate: true, participant, session };
         }
         const attendance = await tx.sessionAttendance.create({
           data: {
@@ -384,24 +441,29 @@ export class AttendanceService {
           before: null,
           after: 'PRESENT',
           method: 'QR_SCAN',
+          passType,
+          sessionType: session.sessionType,
         });
-        return { attendance, duplicate: false, participant };
+        return { attendance, duplicate: false, participant, session };
       });
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
         const raced = await this.db.sessionAttendance.findUnique({
           where: { sessionId_membershipId: { sessionId, membershipId: participant.id } },
         });
-        if (raced) return { attendance: raced, duplicate: true, participant };
+        if (raced) return { attendance: raced, duplicate: true, participant, session };
       }
       throw error;
     }
   }
 
   async markSession(ctx: AuthorizationContext, sessionId: string, registrationId: string, status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED', reason?: string) {
-    const session = await this.db.session.findFirst({ where: { id: sessionId, conferenceEditionId: ctx.conferenceEditionId, status: 'PUBLISHED' }, select: { id: true } });
+    const session = await this.db.session.findFirst({ where: { id: sessionId, conferenceEditionId: ctx.conferenceEditionId, status: 'PUBLISHED' }, select: { id: true, sessionType: true } });
     if (!session) throw notFound();
     const member = await this.membership(ctx, registrationId);
+    if (status === 'PRESENT' || status === 'LATE') {
+      assertPassTypeAllowsSession(member.passType, session.sessionType);
+    }
     try {
       return await this.db.$transaction(async (tx) => {
         const existing = await tx.sessionAttendance.findUnique({ where: { sessionId_membershipId: { sessionId, membershipId: member.id } } });
@@ -540,7 +602,7 @@ export class AttendanceService {
   ) {
     const membership = await this.db.conferenceMembership.findFirst({
       where: { userId, conferenceEditionId: editionId, status: 'ACTIVE' },
-      select: { id: true, registrationId: true },
+      select: { id: true, registrationId: true, participantProfile: { select: { passType: true } } },
     });
     if (!membership) {
       throw new AppError('Active conference membership required.', 403, 'MEMBERSHIP_REQUIRED');
@@ -600,6 +662,16 @@ export class AttendanceService {
     }
 
     if (input.sessionId) {
+      const targetSession = await this.db.session.findFirst({
+        where: { id: input.sessionId, conferenceEditionId: editionId, status: 'PUBLISHED' },
+        select: { id: true, sessionType: true },
+      });
+      if (!targetSession) {
+        throw new AppError('Session not found.', 404, 'SESSION_NOT_FOUND');
+      }
+      const passType: ParticipantPassType = membership.participantProfile?.passType ?? 'BOTH';
+      assertPassTypeAllowsSession(passType, targetSession.sessionType);
+
       const existing = await this.db.sessionAttendance.findUnique({
         where: {
           sessionId_membershipId: {

@@ -118,7 +118,7 @@ export function ParticipantImportDialog({ open, onClose, conferenceEditionId, co
         {error && <p role="alert" className="form-error" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><AlertCircle size={16} />{error}</p>}
 
         {step === 1 && <div>
-          <p>Download a blank CSV template. Required columns are <strong>name, email, registrationId, participantCategory</strong>; phone, affiliation, designation, department and country are optional.</p>
+          <p>Download a blank CSV template. Required columns are <strong>name, email, registrationId, participantCategory</strong>; <strong>passType</strong> (<code>CONFERENCE_ONLY</code>, <code>WORKSHOP_ONLY</code>, or <code>BOTH</code> — defaults to <code>BOTH</code>), phone, affiliation, designation, department and country are optional.</p>
           <p className="muted">Imports allow up to 100 data rows and 1 MiB. Rows succeed independently. Existing email addresses are never linked to existing accounts.</p>
           <button type="button" className="button" onClick={downloadTemplate}><Download size={16} /> Download CSV template</button>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 24 }}><button type="button" className="button button--primary" onClick={() => setStep(2)}>Continue to upload</button></div>
@@ -135,8 +135,8 @@ export function ParticipantImportDialog({ open, onClose, conferenceEditionId, co
           <p>Previewing {parsedRows.length} row{parsedRows.length === 1 ? '' : 's'}. The import keeps source row numbers for the final report.</p>
           <div style={{ maxHeight: 360, overflow: 'auto', border: '1px solid #e2e8f0', borderRadius: 8 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-              <thead><tr>{['Row', 'Name', 'Email', 'Registration ID', 'Category'].map((name) => <th key={name} style={{ textAlign: 'left', padding: 10, background: '#f8fafc' }}>{name}</th>)}</tr></thead>
-              <tbody>{parsedRows.slice(0, 20).map((row) => <tr key={row.rowNumber}><td style={{ padding: 10 }}>{row.rowNumber}</td><td style={{ padding: 10 }}>{row.values.name}</td><td style={{ padding: 10 }}>{row.values.email}</td><td style={{ padding: 10 }}>{row.values.registrationId}</td><td style={{ padding: 10 }}>{row.values.participantCategory}</td></tr>)}</tbody>
+              <thead><tr>{['Row', 'Name', 'Email', 'Registration ID', 'Category', 'Pass Type'].map((name) => <th key={name} style={{ textAlign: 'left', padding: 10, background: '#f8fafc' }}>{name}</th>)}</tr></thead>
+              <tbody>{parsedRows.slice(0, 20).map((row) => <tr key={row.rowNumber}><td style={{ padding: 10 }}>{row.rowNumber}</td><td style={{ padding: 10 }}>{row.values.name}</td><td style={{ padding: 10 }}>{row.values.email}</td><td style={{ padding: 10 }}>{row.values.registrationId}</td><td style={{ padding: 10 }}>{row.values.participantCategory}</td><td style={{ padding: 10 }}>{row.values.passType || 'BOTH'}</td></tr>)}</tbody>
             </table>
             {parsedRows.length > 20 && <p className="muted" style={{ padding: 10 }}>Showing first 20 rows. All {parsedRows.length} rows will be validated.</p>}
           </div>

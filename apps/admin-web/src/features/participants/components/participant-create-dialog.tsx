@@ -73,6 +73,7 @@ export function ParticipantCreateDialog({
     registrationId: '',
     categoryId: '',
     participantCategory: '',
+    passType: 'BOTH',
     registrationType: 'PARTICIPANT',
     affiliation: '',
     designation: '',
@@ -147,6 +148,7 @@ export function ParticipantCreateDialog({
         registrationId: parsed.data.registrationId || undefined,
         categoryId: parsed.data.categoryId || undefined,
         participantCategory: parsed.data.participantCategory || undefined,
+        passType: parsed.data.passType || 'BOTH',
         registrationType: parsed.data.registrationType || 'PARTICIPANT',
         affiliation: parsed.data.affiliation || undefined,
         designation: parsed.data.designation || undefined,
@@ -537,6 +539,26 @@ export function ParticipantCreateDialog({
                         <option value="GUEST">Guest</option>
                       </select>
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="field-label" htmlFor="create-pass-type">Pass / Access Type *</label>
+                    <div className="field-wrap">
+                      <select
+                        id="create-pass-type"
+                        value={formData.passType ?? 'BOTH'}
+                        onChange={(e) => updateField('passType', e.target.value as CreateParticipantFormData['passType'])}
+                        disabled={createMutation.isPending}
+                        style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.875rem', padding: '2px 0' }}
+                      >
+                        <option value="BOTH">Conference + Workshop (Both)</option>
+                        <option value="CONFERENCE_ONLY">Conference Only</option>
+                        <option value="WORKSHOP_ONLY">Workshop Only</option>
+                      </select>
+                    </div>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.73rem', color: '#64748b' }}>
+                      Controls QR check-in access for conference vs workshop sessions.
+                    </p>
                   </div>
 
                   <div>

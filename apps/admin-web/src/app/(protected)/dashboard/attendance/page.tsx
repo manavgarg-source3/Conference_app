@@ -6,21 +6,35 @@ import { Activity, CalendarDays, CheckCircle2, Clock3, FileBarChart, LogIn, LogO
 import type { LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { useSession } from '@/components/providers/session-provider';
-import { attendanceApi } from '@/features/attendance/api/attendance-api';
+import { attendanceApi, type AttendanceGateType, type ParticipantPassType } from '@/features/attendance/api/attendance-api';
+import { PassTypeBadge } from '@/features/participants/components/participant-status-badge';
 import { subscribeRealtime } from '@/lib/realtime/socket-client';
 
 type AttendanceTab = 'overview' | 'event' | 'sessions' | 'reports';
+
+function formatPassLabel(passType?: ParticipantPassType): string {
+  switch (passType) {
+    case 'WORKSHOP_ONLY':
+      return 'Workshop Only';
+    case 'CONFERENCE_ONLY':
+      return 'Conference Only';
+    default:
+      return 'Conference + Workshop';
+  }
+}
 
 export default function AttendancePage() {
   const { activeConference, accessToken, hasPermission } = useSession();
   const queryClient = useQueryClient();
   const [registrationId, setRegistrationId] = useState('');
   const [qrToken, setQrToken] = useState('');
+  const [gateType, setGateType] = useState<AttendanceGateType>('ALL');
   const [search, setSearch] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [reportFrom, setReportFrom] = useState('');
   const [reportTo, setReportTo] = useState('');
   const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
   const [activeTab, setActiveTab] = useState<AttendanceTab>('overview');
 
   const canReadEvent = hasPermission('attendance.event.read');
@@ -70,29 +84,44 @@ export default function AttendancePage() {
   const checkIn = useMutation({
     mutationFn: () => attendanceApi.checkIn(activeConference!.id, accessToken!, registrationId.trim()),
     onSuccess: async (result) => {
-      setNotice(result.duplicate ? `${result.participant.user.name} is already checked in.` : `${result.participant.user.name} checked in successfully.`);
+      setActionError('');
+      const passSuffix = result.participant.passType ? ` (${formatPassLabel(result.participant.passType)})` : '';
+      setNotice(result.duplicate ? `${result.participant.user.name}${passSuffix} is already checked in.` : `${result.participant.user.name}${passSuffix} checked in successfully.`);
       setRegistrationId('');
       await invalidate();
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Could not check in participant.');
     },
   });
   const checkOut = useMutation({
     mutationFn: () => attendanceApi.checkOut(activeConference!.id, accessToken!, registrationId.trim()),
-    onSuccess: async () => { setNotice('Participant checked out successfully.'); setRegistrationId(''); await invalidate(); },
+    onSuccess: async () => { setActionError(''); setNotice('Participant checked out successfully.'); setRegistrationId(''); await invalidate(); },
+    onError: (err) => { setActionError(err instanceof Error ? err.message : 'Could not check out participant.'); },
   });
   const scan = useMutation({
-    mutationFn: () => attendanceApi.scan(activeConference!.id, accessToken!, qrToken.trim()),
+    mutationFn: () => attendanceApi.scan(activeConference!.id, accessToken!, qrToken.trim(), gateType),
     onSuccess: async (result) => {
-      setNotice(result.duplicate ? `${result.participant.user.name} is already checked in.` : `${result.participant.user.name} checked in successfully.`);
+      setActionError('');
+      const passSuffix = result.participant.passType ? ` (${formatPassLabel(result.participant.passType)})` : '';
+      setNotice(result.duplicate ? `${result.participant.user.name}${passSuffix} is already checked in.` : `${result.participant.user.name}${passSuffix} checked in successfully.`);
       setQrToken('');
       await invalidate();
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Could not verify QR token.');
     },
   });
   const mark = useMutation({
     mutationFn: (input: { registrationId: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'; reason?: string }) => attendanceApi.markSession(activeConference!.id, sessionId, accessToken!, input.registrationId, input.status, input.reason),
     onSuccess: async (_, input) => {
+      setActionError('');
       setNotice(`${input.registrationId} marked ${input.status.toLowerCase()}.`);
       await invalidate();
       await queryClient.invalidateQueries({ queryKey: ['attendance', 'session'] });
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Could not update session attendance.');
     },
   });
 
@@ -159,6 +188,7 @@ export default function AttendancePage() {
       </header>
 
       {notice && <div className="attendance-notice" role="status"><CheckCircle2 size={17} />{notice}</div>}
+      {actionError && <Card className="attendance-error" role="alert">{actionError}</Card>}
       {isError && <Card className="attendance-error" role="alert">Attendance summary could not be loaded. Refresh the page and try again.</Card>}
 
       {canReport && <section className="attendance-stat-grid" aria-label="Attendance overview">
@@ -197,24 +227,25 @@ export default function AttendancePage() {
         {canCheckIn && <Card className="attendance-panel">
           <div className="attendance-panel__heading"><div><h2>Venue check-in</h2><p className="muted">Scan a short-lived attendee token or use a registration ID for manual lookup.</p></div><span className="attendance-panel__heading-icon"><QrCode size={19} /></span></div>
           <div className="attendance-scanner-grid">
+            <div className="attendance-form-field"><label htmlFor="attendance-gate-type">Gate / Check-in Scope</label><select id="attendance-gate-type" value={gateType} onChange={(e) => setGateType(e.target.value as AttendanceGateType)}><option value="ALL">All Gates (Any valid pass)</option><option value="CONFERENCE">Conference Gate (Blocks Workshop Only)</option><option value="WORKSHOP">Workshop Gate (Blocks Conference Only)</option></select></div>
             <div className="attendance-form-field"><label htmlFor="attendance-qr-token">QR token</label><div className="attendance-input-action"><input id="attendance-qr-token" value={qrToken} onChange={(e) => setQrToken(e.target.value)} placeholder="Paste short-lived attendance token" /><button type="button" className="button button--primary" disabled={!qrToken.trim() || scan.isPending} onClick={() => scan.mutate()}><CheckCircle2 size={16} />Scan token</button></div><span className="attendance-field-help">Browser camera scanning is not enabled.</span></div>
             <div className="attendance-form-field"><label htmlFor="attendance-registration">Registration ID</label><div className="attendance-input-action"><input id="attendance-registration" value={registrationId} onChange={(e) => setRegistrationId(e.target.value)} placeholder="e.g. IIIC-2027-001" /><button type="button" className="button button--primary" disabled={!registrationId.trim() || checkIn.isPending} onClick={() => checkIn.mutate()}><LogIn size={16} />Manual check-in</button>{canCheckOut && <button type="button" className="button attendance-button--secondary" disabled={!registrationId.trim() || checkOut.isPending} onClick={() => checkOut.mutate()}><LogOut size={16} />Check-out</button>}</div></div>
           </div>
-          {(checkIn.isError || checkOut.isError || scan.isError) && <p className="attendance-error" role="alert">Could not record attendance. Verify the registration ID or token and try again.</p>}
+          {(checkIn.isError || checkOut.isError || scan.isError) && !actionError && <p className="attendance-error" role="alert">Could not record attendance. Verify the registration ID or token and try again.</p>}
         </Card>}
 
         {canReadEvent && <Card className="attendance-directory-card">
           <div className="attendance-directory-heading"><div><h2>Event attendance directory</h2><p className="muted">Participant check-in history for this conference.</p></div><span className="attendance-result-count">{events?.pagination.total ?? 0} visits</span></div>
           <div className="attendance-filter-bar"><div className="attendance-search"><Search size={16} /><label className="sr-only" htmlFor="attendance-search">Search by registration ID</label><input id="attendance-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search registration ID..." /></div></div>
-          {isLoadingEvents ? <div className="attendance-loading">Loading event attendance...</div> : <div className="attendance-table-wrap"><table className="attendance-table"><thead><tr><th>Participant</th><th>Registration ID</th><th>Check-in</th><th>Check-out</th><th>Method</th><th>Status</th>{canCorrect && <th>Actions</th>}</tr></thead><tbody>{events?.items.map((row) => <tr key={row.id}><td className="attendance-person-cell">{row.membership.user.name}</td><td>{row.membership.registrationId}</td><td>{new Date(row.checkInAt).toLocaleString(undefined, { timeZone: activeConference.timezone ?? 'UTC' })}</td><td>{row.checkOutAt ? new Date(row.checkOutAt).toLocaleString(undefined, { timeZone: activeConference.timezone ?? 'UTC' }) : '—'}</td><td>{row.checkInMethod.replace('_', ' ')}</td><td><span className={`attendance-status attendance-status--${row.status.toLowerCase()}`}>{row.status.replace('_', ' ').toLowerCase()}</span></td>{canCorrect && <td><button type="button" className="attendance-text-button" onClick={() => void correctVisit(row)}>Correct record</button></td>}</tr>)}{events?.items.length === 0 && <tr><td className="attendance-empty-cell" colSpan={canCorrect ? 7 : 6}>No attendance records match this search.</td></tr>}</tbody></table></div>}
+          {isLoadingEvents ? <div className="attendance-loading">Loading event attendance...</div> : <div className="attendance-table-wrap"><table className="attendance-table"><thead><tr><th>Participant</th><th>Registration ID</th><th>Pass Type</th><th>Check-in</th><th>Check-out</th><th>Method</th><th>Status</th>{canCorrect && <th>Actions</th>}</tr></thead><tbody>{events?.items.map((row) => <tr key={row.id}><td className="attendance-person-cell">{row.membership.user.name}</td><td>{row.membership.registrationId}</td><td><PassTypeBadge passType={row.membership.participantProfile?.passType} /></td><td>{new Date(row.checkInAt).toLocaleString(undefined, { timeZone: activeConference.timezone ?? 'UTC' })}</td><td>{row.checkOutAt ? new Date(row.checkOutAt).toLocaleString(undefined, { timeZone: activeConference.timezone ?? 'UTC' }) : '—'}</td><td>{row.checkInMethod.replace('_', ' ')}</td><td><span className={`attendance-status attendance-status--${row.status.toLowerCase()}`}>{row.status.replace('_', ' ').toLowerCase()}</span></td>{canCorrect && <td><button type="button" className="attendance-text-button" onClick={() => void correctVisit(row)}>Correct record</button></td>}</tr>)}{events?.items.length === 0 && <tr><td className="attendance-empty-cell" colSpan={canCorrect ? 8 : 7}>No attendance records match this search.</td></tr>}</tbody></table></div>}
           <div className="attendance-table-footer"><span>Times shown in {activeConference.timezone ?? 'UTC'}.</span><span>{events?.pagination.total ?? 0} records</span></div>
         </Card>}
       </div>}
 
       {selectedTab === 'sessions' && <Card className="attendance-panel attendance-directory-card">
         <div className="attendance-directory-heading"><div><h2>Session attendance</h2><p className="muted">Choose a published session to view and mark its participants.</p></div></div>
-        <div className="attendance-session-toolbar"><div className="attendance-form-field"><label htmlFor="attendance-session">Programme session</label><select id="attendance-session" value={sessionId} onChange={(e) => setSessionId(e.target.value)}><option value="">Choose a published session</option>{sessions?.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}</select></div>{sessionId && <div className="attendance-search"><Search size={16} /><label className="sr-only" htmlFor="attendance-session-search">Search participants</label><input id="attendance-session-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search participant or registration ID..." /></div>}</div>
-        {!sessionId ? <div className="attendance-empty-state"><CalendarDays size={24} /><strong>Select a session</strong><span>Its eligible participant list will appear here.</span></div> : isLoadingAttendees ? <div className="attendance-loading">Loading session participants...</div> : <div className="attendance-table-wrap"><table className="attendance-table"><thead><tr><th>Participant</th><th>Registration ID</th><th>Status</th>{canMarkSessions && <th>Update attendance</th>}</tr></thead><tbody>{attendees?.participants.map((participant) => <tr key={participant.membershipId}><td className="attendance-person-cell">{participant.name}</td><td>{participant.registrationId}</td><td>{participant.attendance ? <span className={`attendance-status attendance-status--${participant.attendance.status.toLowerCase()}`}>{participant.attendance.status.toLowerCase()}</span> : <span className="attendance-status attendance-status--unmarked">Not marked</span>}</td>{canMarkSessions && <td><div className="attendance-row-actions"><button type="button" className="attendance-text-button" disabled={mark.isPending || (Boolean(participant.attendance) && !canCorrect)} onClick={() => markParticipant(participant.registrationId, 'PRESENT', Boolean(participant.attendance))}>Present</button><button type="button" className="attendance-text-button" disabled={mark.isPending || (Boolean(participant.attendance) && !canCorrect)} onClick={() => markParticipant(participant.registrationId, 'LATE', Boolean(participant.attendance))}>Late</button><button type="button" className="attendance-text-button" disabled={mark.isPending || (Boolean(participant.attendance) && !canCorrect)} onClick={() => markParticipant(participant.registrationId, 'ABSENT', Boolean(participant.attendance))}>Absent</button><button type="button" className="attendance-text-button" disabled={mark.isPending || (Boolean(participant.attendance) && !canCorrect)} onClick={() => markParticipant(participant.registrationId, 'EXCUSED', Boolean(participant.attendance))}>Excused</button></div></td>}</tr>)}{attendees?.participants.length === 0 && <tr><td className="attendance-empty-cell" colSpan={canMarkSessions ? 4 : 3}>No participants found.</td></tr>}</tbody></table></div>}
+        <div className="attendance-session-toolbar"><div className="attendance-form-field"><label htmlFor="attendance-session">Programme session</label><select id="attendance-session" value={sessionId} onChange={(e) => setSessionId(e.target.value)}><option value="">Choose a published session</option>{sessions?.map((session) => <option key={session.id} value={session.id}>{session.title}{session.sessionType ? ` (${session.sessionType === 'WORKSHOP' ? 'Workshop' : 'Conference'})` : ''}</option>)}</select></div>{sessionId && <div className="attendance-search"><Search size={16} /><label className="sr-only" htmlFor="attendance-session-search">Search participants</label><input id="attendance-session-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search participant or registration ID..." /></div>}</div>
+        {!sessionId ? <div className="attendance-empty-state"><CalendarDays size={24} /><strong>Select a session</strong><span>Its eligible participant list will appear here.</span></div> : isLoadingAttendees ? <div className="attendance-loading">Loading session participants...</div> : <div className="attendance-table-wrap"><table className="attendance-table"><thead><tr><th>Participant</th><th>Registration ID</th><th>Pass Type</th><th>Status</th>{canMarkSessions && <th>Update attendance</th>}</tr></thead><tbody>{attendees?.participants.map((participant) => { const isWorkshopSession = attendees.session.sessionType === 'WORKSHOP'; const passType = participant.passType ?? 'BOTH'; const isIneligible = (isWorkshopSession && passType === 'CONFERENCE_ONLY') || (!isWorkshopSession && passType === 'WORKSHOP_ONLY'); return <tr key={participant.membershipId}><td className="attendance-person-cell">{participant.name}</td><td>{participant.registrationId}</td><td><PassTypeBadge passType={passType} /></td><td>{participant.attendance ? <span className={`attendance-status attendance-status--${participant.attendance.status.toLowerCase()}`}>{participant.attendance.status.toLowerCase()}</span> : <span className="attendance-status attendance-status--unmarked">Not marked</span>}</td>{canMarkSessions && <td><div className="attendance-row-actions"><button type="button" className="attendance-text-button" disabled={isIneligible || mark.isPending || (Boolean(participant.attendance) && !canCorrect)} onClick={() => markParticipant(participant.registrationId, 'PRESENT', Boolean(participant.attendance))}>Present</button><button type="button" className="attendance-text-button" disabled={isIneligible || mark.isPending || (Boolean(participant.attendance) && !canCorrect)} onClick={() => markParticipant(participant.registrationId, 'LATE', Boolean(participant.attendance))}>Late</button><button type="button" className="attendance-text-button" disabled={mark.isPending || (Boolean(participant.attendance) && !canCorrect)} onClick={() => markParticipant(participant.registrationId, 'ABSENT', Boolean(participant.attendance))}>Absent</button><button type="button" className="attendance-text-button" disabled={mark.isPending || (Boolean(participant.attendance) && !canCorrect)} onClick={() => markParticipant(participant.registrationId, 'EXCUSED', Boolean(participant.attendance))}>Excused</button></div></td>}</tr>; })}{attendees?.participants.length === 0 && <tr><td className="attendance-empty-cell" colSpan={canMarkSessions ? 5 : 4}>No participants found.</td></tr>}</tbody></table></div>}
       </Card>}
 
       {selectedTab === 'reports' && <Card className="attendance-panel">

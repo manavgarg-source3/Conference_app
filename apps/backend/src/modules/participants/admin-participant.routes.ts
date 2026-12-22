@@ -7,6 +7,7 @@ import { createAuthenticationMiddleware, createAuthorizationContextMiddleware, c
 import { recordSensitiveAdministrativeAccess } from '../authorization/authorization.service.js';
 import type { AdminParticipantService } from './admin-participant.service.js';
 import { ParticipantCategoryService } from './participant-category.service.js';
+import { PARTICIPANT_PASS_TYPES } from './pass-type.js';
 import {
   createParticipantCategorySchema,
   createParticipantSchema,
@@ -22,6 +23,7 @@ const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
 const directoryFilterFields = {
   search: z.string().trim().min(1).max(120).optional(),
   category: z.string().trim().min(1).max(80).optional(),
+  passType: z.enum(PARTICIPANT_PASS_TYPES).optional(),
   membershipStatus: z.enum(['PENDING', 'ACTIVE', 'SUSPENDED', 'CANCELLED']).optional(),
   accountStatus: z.enum(['PENDING', 'ACTIVE', 'SUSPENDED', 'LOCKED']).optional(),
   activationStatus: z.enum(['ACTIVATED', 'PENDING']).optional(),

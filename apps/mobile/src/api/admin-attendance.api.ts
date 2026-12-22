@@ -1,4 +1,7 @@
 import { apiClient } from '../services/api-client.service';
+import type { ParticipantPassType } from '../types/attendance';
+
+export type AttendanceGateType = 'ALL' | 'CONFERENCE' | 'WORKSHOP';
 
 export interface AttendanceSummary {
   eligible: number;
@@ -12,6 +15,7 @@ export interface AttendanceSummary {
 export interface AttendanceParticipant {
   id: string;
   registrationId: string;
+  passType?: ParticipantPassType;
   user: {
     name: string;
   };
@@ -31,6 +35,7 @@ export interface ScanResult {
 export interface AttendanceSessionItem {
   id: string;
   title: string;
+  sessionType?: string;
   status: string;
   sessionDate: string | null;
   startTime: string | null;
@@ -44,6 +49,7 @@ export interface SessionDirectoryParticipant {
   membershipId: string;
   registrationId: string;
   name: string;
+  passType?: ParticipantPassType;
   attendance: {
     id?: string;
     status: SessionAttendanceStatus;
@@ -57,6 +63,7 @@ export interface SessionDirectoryResult {
   session: {
     id: string;
     title: string;
+    sessionType?: string;
     status: string;
     sessionDate?: string | null;
     startTime?: string | null;
@@ -213,10 +220,14 @@ export const adminAttendanceApi = {
   /**
    * Server-validated QR scan check-in
    */
-  async scanToken(conferenceEditionId: string, token: string): Promise<ScanResult> {
+  async scanToken(
+    conferenceEditionId: string,
+    token: string,
+    gateType: AttendanceGateType = 'ALL',
+  ): Promise<ScanResult> {
     const response = await apiClient.post<{ success: boolean; data: ScanResult }>(
       `/admin/conferences/${encodeURIComponent(conferenceEditionId)}/attendance/scan`,
-      { token }
+      { token, gateType }
     );
     return response.data.data;
   },

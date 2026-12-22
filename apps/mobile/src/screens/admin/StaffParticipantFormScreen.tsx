@@ -42,6 +42,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import type {
   CreatedParticipant,
   MembershipStatus,
+  ParticipantPassType,
 } from '../../types/participants';
 
 type StaffParticipantFormRouteProp = RouteProp<
@@ -65,6 +66,12 @@ const REGISTRATION_TYPE_OPTIONS = [
   'STUDENT',
 ] as const;
 
+const PASS_TYPE_OPTIONS: ReadonlyArray<{ value: ParticipantPassType; label: string }> = [
+  { value: 'BOTH', label: 'Conference + Workshop' },
+  { value: 'CONFERENCE_ONLY', label: 'Conference Only' },
+  { value: 'WORKSHOP_ONLY', label: 'Workshop Only' },
+];
+
 function createEmptyValues(): ParticipantFormValues {
   return {
     name: '',
@@ -76,6 +83,7 @@ function createEmptyValues(): ParticipantFormValues {
     registrationId: '',
     categoryId: '',
     participantCategory: '',
+    passType: 'BOTH',
     registrationType: 'PARTICIPANT',
     membershipStatus: 'ACTIVE',
     affiliation: '',
@@ -158,6 +166,7 @@ const StaffParticipantFormContent: React.FC<{
         registrationId: existingParticipant.registrationId ?? '',
         categoryId: existingParticipant.categoryId ?? '',
         participantCategory: existingParticipant.participantCategory ?? '',
+        passType: existingParticipant.passType ?? 'BOTH',
         registrationType: existingParticipant.registrationType || 'PARTICIPANT',
         membershipStatus: existingParticipant.membershipStatus,
         affiliation: existingParticipant.affiliation ?? '',
@@ -205,6 +214,7 @@ const StaffParticipantFormContent: React.FC<{
         ...(values.participantCategory.trim()
           ? { participantCategory: values.participantCategory.trim() }
           : {}),
+        passType: values.passType,
         ...(values.registrationType.trim()
           ? { registrationType: values.registrationType.trim() }
           : {}),
@@ -248,6 +258,7 @@ const StaffParticipantFormContent: React.FC<{
         ...(values.participantCategory.trim()
           ? { participantCategory: values.participantCategory.trim() }
           : {}),
+        passType: values.passType,
         registrationType: values.registrationType.trim() || 'PARTICIPANT',
         membershipStatus: values.membershipStatus,
       }),
@@ -606,6 +617,25 @@ const StaffParticipantFormContent: React.FC<{
               editable={!isPending}
               testID="participant-input-category"
             />
+
+            <Text style={styles.fieldLabel}>Pass / Access Type *</Text>
+            <View style={styles.wrapChipsRow}>
+              {PASS_TYPE_OPTIONS.map((opt) => {
+                const active = values.passType === opt.value;
+                return (
+                  <TouchableOpacity
+                    key={opt.value}
+                    onPress={() => setField('passType', opt.value)}
+                    style={[styles.chip, active && styles.chipActive]}
+                    testID={`participant-pass-type-${opt.value}`}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
             <Text style={styles.fieldLabel}>Registration Type</Text>
             <View style={styles.wrapChipsRow}>

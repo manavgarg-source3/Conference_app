@@ -13,6 +13,10 @@ import {
 import { loadCertificateFontBytes } from '../certificates/certificate-fonts.js';
 import type { InvitationService } from '../invitations/invitation.service.js';
 import {
+  formatPassTypeLabel,
+  type ParticipantPassType,
+} from './pass-type.js';
+import {
   createParticipantSchema,
   updateParticipantProfileSchema,
   type ParsedCreateParticipant,
@@ -32,6 +36,7 @@ export interface CreateParticipantInput {
   country?: string | undefined;
   categoryId?: string | undefined;
   participantCategory?: string | undefined;
+  passType?: ParticipantPassType | undefined;
   registrationType?: string | undefined;
   membershipStatus?: 'PENDING' | 'ACTIVE' | undefined;
   password?: string | undefined;
@@ -45,6 +50,7 @@ export interface CreatedParticipant {
   email: string;
   participantCategory: string;
   categoryId: string | null;
+  passType: ParticipantPassType;
   membershipStatus: 'PENDING' | 'ACTIVE';
   accountStatus: 'PENDING' | 'ACTIVE';
   creationMethod: 'PASSWORD_CREATED' | 'INVITATION_SENT';
@@ -56,6 +62,7 @@ export interface ParticipantDirectoryFilters {
   limit: number;
   search?: string | undefined;
   category?: string | undefined;
+  passType?: ParticipantPassType | undefined;
   membershipStatus?: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED' | undefined;
   accountStatus?: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'LOCKED' | undefined;
   activationStatus?: 'ACTIVATED' | 'PENDING' | undefined;
@@ -83,6 +90,7 @@ export interface ParticipantDirectoryRecord {
   participantCategory: string | null;
   categoryId: string | null;
   categoryColor: string | null;
+  passType: ParticipantPassType;
   registrationType: string;
   membershipStatus: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
   accountStatus: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'LOCKED';
@@ -396,11 +404,14 @@ export class AdminParticipantService {
       select: { id: true, registrationId: true },
     });
 
+    const passType: ParticipantPassType = input.passType ?? 'BOTH';
+
     await tx.participantProfile.create({
       data: {
         membershipId: membership.id,
         participantCategory: resolvedCategory.participantCategory,
         categoryId: resolvedCategory.categoryId,
+        passType,
         ...(input.affiliation === undefined ? {} : { affiliation: input.affiliation }),
         ...(input.designation === undefined ? {} : { designation: input.designation }),
         ...(input.department === undefined ? {} : { department: input.department }),
@@ -426,6 +437,7 @@ export class AdminParticipantService {
           registrationId: membership.registrationId,
           participantCategory: resolvedCategory.participantCategory,
           categoryId: resolvedCategory.categoryId,
+          passType,
           creationMethod: hasPassword ? 'PASSWORD_CREATED' : 'INVITATION_SENT',
         },
       },
@@ -439,6 +451,7 @@ export class AdminParticipantService {
       email: user.email,
       participantCategory: resolvedCategory.participantCategory,
       categoryId: resolvedCategory.categoryId,
+      passType,
       membershipStatus,
       accountStatus,
       creationMethod: hasPassword ? 'PASSWORD_CREATED' : 'INVITATION_SENT',
@@ -463,6 +476,13 @@ export class AdminParticipantService {
               ...(this.isUuid(filters.category) ? [{ categoryId: filters.category }] : []),
             ],
           },
+        },
+      });
+    }
+    if (filters.passType !== undefined) {
+      clauses.push({
+        participantProfile: {
+          is: { passType: filters.passType },
         },
       });
     }
@@ -571,6 +591,7 @@ export class AdminParticipantService {
           gender: true,
           participantCategory: true,
           categoryId: true,
+          passType: true,
           category: { select: { color: true, name: true } },
         },
       },
@@ -756,6 +777,7 @@ export class AdminParticipantService {
       'Country',
       'Gender',
       'Registration Type',
+      'Pass Type',
       'Membership Status',
       'Account Status',
       'Activation Status',
@@ -779,6 +801,7 @@ export class AdminParticipantService {
           p.country ?? '',
           p.gender ?? '',
           p.registrationType,
+          formatPassTypeLabel(p.passType),
           p.membershipStatus,
           p.accountStatus,
           p.activationStatus,
@@ -856,6 +879,7 @@ export class AdminParticipantService {
     const filterSummaryParts: string[] = [];
     if (filters.search?.trim()) filterSummaryParts.push(`Search: "${filters.search.trim()}"`);
     if (filters.category?.trim()) filterSummaryParts.push(`Category: ${filters.category.trim()}`);
+    if (filters.passType) filterSummaryParts.push(`Pass Type: ${formatPassTypeLabel(filters.passType)}`);
     if (filters.membershipStatus) filterSummaryParts.push(`Membership: ${filters.membershipStatus}`);
     if (filters.accountStatus) filterSummaryParts.push(`Account: ${filters.accountStatus}`);
     if (filters.activationStatus) filterSummaryParts.push(`Activation: ${filters.activationStatus}`);
@@ -1066,6 +1090,7 @@ export class AdminParticipantService {
             gender: true,
             participantCategory: true,
             categoryId: true,
+            passType: true,
             category: { select: { color: true, name: true } },
           },
         },
@@ -1146,6 +1171,7 @@ export class AdminParticipantService {
         ...(parsed.data.country === undefined ? {} : { country: parsed.data.country }),
         ...(parsed.data.city === undefined ? {} : { city: parsed.data.city }),
         ...(parsed.data.gender === undefined ? {} : { gender: parsed.data.gender }),
+        ...(parsed.data.passType === undefined ? {} : { passType: parsed.data.passType }),
       };
 
       if (parsed.data.categoryId !== undefined || parsed.data.participantCategory !== undefined) {
@@ -1701,6 +1727,7 @@ export class AdminParticipantService {
         gender: string | null;
         participantCategory: string | null;
         categoryId: string | null;
+        passType: ParticipantPassType;
         category: { color: string | null; name: string } | null;
       } | null;
     },
@@ -1724,6 +1751,7 @@ export class AdminParticipantService {
       participantCategory: row.participantProfile?.category?.name ?? row.participantProfile?.participantCategory ?? null,
       categoryId: row.participantProfile?.categoryId ?? null,
       categoryColor: row.participantProfile?.category?.color ?? null,
+      passType: row.participantProfile?.passType ?? 'BOTH',
       registrationType: row.membershipType,
       membershipStatus: row.status,
       accountStatus: row.user.status,

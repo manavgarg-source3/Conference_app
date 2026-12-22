@@ -21,6 +21,7 @@ import type {
   CertificateEligibilitySummary,
   EventAttendanceRecord,
   ParticipantAttendanceResponse,
+  ParticipantPassType,
   SessionAttendanceRecord,
 } from '../api/participant-attendance';
 import type { ParticipantConferenceEdition } from '../api/participant-auth';
@@ -182,6 +183,20 @@ export function DigitalAttendancePass({
     attendanceData?.membership?.registrationId ?? fallbackRegistrationId ?? null;
   const membershipType =
     attendanceData?.membership?.membershipType ?? fallbackMembershipType ?? 'PARTICIPANT';
+  const passType: ParticipantPassType =
+    attendanceData?.participantProfile?.passType ?? 'BOTH';
+  const passTypeLabel =
+    passType === 'WORKSHOP_ONLY'
+      ? 'Workshop Only'
+      : passType === 'CONFERENCE_ONLY'
+        ? 'Conference Only'
+        : 'Conference + Workshop';
+  const passTypeVariant: ParticipantBadgeVariant =
+    passType === 'WORKSHOP_ONLY'
+      ? 'warning'
+      : passType === 'CONFERENCE_ONLY'
+        ? 'primary'
+        : 'success';
   const affiliation = attendanceData?.participantProfile?.affiliation ?? null;
   const designation = attendanceData?.participantProfile?.designation ?? null;
 
@@ -297,6 +312,10 @@ export function DigitalAttendancePass({
           <ParticipantBadge
             label={membershipType}
             variant={highContrast ? 'neutral' : 'primary'}
+          />
+          <ParticipantBadge
+            label={passTypeLabel}
+            variant={highContrast ? 'neutral' : passTypeVariant}
           />
         </div>
       </div>

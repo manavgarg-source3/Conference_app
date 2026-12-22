@@ -9,6 +9,33 @@ const optionalText = (max: number) =>
 
 const phoneRegex = /^\+?[0-9][0-9\s().-]*$/;
 
+const PASS_TYPE_VALUES = ['CONFERENCE_ONLY', 'WORKSHOP_ONLY', 'BOTH'] as const;
+const PASS_TYPE_ALIASES: Record<string, (typeof PASS_TYPE_VALUES)[number]> = {
+  CONFERENCE_ONLY: 'CONFERENCE_ONLY',
+  CONFERENCE: 'CONFERENCE_ONLY',
+  'CONFERENCE ONLY': 'CONFERENCE_ONLY',
+  'CONFERENCE-ONLY': 'CONFERENCE_ONLY',
+  WORKSHOP_ONLY: 'WORKSHOP_ONLY',
+  WORKSHOP: 'WORKSHOP_ONLY',
+  'WORKSHOP ONLY': 'WORKSHOP_ONLY',
+  'WORKSHOP-ONLY': 'WORKSHOP_ONLY',
+  BOTH: 'BOTH',
+  ALL: 'BOTH',
+  FULL: 'BOTH',
+  FULL_ACCESS: 'BOTH',
+  'CONFERENCE + WORKSHOP': 'BOTH',
+  'CONFERENCE & WORKSHOP': 'BOTH',
+  'CONFERENCE AND WORKSHOP': 'BOTH',
+};
+
+export const passTypeFormSchema = z.preprocess((value) => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  return PASS_TYPE_ALIASES[trimmed.toUpperCase().replace(/\s+/g, ' ')] ?? value;
+}, z.enum(PASS_TYPE_VALUES));
+
 export const createParticipantFormSchema = z.object({
   name: z.string().trim().min(1, 'Full name is required.').max(200, 'Name cannot exceed 200 characters.'),
   email: z.string().trim().email('Enter a valid email address.').max(320, 'Email cannot exceed 320 characters.'),
@@ -30,6 +57,7 @@ export const createParticipantFormSchema = z.object({
     .or(z.literal('')),
   categoryId: z.string().optional().or(z.literal('')),
   participantCategory: z.string().trim().max(80, 'Category cannot exceed 80 characters.').optional().or(z.literal('')),
+  passType: passTypeFormSchema.optional(),
   registrationType: optionalText(32),
   membershipStatus: z.enum(['PENDING', 'ACTIVE']).optional(),
   affiliation: optionalText(240),
@@ -77,6 +105,7 @@ export const updateParticipantProfileFormSchema = z.object({
   country: z.string().trim().max(100, 'Country cannot exceed 100 characters.'),
   categoryId: z.string().optional().or(z.literal('')),
   participantCategory: z.string().trim().max(80, 'Category cannot exceed 80 characters.'),
+  passType: passTypeFormSchema.optional(),
   registrationType: z.string().trim().min(1, 'Registration type is required.').max(32, 'Registration type cannot exceed 32 characters.'),
   membershipStatus: z.enum(['PENDING', 'ACTIVE', 'SUSPENDED', 'CANCELLED']),
 }).strict().superRefine((data, context) => {

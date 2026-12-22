@@ -21,6 +21,7 @@ import {
   AccountStatusBadge,
   ActivationStatusBadge,
   MembershipStatusBadge,
+  PassTypeBadge,
 } from './participant-status-badge';
 import { Card } from '@/components/ui/card';
 import { ParticipantLifecycleActions } from './participant-lifecycle-actions';
@@ -196,6 +197,7 @@ export function ParticipantDetailView({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <PassTypeBadge passType={participant.passType} />
             <MembershipStatusBadge status={participant.membershipStatus} />
             <AccountStatusBadge status={participant.accountStatus} />
             <ActivationStatusBadge status={participant.activationStatus} />
@@ -258,6 +260,7 @@ export function ParticipantDetailView({
           <InfoRow label="Conference Edition" value={conferenceName ? `${conferenceName}${conferenceEditionCode ? ` (${conferenceEditionCode})` : ''}` : 'Current Edition'} />
           <InfoRow label="Registration ID" value={<code style={{ fontFamily: 'monospace' }}>{participant.registrationId}</code>} />
           <InfoRow label="Category" value={participant.participantCategory} />
+          <InfoRow label="Pass / Access Type" value={<PassTypeBadge passType={participant.passType} />} />
           <InfoRow label="Registration Type" value={participant.registrationType || 'PARTICIPANT'} />
           <InfoRow label="Registration Status" value={<MembershipStatusBadge status={participant.membershipStatus} />} />
           <InfoRow

@@ -7,5 +7,5 @@
  */
 export const APP_CONFIG = {
   PRODUCTION_API_URL: 'https://conference-app-1.onrender.com/api/v1',
-  REQUEST_TIMEOUT_MS: 15000,
+  REQUEST_TIMEOUT_MS: 45000,
 } as const;

@@ -48,6 +48,7 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
   const {
     qrValue,
     isLiveToken,
+    passType,
     attendanceData,
     membership,
     isLoading,
@@ -173,6 +174,7 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
               user={user}
               membership={membership}
               affiliation={attendanceData?.participantProfile?.affiliation}
+              passType={passType}
               qrValue={qrValue}
               isLiveToken={isLiveToken}
               onRefresh={onRefresh}

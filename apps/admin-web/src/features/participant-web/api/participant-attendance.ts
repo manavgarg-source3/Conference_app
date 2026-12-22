@@ -1,10 +1,12 @@
 import { participantRequest } from './participant-client';
 
 export type AttendanceCheckInMethod = 'QR_SCAN' | 'MANUAL' | 'GEOFENCE';
+export type ParticipantPassType = 'CONFERENCE_ONLY' | 'WORKSHOP_ONLY' | 'BOTH';
 
 export interface AttendanceTokenResponse {
   token: string;
   expiresIn: number;
+  passType?: ParticipantPassType;
 }
 
 export interface EventAttendanceRecord {
@@ -49,6 +51,7 @@ export interface ParticipantAttendanceResponse {
     department: string | null;
     country: string | null;
     participantCategory: string | null;
+    passType?: ParticipantPassType;
   } | null;
   eventAttendance: EventAttendanceRecord | null;
   sessionAttendances: SessionAttendanceRecord[];
