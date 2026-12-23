@@ -58,9 +58,9 @@ export default function ParticipantVenueDetailPage() {
 
         {venuesQuery.isLoading ? (
           <div className="p-card animate-pulse space-y-3 p-5">
-            <div className="h-5 w-1/3 rounded bg-slate-200" />
-            <div className="h-6 w-2/3 rounded bg-slate-200" />
-            <div className="h-20 w-full rounded bg-slate-200" />
+            <div className="h-5 w-1/3 rounded bg-[var(--p-border)]" />
+            <div className="h-6 w-2/3 rounded bg-[var(--p-border)]" />
+            <div className="h-20 w-full rounded bg-[var(--p-border)]" />
           </div>
         ) : venuesQuery.isError ? (
           <div className="p-card flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">

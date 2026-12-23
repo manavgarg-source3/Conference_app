@@ -3,14 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
   Modal,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,7 +16,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminNotificationsApi } from '../../api/admin-notifications.api';
 import { adminProgrammeApi } from '../../api/admin-programme.api';
 import { adminParticipantsApi } from '../../api/admin-participants.api';
-import { Header, Card, Badge, Button, Input, StaffAccessGuard } from '../../components';
+import { Header, Card, Badge, Button, Input, KeyboardAwareScrollView, StaffAccessGuard } from '../../components';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useStaffPermissions } from '../../features/auth/PermissionContext';
 import { STAFF_ROUTE_REQUIRED_PERMISSIONS } from '../../navigation/staff-navigation';
@@ -528,14 +525,11 @@ const AdminNotificationFormContent: React.FC<AdminNotificationFormScreenProps> =
         }}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flexOne}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAwareScrollView
+        headerOffset={56}
+        containerStyle={styles.flexOne}
+        contentContainerStyle={styles.scrollContent}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
           {(templatesQuery.data ?? []).length > 0 && (
             <Card style={styles.card}>
               <Text style={styles.sectionTitle}>Apply Saved Template</Text>
@@ -910,8 +904,7 @@ const AdminNotificationFormContent: React.FC<AdminNotificationFormScreenProps> =
               />
             )}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       <Modal
         visible={messagePreviewVisible}

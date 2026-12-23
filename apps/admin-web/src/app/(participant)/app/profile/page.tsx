@@ -801,7 +801,7 @@ export default function ParticipantProfilePage() {
             <section className="p-card divide-y overflow-hidden" style={{ borderColor: 'var(--p-border)' }}>
               <Link
                 href="/app/conferences"
-                className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
+                className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--p-surface-subtle)]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
@@ -825,7 +825,7 @@ export default function ParticipantProfilePage() {
 
               <Link
                 href="/app/profile/preferences"
-                className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
+                className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--p-surface-subtle)]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
@@ -848,7 +848,7 @@ export default function ParticipantProfilePage() {
 
               <Link
                 href="/app/profile/security"
-                className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
+                className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--p-surface-subtle)]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div

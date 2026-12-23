@@ -22,6 +22,7 @@ import {
   Button,
   Card,
   Header,
+  KeyboardAwareModalView,
   StaffAccessGuard,
 } from '../../components';
 import { adminSpeakersApi } from '../../api/admin-speakers.api';
@@ -559,7 +560,7 @@ const StaffSpeakerDetailContent: React.FC<{
           if (!transitionMutation.isPending) setStatusModalTarget(null);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card variant="elevated" style={styles.modalCard} testID="speaker-status-modal">
             <Text style={styles.modalTitle}>Confirm Status Change</Text>
             <Text style={styles.modalBody}>
@@ -597,7 +598,7 @@ const StaffSpeakerDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
 
       {/* Resend Invitation Modal */}
@@ -647,7 +648,7 @@ const StaffSpeakerDetailContent: React.FC<{
           if (!revokeMutation.isPending) setRevokeModalOpen(false);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card variant="elevated" style={styles.modalCard} testID="speaker-revoke-modal">
             <Text style={[styles.modalTitle, { color: colors.error }]}>
               Revoke Speaker Login Account?
@@ -686,7 +687,7 @@ const StaffSpeakerDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
 
       {/* Reactivate Account Modal */}
@@ -698,7 +699,7 @@ const StaffSpeakerDetailContent: React.FC<{
           if (!reactivateMutation.isPending) setReactivateModalOpen(false);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card variant="elevated" style={styles.modalCard}>
             <Text style={styles.modalTitle}>Reactivate Speaker Account?</Text>
             <Text style={styles.modalBody}>
@@ -732,7 +733,7 @@ const StaffSpeakerDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

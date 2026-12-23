@@ -9,6 +9,7 @@ import {
   ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Map, ChevronRight, Building2, Bus, Plane } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, OfflineBanner, Input } from '../../components';
@@ -168,7 +169,9 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
         accessibilityLabel="Open interactive campus map"
       >
         <View style={styles.mapBannerLeft}>
-          <Text style={styles.mapBannerIcon}>🗺️</Text>
+          <View style={styles.mapBannerIconBox}>
+            <Map size={22} color={colors.primary} strokeWidth={2} />
+          </View>
           <View style={styles.mapBannerTextGroup}>
             <Text style={styles.mapBannerTitle}>Interactive Campus Map</Text>
             <Text style={styles.mapBannerSub}>
@@ -176,7 +179,7 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
             </Text>
           </View>
         </View>
-        <Text style={styles.mapBannerArrow}>➔</Text>
+        <ChevronRight size={20} color={colors.primary} strokeWidth={2.2} />
       </TouchableOpacity>
 
       {/* Search Bar for Venues / Routes */}
@@ -197,6 +200,8 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl refreshing={isRefetching} onRefresh={onRefresh} />
         }
@@ -210,7 +215,9 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
           <View>
             {filteredVenues.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyIcon}>🏛️</Text>
+                <View style={styles.emptyIconCircle}>
+                  <Building2 size={28} color={colors.primary} strokeWidth={1.8} />
+                </View>
                 <Text style={styles.emptyTitle}>No Venues Found</Text>
                 <Text style={styles.emptySubtitle}>
                   {searchQuery
@@ -238,7 +245,9 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
           <View>
             {filteredRoutes.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyIcon}>🚌</Text>
+                <View style={styles.emptyIconCircle}>
+                  <Bus size={28} color={colors.primary} strokeWidth={1.8} />
+                </View>
                 <Text style={styles.emptyTitle}>No Shuttle Routes Found</Text>
                 <Text style={styles.emptySubtitle}>
                   {searchQuery
@@ -267,7 +276,9 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({
 
             {myRequests.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyIcon}>✈️</Text>
+                <View style={styles.emptyIconCircle}>
+                  <Plane size={28} color={colors.primary} strokeWidth={1.8} />
+                </View>
                 <Text style={styles.emptyTitle}>No Transfer Requests</Text>
                 <Text style={styles.emptySubtitle}>
                   You do not have any pending airport or railway transfer bookings for this conclave edition.
@@ -314,8 +325,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     alignItems: 'center',
     flex: 1,
   },
-  mapBannerIcon: {
-    fontSize: 24,
+  mapBannerIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: spacing.sm,
   },
   mapBannerTextGroup: {
@@ -332,17 +348,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     fontSize: 11,
     marginTop: 1,
   },
-  mapBannerArrow: {
-    fontSize: 18,
-    color: colors.primary,
-    fontWeight: '700',
-    marginLeft: spacing.xs,
-  },
   tabBar: {
     flexDirection: 'row',
     marginHorizontal: spacing.lg,
     marginVertical: spacing.sm,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: borderRadius.md,
     padding: 3,
   },
@@ -396,9 +408,14 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     paddingVertical: spacing.huge,
     paddingHorizontal: spacing.xl,
   },
-  emptyIcon: {
-    fontSize: 36,
-    marginBottom: spacing.xs,
+  emptyIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
   },
   emptyTitle: {
     ...typography.h3,

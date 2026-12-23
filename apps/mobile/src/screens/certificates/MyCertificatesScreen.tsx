@@ -86,6 +86,8 @@ export const MyCertificatesScreen: React.FC<Props> = ({ navigation, route }) => 
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={items.length === 0 ? styles.emptyListContent : styles.listContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}

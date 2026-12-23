@@ -9,6 +9,7 @@ import {
   TouchableOpacity
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CheckCircle2, Megaphone } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, OfflineBanner, Button } from '../../components';
@@ -140,7 +141,7 @@ export const AnnouncementsScreen: React.FC<AnnouncementsScreenProps> = ({
     if (filter === 'unread') {
       return (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyIcon}>🎉</Text>
+          <View style={styles.emptyIconCircle}><CheckCircle2 size={28} color={colors.success} strokeWidth={1.8} /></View>
           <Text style={styles.emptyTitle}>You're All Caught Up!</Text>
           <Text style={styles.emptySubtitle}>
             There are no unread announcements for this conference.
@@ -157,7 +158,7 @@ export const AnnouncementsScreen: React.FC<AnnouncementsScreenProps> = ({
 
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.emptyIcon}>📢</Text>
+        <View style={styles.emptyIconCircle}><Megaphone size={28} color={colors.primary} strokeWidth={1.8} /></View>
         <Text style={styles.emptyTitle}>No Announcements Yet</Text>
         <Text style={styles.emptySubtitle}>
           Official conference notices and schedule updates will be published here.
@@ -258,7 +259,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyIcon: {
+  emptyIconCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm }, emptyIcon: {
     fontSize: 40,
     marginBottom: spacing.sm,
   },

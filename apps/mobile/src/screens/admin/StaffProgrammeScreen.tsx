@@ -23,6 +23,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareModalView,
   StaffAccessGuard,
 } from '../../components';
 import { adminProgrammeApi } from '../../api/admin-programme.api';
@@ -1312,7 +1313,7 @@ const StaffProgrammeContent: React.FC<{
       )}
 
       <Modal visible={trackModalOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>
               {editingTrack ? 'Edit Programme Track' : 'Create Programme Track'}
@@ -1362,11 +1363,11 @@ const StaffProgrammeContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
 
       <Modal visible={delayModalOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <ScrollView style={styles.delayModalScroll}>
               <Text style={styles.modalTitle}>Bulk Session Delay</Text>
@@ -1651,7 +1652,7 @@ const StaffProgrammeContent: React.FC<{
               )}
             </ScrollView>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

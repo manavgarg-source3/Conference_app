@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   Header,
+  KeyboardAwareModalView,
   StaffAccessGuard,
 } from '../../components';
 import { adminParticipantsApi } from '../../api/admin-participants.api';
@@ -580,7 +581,7 @@ const StaffParticipantDetailContent: React.FC<{
           if (!revokeAccountMutation.isPending) setRevokeAccountOpen(false);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card variant="elevated" style={styles.modalCard} testID="participant-revoke-account-modal">
             <Text style={[styles.modalTitle, { color: colors.error }]}>
               Revoke Participant Account Access?
@@ -619,7 +620,7 @@ const StaffParticipantDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
 
       {/* Reactivate Account Modal */}
@@ -631,7 +632,7 @@ const StaffParticipantDetailContent: React.FC<{
           if (!reactivateMutation.isPending) setReactivateOpen(false);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card variant="elevated" style={styles.modalCard} testID="participant-reactivate-modal">
             <Text style={styles.modalTitle}>Reactivate Participant Account?</Text>
             <Text style={styles.modalBody}>
@@ -665,7 +666,7 @@ const StaffParticipantDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
 
       {/* Revoke / Cancel Membership Modal */}
@@ -677,7 +678,7 @@ const StaffParticipantDetailContent: React.FC<{
           if (!revokeMembershipMutation.isPending) setRevokeMembershipOpen(false);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card variant="elevated" style={styles.modalCard} testID="participant-cancel-membership-modal">
             <Text style={[styles.modalTitle, { color: colors.error }]}>
               Cancel Conference Membership?
@@ -716,7 +717,7 @@ const StaffParticipantDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

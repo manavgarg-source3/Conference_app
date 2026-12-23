@@ -82,7 +82,7 @@ function CertificatesPageContent() {
           type="button"
           onClick={() => void handleRefresh()}
           disabled={certificatesQuery.isFetching || eligibilityQuery.isFetching}
-          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-slate-50 disabled:opacity-50 sm:min-h-[40px] sm:px-3.5 sm:py-2"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--p-surface-subtle)] disabled:opacity-50 sm:min-h-[40px] sm:px-3.5 sm:py-2"
           style={{
             backgroundColor: 'var(--p-surface)',
             borderColor: 'var(--p-border)',
@@ -251,8 +251,8 @@ function CertificatesPageContent() {
         <aside className="space-y-3 lg:sticky lg:top-6" aria-label="Attendance eligibility status">
           {eligibilityQuery.isLoading ? (
             <div className="p-card animate-pulse space-y-3 p-4">
-              <div className="h-4 w-36 rounded bg-slate-200" />
-              <div className="h-14 w-full rounded-xl bg-slate-200" />
+              <div className="h-4 w-36 rounded bg-[var(--p-border)]" />
+              <div className="h-14 w-full rounded-xl bg-[var(--p-border)]" />
             </div>
           ) : eligibilityQuery.isError ? (
             <div className="p-card space-y-2 p-4">

@@ -4,8 +4,9 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Image
+  Image,
 } from 'react-native';
+import { Calendar, ChevronRight, MapPin } from 'lucide-react-native';
 import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 const DEFAULT_CONFERENCE_BANNER = require('../assets/conference-banner.jpg');
@@ -95,13 +96,13 @@ export const ConferenceHeroCard: React.FC<ConferenceHeroCardProps> = ({
               {name}
             </Text>
             <View style={styles.chevronWrap}>
-              <Text style={styles.chevron}>›</Text>
+              <ChevronRight size={18} color={colors.textSecondary} strokeWidth={2.2} />
             </View>
           </View>
 
           {/* Location Pin Row */}
           <View style={styles.metaRow}>
-            <Text style={styles.metaIcon}>📍</Text>
+            <MapPin size={13} color={colors.error} strokeWidth={2.1} />
             <Text style={styles.locationText} numberOfLines={1}>
               {locationText.toUpperCase()}
             </Text>
@@ -110,7 +111,7 @@ export const ConferenceHeroCard: React.FC<ConferenceHeroCardProps> = ({
           {/* Calendar Dates Row */}
           {datesFormatted && (
             <View style={styles.metaRow}>
-              <Text style={styles.metaIcon}>📅</Text>
+              <Calendar size={13} color={colors.textMuted} strokeWidth={2.1} />
               <Text style={styles.dateText} numberOfLines={1}>
                 {datesFormatted}
               </Text>

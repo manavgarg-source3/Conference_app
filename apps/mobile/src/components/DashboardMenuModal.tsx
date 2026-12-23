@@ -5,16 +5,18 @@ import {
   StyleSheet,
   TouchableOpacity,
   Modal,
-  ScrollView
+  ScrollView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChevronRight, LogOut, X } from 'lucide-react-native';
 import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 export interface DashboardMenuItem {
   id: string;
   title: string;
   subtitle?: string;
-  icon: string;
+  icon: React.ReactNode;
+  iconTintBg?: string;
   badge?: string | number | null;
   onPress: () => void;
   destructive?: boolean;
@@ -86,18 +88,18 @@ export const DashboardMenuModal: React.FC<DashboardMenuModalProps> = ({
               accessibilityRole="button"
               accessibilityLabel="Close menu"
             >
-              <Text style={styles.closeBtnText}>✕</Text>
+              <X size={18} color={colors.textSecondary} strokeWidth={2.2} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.divider} />
 
           {/* Menu Items List */}
-          <ScrollView style={styles.menuScroll} bounces={false}>
+          <ScrollView style={styles.menuScroll} bounces={false} showsVerticalScrollIndicator={false}>
             {items.map((item) => (
               <TouchableOpacity
                 key={item.id}
-                activeOpacity={0.7}
+                activeOpacity={0.72}
                 onPress={() => {
                   onClose();
                   item.onPress();
@@ -106,8 +108,17 @@ export const DashboardMenuModal: React.FC<DashboardMenuModalProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel={item.title}
               >
-                <View style={styles.itemIconWrap}>
-                  <Text style={styles.itemIcon}>{item.icon}</Text>
+                <View
+                  style={[
+                    styles.itemIconWrap,
+                    item.iconTintBg ? { backgroundColor: item.iconTintBg } : null,
+                  ]}
+                >
+                  {typeof item.icon === 'string' ? (
+                    <Text style={styles.itemIcon}>{item.icon}</Text>
+                  ) : (
+                    item.icon
+                  )}
                 </View>
                 <View style={styles.itemContent}>
                   <Text
@@ -115,11 +126,14 @@ export const DashboardMenuModal: React.FC<DashboardMenuModalProps> = ({
                       styles.itemTitle,
                       item.destructive && { color: colors.error },
                     ]}
+                    numberOfLines={1}
                   >
                     {item.title}
                   </Text>
                   {Boolean(item.subtitle) && (
-                    <Text style={styles.itemSub}>{item.subtitle}</Text>
+                    <Text style={styles.itemSub} numberOfLines={1}>
+                      {item.subtitle}
+                    </Text>
                   )}
                 </View>
                 {item.badge !== undefined && item.badge !== null && (
@@ -127,7 +141,7 @@ export const DashboardMenuModal: React.FC<DashboardMenuModalProps> = ({
                     <Text style={styles.itemBadgeText}>{item.badge}</Text>
                   </View>
                 )}
-                <Text style={styles.itemChevron}>›</Text>
+                <ChevronRight size={18} color={colors.textMuted} strokeWidth={2} />
               </TouchableOpacity>
             ))}
 
@@ -135,7 +149,7 @@ export const DashboardMenuModal: React.FC<DashboardMenuModalProps> = ({
 
             {/* Sign Out Button */}
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={0.72}
               onPress={() => {
                 onClose();
                 onSignOut();
@@ -145,7 +159,7 @@ export const DashboardMenuModal: React.FC<DashboardMenuModalProps> = ({
               accessibilityLabel="Sign out of conference application"
             >
               <View style={[styles.itemIconWrap, { backgroundColor: colors.errorLight }]}>
-                <Text style={[styles.itemIcon, { color: colors.error }]}>🚪</Text>
+                <LogOut size={18} color={colors.error} strokeWidth={2} />
               </View>
               <View style={styles.itemContent}>
                 <Text style={[styles.itemTitle, { color: colors.error }]}>
@@ -174,7 +188,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
       backgroundColor: colors.surface,
       borderTopLeftRadius: borderRadius.xl,
       borderTopRightRadius: borderRadius.xl,
-      maxHeight: '80%',
+      maxHeight: '82%',
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,
       shadowColor: '#000',
@@ -212,6 +226,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
     },
     userInfoWrap: {
       flex: 1,
+      minWidth: 0,
     },
     userName: {
       ...typography.h3,
@@ -223,17 +238,12 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
       color: colors.textSecondary,
     },
     closeBtn: {
-      width: 32,
-      height: 32,
+      width: 36,
+      height: 36,
       borderRadius: borderRadius.full,
       backgroundColor: colors.surfaceSubtle,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    closeBtnText: {
-      fontSize: 14,
-      color: colors.textSecondary,
-      fontWeight: '600',
     },
     divider: {
       height: 1,
@@ -241,20 +251,21 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
       marginVertical: spacing.sm,
     },
     menuScroll: {
-      maxHeight: 400,
+      maxHeight: 420,
     },
     menuItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: spacing.md,
+      minHeight: 54,
+      paddingVertical: spacing.sm + 2,
       paddingHorizontal: spacing.xs,
     },
     signOutItem: {
       marginTop: spacing.xs,
     },
     itemIconWrap: {
-      width: 36,
-      height: 36,
+      width: 38,
+      height: 38,
       borderRadius: borderRadius.md,
       backgroundColor: colors.surfaceSubtle,
       alignItems: 'center',
@@ -266,6 +277,8 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
     },
     itemContent: {
       flex: 1,
+      minWidth: 0,
+      marginRight: spacing.xs,
     },
     itemTitle: {
       ...typography.bodySecondary,
@@ -275,24 +288,19 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
     },
     itemSub: {
       ...typography.caption,
-      color: colors.textMuted,
+      color: colors.textSecondary,
       marginTop: 1,
     },
     itemBadge: {
       backgroundColor: colors.error,
       borderRadius: borderRadius.full,
-      paddingHorizontal: 6,
-      paddingVertical: 1,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
       marginRight: spacing.xs,
     },
     itemBadgeText: {
       color: '#ffffff',
       fontSize: 10,
       fontWeight: '700',
-    },
-    itemChevron: {
-      fontSize: 20,
-      color: colors.textMuted,
-      marginLeft: spacing.xs,
     },
   });

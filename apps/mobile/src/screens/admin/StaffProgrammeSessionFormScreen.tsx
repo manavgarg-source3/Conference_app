@@ -2,9 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -19,6 +16,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareScrollView,
   StaffAccessGuard,
 } from '../../components';
 import { adminProgrammeApi } from '../../api/admin-programme.api';
@@ -349,11 +347,11 @@ const StaffProgrammeSessionFormContent: React.FC<{
         onBack={() => navigation.goBack()}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flexOne}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAwareScrollView
+        headerOffset={56}
+        containerStyle={styles.flexOne}
+        contentContainerStyle={styles.scrollContent}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent}>
           {Boolean(bannerError) && (
             <Card style={styles.bannerErrorCard}>
               <Text style={styles.bannerErrorText} testID="session-form-banner-error">
@@ -613,8 +611,7 @@ const StaffProgrammeSessionFormContent: React.FC<{
             onPress={handleSubmit}
             testID="session-form-submit-btn"
           />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };

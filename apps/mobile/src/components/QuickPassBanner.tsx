@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { ChevronRight, Ticket } from 'lucide-react-native';
 import { AppText as Text } from './AppText';
 import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
@@ -21,7 +22,7 @@ export const QuickPassBanner: React.FC<QuickPassBannerProps> = ({ onPress }) => 
         accessibilityLabel="Digital Pass is Ready. Tap to open badge for check-in"
       >
         <View style={styles.iconContainer}>
-          <Text style={styles.qrIcon}>🎫</Text>
+          <Ticket size={18} color="#ffffff" strokeWidth={2} />
         </View>
 
         <View style={styles.textContainer}>
@@ -31,7 +32,7 @@ export const QuickPassBanner: React.FC<QuickPassBannerProps> = ({ onPress }) => 
 
         <View style={styles.actionPill}>
           <Text style={styles.actionText}>Show QR</Text>
-          <Text style={styles.chevron}>›</Text>
+          <ChevronRight size={14} color="#ffffff" strokeWidth={2.4} style={styles.chevronIcon} />
         </View>
       </TouchableOpacity>
     </View>
@@ -95,11 +96,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
       fontWeight: '600',
       color: '#ffffff',
     },
-    chevron: {
-      fontSize: 16,
-      fontWeight: '700',
-      color: '#ffffff',
-      marginLeft: 4,
-      marginTop: -1,
+    chevronIcon: {
+      marginLeft: 3,
     },
   });

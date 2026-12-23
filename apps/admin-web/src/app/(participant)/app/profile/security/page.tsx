@@ -427,8 +427,8 @@ export default function ParticipantSecurityPage() {
 
           {sessionsQuery.isLoading ? (
             <div className="space-y-2 animate-pulse" aria-busy="true">
-              <div className="h-16 rounded-xl bg-slate-200" />
-              <div className="h-16 rounded-xl bg-slate-200" />
+              <div className="h-16 rounded-xl bg-[var(--p-border)]" />
+              <div className="h-16 rounded-xl bg-[var(--p-border)]" />
             </div>
           ) : sessionsQuery.isError ? (
             <div className="space-y-2 py-4 text-center">

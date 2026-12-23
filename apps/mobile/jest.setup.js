@@ -151,6 +151,39 @@ jest.mock('react-native-webview', () => {
   };
 });
 
+// Mock react-native-svg cleanly for Lucide vector icons in Jest
+jest.mock('react-native-svg', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const makeMock = (name: string) => (props: any) => <View testID={`svg-${name}`} {...props} />;
+  return {
+    __esModule: true,
+    default: makeMock('Svg'),
+    Svg: makeMock('Svg'),
+    Circle: makeMock('Circle'),
+    Ellipse: makeMock('Ellipse'),
+    G: makeMock('G'),
+    Text: makeMock('Text'),
+    TSpan: makeMock('TSpan'),
+    TextPath: makeMock('TextPath'),
+    Path: makeMock('Path'),
+    Polygon: makeMock('Polygon'),
+    Polyline: makeMock('Polyline'),
+    Line: makeMock('Line'),
+    Rect: makeMock('Rect'),
+    Use: makeMock('Use'),
+    Image: makeMock('Image'),
+    Symbol: makeMock('Symbol'),
+    Defs: makeMock('Defs'),
+    LinearGradient: makeMock('LinearGradient'),
+    RadialGradient: makeMock('RadialGradient'),
+    Stop: makeMock('Stop'),
+    ClipPath: makeMock('ClipPath'),
+    Pattern: makeMock('Pattern'),
+    Mask: makeMock('Mask'),
+  };
+});
+
 jest.mock('@react-native-firebase/app', () => ({
   __esModule: true,
   getApp: jest.fn(() => ({})),

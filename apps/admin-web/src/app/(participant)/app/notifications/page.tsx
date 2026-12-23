@@ -194,7 +194,7 @@ function NotificationsPageContent() {
             type="button"
             onClick={() => void handleRefresh()}
             disabled={isFetching}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-slate-50 disabled:opacity-50 sm:min-h-[40px]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--p-surface-subtle)] disabled:opacity-50 sm:min-h-[40px]"
             style={{
               backgroundColor: 'var(--p-surface)',
               borderColor: 'var(--p-border)',

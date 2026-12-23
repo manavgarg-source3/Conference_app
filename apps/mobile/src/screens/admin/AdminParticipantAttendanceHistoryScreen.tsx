@@ -17,7 +17,7 @@ import {
   adminAttendanceApi,
   type ParticipantEventHistoryEntry,
 } from '../../api/admin-attendance.api';
-import { Header, Card, Badge, Button, StaffAccessGuard } from '../../components';
+import { Header, Card, Badge, Button, KeyboardAwareModalView, StaffAccessGuard } from '../../components';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useStaffPermissions } from '../../features/auth/PermissionContext';
 import { STAFF_ROUTE_REQUIRED_PERMISSIONS } from '../../navigation/staff-navigation';
@@ -290,7 +290,7 @@ const AdminParticipantAttendanceHistoryContent: React.FC<
           if (!isCorrecting) setCorrectionTarget(null);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>Correct Event Attendance</Text>
             <Text style={styles.mutedText}>Registration ID: {registrationId}</Text>
@@ -350,7 +350,7 @@ const AdminParticipantAttendanceHistoryContent: React.FC<
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

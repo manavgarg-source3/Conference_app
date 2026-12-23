@@ -74,7 +74,7 @@ function AttendancePageContent() {
           type="button"
           onClick={() => void refetchAll()}
           disabled={attendanceQuery.isFetching || tokenQuery.isFetching}
-          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-slate-50 disabled:opacity-50 sm:min-h-[40px] sm:px-3.5 sm:py-2"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--p-surface-subtle)] disabled:opacity-50 sm:min-h-[40px] sm:px-3.5 sm:py-2"
           style={{
             backgroundColor: 'var(--p-surface)',
             borderColor: 'var(--p-border)',
@@ -96,7 +96,7 @@ function AttendancePageContent() {
         role="tablist"
         aria-label="Attendance views"
         className="grid grid-cols-2 rounded-xl p-1 lg:hidden"
-        style={{ backgroundColor: '#e2e8f0' }}
+        style={{ backgroundColor: 'var(--p-surface-subtle)', border: '1px solid var(--p-border)' }}
       >
         <button
           type="button"

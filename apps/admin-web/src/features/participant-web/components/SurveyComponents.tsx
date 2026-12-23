@@ -417,11 +417,11 @@ export function SurveysListSkeleton() {
       {[0, 1, 2].map((i) => (
         <div key={i} className="p-card animate-pulse space-y-3 p-4">
           <div className="flex justify-between">
-            <div className="h-5 w-24 rounded bg-slate-200" />
-            <div className="h-5 w-20 rounded bg-slate-200" />
+            <div className="h-5 w-24 rounded bg-[var(--p-border)]" />
+            <div className="h-5 w-20 rounded bg-[var(--p-border)]" />
           </div>
-          <div className="h-4 w-3/4 rounded bg-slate-200" />
-          <div className="h-3.5 w-1/2 rounded bg-slate-200" />
+          <div className="h-4 w-3/4 rounded bg-[var(--p-border)]" />
+          <div className="h-3.5 w-1/2 rounded bg-[var(--p-border)]" />
         </div>
       ))}
     </div>

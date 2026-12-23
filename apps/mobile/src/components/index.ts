@@ -6,6 +6,10 @@ export { Badge } from './Badge';
 export { Header } from './Header';
 export { LoadingScreen } from './LoadingScreen';
 export { OfflineBanner } from './OfflineBanner';
+export {
+  KeyboardAwareScrollView,
+  KeyboardAwareModalView,
+} from './KeyboardAwareScrollView';
 export { ModuleGrid, type ModuleGridTileItem } from './ModuleGrid';
 export { ConferenceHeroCard } from './ConferenceHeroCard';
 export { ParticipantIdentityCard } from './ParticipantIdentityCard';

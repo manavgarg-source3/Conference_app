@@ -20,6 +20,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareModalView,
   StaffAccessGuard,
 } from '../../components';
 import { adminProgrammeApi } from '../../api/admin-programme.api';
@@ -632,7 +633,7 @@ const StaffProgrammeSessionDetailContent: React.FC<{
       )}
 
       <Modal visible={Boolean(lifecycleModal)} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>{lifecycleModal?.title}</Text>
             <Text style={styles.modalDesc}>{lifecycleModal?.description}</Text>
@@ -662,11 +663,11 @@ const StaffProgrammeSessionDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
 
       <Modal visible={scheduleModalOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>Schedule Auto-Publish</Text>
             <Text style={styles.modalDesc}>
@@ -705,7 +706,7 @@ const StaffProgrammeSessionDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

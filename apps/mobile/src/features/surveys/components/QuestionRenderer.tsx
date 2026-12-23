@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity
 } from 'react-native';
+import { Star, Check, ThumbsUp, ThumbsDown, AlertCircle } from 'lucide-react-native';
 import { Card, Badge } from '../../../components';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import type { SurveyQuestion, SurveyAnswerSubmission } from '../../../types/survey';
@@ -51,9 +52,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               ]}
               testID={`rating-option-${question.id}-${rate}`}
             >
-              <Text style={[styles.ratingStarText, isSelected && styles.ratingStarTextActive]}>
-                ★
-              </Text>
+              <Star
+                size={20}
+                color={isSelected ? '#FFF' : colors.textMuted}
+                fill={isSelected ? '#FFF' : 'none'}
+                strokeWidth={2}
+              />
               <Text style={[styles.ratingNumber, isSelected && styles.ratingNumberActive]}>
                 {rate}
               </Text>
@@ -126,7 +130,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               testID={`multi-option-${question.id}-${opt}`}
             >
               <View style={[styles.checkboxSquare, isSelected && styles.checkboxSquareActive]}>
-                {isSelected && <Text style={styles.checkmark}>✓</Text>}
+                {isSelected && <Check size={13} color="#FFF" strokeWidth={3} />}
               </View>
               <Text style={[styles.optionLabel, isSelected && styles.optionLabelActive]}>
                 {opt}
@@ -151,8 +155,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           style={[styles.booleanBtn, currentVal === true && styles.booleanBtnActive]}
           testID={`bool-yes-${question.id}`}
         >
+          <ThumbsUp
+            size={16}
+            color={currentVal === true ? colors.primary : colors.textSecondary}
+            strokeWidth={2}
+          />
           <Text style={[styles.booleanBtnText, currentVal === true && styles.booleanBtnTextActive]}>
-            👍 Yes
+            Yes
           </Text>
         </TouchableOpacity>
 
@@ -163,8 +172,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           style={[styles.booleanBtn, currentVal === false && styles.booleanBtnActive]}
           testID={`bool-no-${question.id}`}
         >
+          <ThumbsDown
+            size={16}
+            color={currentVal === false ? colors.primary : colors.textSecondary}
+            strokeWidth={2}
+          />
           <Text style={[styles.booleanBtnText, currentVal === false && styles.booleanBtnTextActive]}>
-            👎 No
+            No
           </Text>
         </TouchableOpacity>
       </View>
@@ -219,7 +233,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         {question.questionType === 'TEXT' && renderText()}
       </View>
 
-      {error ? <Text style={styles.errorText}>⚠️ {error}</Text> : null}
+      {error ? (
+        <View style={styles.errorRow}>
+          <AlertCircle size={14} color={colors.errorText} strokeWidth={2} />
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
     </Card>
   );
 };
@@ -361,8 +380,11 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   booleanBtn: {
     flex: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -393,10 +415,15 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     ...typography.body,
     paddingHorizontal: spacing.xs,
   },
+  errorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
   errorText: {
     ...typography.caption,
     color: colors.errorText,
-    marginTop: spacing.xs,
     fontWeight: '700',
   },
 });

@@ -3,9 +3,10 @@ import React from 'react';
 import {
   View,
   StyleSheet,
-  TouchableOpacity
+  TouchableOpacity,
 } from 'react-native';
-import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
+import { ArrowLeft } from 'lucide-react-native';
+import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface HeaderProps {
   title: string;
@@ -35,12 +36,18 @@ export const Header: React.FC<HeaderProps> = ({
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <Text style={styles.backIcon}>←</Text>
+            <ArrowLeft size={20} color={colors.textPrimary} strokeWidth={2.2} />
           </TouchableOpacity>
         )}
         <View style={styles.titleWrap}>
-          <Text style={typography.h2}>{title}</Text>
-          {Boolean(subtitle) && <Text style={typography.subtitle}>{subtitle}</Text>}
+          <Text style={[typography.h2, styles.titleText]} numberOfLines={1}>
+            {title}
+          </Text>
+          {Boolean(subtitle) && (
+            <Text style={[typography.subtitle, styles.subtitleText]} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          )}
         </View>
       </View>
       {Boolean(rightAction) && (
@@ -62,37 +69,53 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 4,
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    minHeight: 56,
   },
   leftRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   },
   backButton: {
-    marginRight: spacing.md,
-    padding: spacing.xs,
-  },
-  backIcon: {
-    fontSize: 22,
-    color: colors.primary,
-    fontWeight: '700',
+    width: 40,
+    height: 40,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.surfaceSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm + 2,
   },
   titleWrap: {
     flex: 1,
+    minWidth: 0,
+  },
+  titleText: {
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  subtitleText: {
+    fontSize: 12.5,
+    lineHeight: 17,
+    marginTop: 1,
   },
   rightAction: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.primaryLight,
+    marginLeft: spacing.sm,
   },
   rightActionText: {
     ...typography.bodySecondary,
     color: colors.primary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });
-

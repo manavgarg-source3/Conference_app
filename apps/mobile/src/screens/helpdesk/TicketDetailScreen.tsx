@@ -10,7 +10,8 @@ import {
   KeyboardAvoidingView,
   Platform
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Lock, Send } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Button } from '../../components';
@@ -37,6 +38,7 @@ interface Props {
 export const TicketDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const { colors, typography } = useAppTheme();
   const styles = createStyles(colors, typography);
+  const insets = useSafeAreaInsets();
   const { conferenceEditionId, ticketId, ticketNumber } = route.params;
   const { user } = useAuth();
   const scrollViewRef = useRef<any>(null);
@@ -168,12 +170,14 @@ export const TicketDetailScreen: React.FC<Props> = ({ navigation, route }) => {
       <KeyboardAvoidingView
         style={styles.keyboardContainer}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 56 : 0}
       >
         <ScrollView
           ref={scrollViewRef}
           style={styles.scrollContainer}
           contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           onContentSizeChange={() => {
             if (scrollViewRef.current?.scrollToEnd) {
               scrollViewRef.current.scrollToEnd({ animated: false });
@@ -241,8 +245,9 @@ export const TicketDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
           {isClosed && (
             <View style={styles.closedNoticeBox}>
+              <Lock size={16} color={colors.textSecondary} strokeWidth={2} />
               <Text style={styles.closedNoticeText}>
-                🔒 This ticket has been marked closed. Reopen the ticket above to send further messages.
+                This ticket has been marked closed. Reopen the ticket above to send further messages.
               </Text>
             </View>
           )}
@@ -250,7 +255,7 @@ export const TicketDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Reply Bar */}
         {!isClosed && (
-          <View style={styles.replyBar}>
+          <View style={[styles.replyBar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
             <TextInput
               style={styles.replyInput}
               placeholder="Type your reply here..."
@@ -273,7 +278,10 @@ export const TicketDetailScreen: React.FC<Props> = ({ navigation, route }) => {
               {replyMutation.isPending ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text style={styles.sendButtonText}>Send</Text>
+                <View style={styles.sendContent}>
+                  <Send size={14} color="#ffffff" strokeWidth={2.2} />
+                  <Text style={styles.sendButtonText}>Send</Text>
+                </View>
               )}
             </TouchableOpacity>
           </View>
@@ -421,10 +429,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     letterSpacing: 0.5,
   },
   closedNoticeBox: {
+    flexDirection: 'row',
+    gap: spacing.xs,
     backgroundColor: colors.surfaceSubtle,
     borderRadius: borderRadius.md,
     padding: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -432,8 +443,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   closedNoticeText: {
     fontSize: 13,
     color: colors.textSecondary,
-    textAlign: 'center',
     lineHeight: 18,
+    flex: 1,
+  },
+  sendContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   replyBar: {
     flexDirection: 'row',

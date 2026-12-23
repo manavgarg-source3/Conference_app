@@ -270,7 +270,7 @@ function PeoplePageContent() {
 
         <Link
           href="/app/schedule"
-          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-slate-50 sm:min-h-[40px] sm:px-3.5 sm:py-2"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--p-surface-subtle)] sm:min-h-[40px] sm:px-3.5 sm:py-2"
           style={{
             backgroundColor: 'var(--p-surface)',
             borderColor: 'var(--p-border)',
@@ -449,10 +449,10 @@ function PeoplePageContent() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-label="Loading speakers">
           {[1, 2, 3, 4, 5, 6].map((item) => (
             <div key={item} className="p-card animate-pulse flex items-center gap-3 p-4">
-              <div className="h-11 w-11 shrink-0 rounded-full bg-slate-200" />
+              <div className="h-11 w-11 shrink-0 rounded-full bg-[var(--p-border)]" />
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-3/4 rounded bg-slate-200" />
-                <div className="h-3 w-1/2 rounded bg-slate-200" />
+                <div className="h-4 w-3/4 rounded bg-[var(--p-border)]" />
+                <div className="h-3 w-1/2 rounded bg-[var(--p-border)]" />
               </div>
             </div>
           ))}
@@ -689,7 +689,7 @@ function PeoplePageContent() {
                   {speakerScheduleQuery.isLoading && speakerSessionsForModal.length === 0 ? (
                     <div className="space-y-2">
                       {[1, 2].map((n) => (
-                        <div key={n} className="h-20 animate-pulse rounded-xl bg-slate-100" />
+                        <div key={n} className="h-20 animate-pulse rounded-xl bg-[var(--p-surface-subtle)]" />
                       ))}
                     </div>
                   ) : speakerSessionsForModal.length === 0 ? (

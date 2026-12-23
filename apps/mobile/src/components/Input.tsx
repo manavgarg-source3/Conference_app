@@ -11,12 +11,14 @@ interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
   hint?: string;
+  rightAccessory?: React.ReactNode;
 }
 
 export const Input: React.FC<InputProps> = ({
   label,
   error,
   hint,
+  rightAccessory,
   style,
   ...rest
 }) => {
@@ -25,11 +27,19 @@ export const Input: React.FC<InputProps> = ({
   return (
     <View style={styles.container}>
       {Boolean(label) && <Text style={styles.label}>{label}</Text>}
-      <TextInput
-        placeholderTextColor={colors.textMuted}
-        style={[styles.input, Boolean(error) && styles.inputError, style]}
-        {...rest}
-      />
+      <View style={styles.inputWrapper}>
+        <TextInput
+          placeholderTextColor={colors.textMuted}
+          style={[
+            styles.input,
+            Boolean(rightAccessory) && styles.inputWithAccessory,
+            Boolean(error) && styles.inputError,
+            style,
+          ]}
+          {...rest}
+        />
+        {rightAccessory ? <View style={styles.accessoryContainer}>{rightAccessory}</View> : null}
+      </View>
       {Boolean(error) ? (
         <Text style={styles.errorText}>{error}</Text>
       ) : Boolean(hint) ? (
@@ -49,6 +59,10 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     color: colors.textPrimary,
     marginBottom: spacing.xs,
   },
+  inputWrapper: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -59,6 +73,17 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     fontSize: 15,
     color: colors.textPrimary,
     minHeight: 48,
+  },
+  inputWithAccessory: {
+    paddingRight: 48,
+  },
+  accessoryContainer: {
+    position: 'absolute',
+    right: 6,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   inputError: {
     borderColor: colors.error,

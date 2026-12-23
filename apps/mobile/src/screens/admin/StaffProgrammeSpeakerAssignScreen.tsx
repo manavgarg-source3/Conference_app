@@ -21,6 +21,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareModalView,
   StaffAccessGuard,
 } from '../../components';
 import { adminProgrammeApi } from '../../api/admin-programme.api';
@@ -412,7 +413,7 @@ const StaffProgrammeSpeakerAssignContent: React.FC<{
       )}
 
       <Modal visible={Boolean(editingAssignment)} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>
               Update Role: {editingAssignment?.name}
@@ -463,7 +464,7 @@ const StaffProgrammeSpeakerAssignContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

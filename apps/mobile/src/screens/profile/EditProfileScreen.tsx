@@ -2,16 +2,13 @@ import { AppText as Text } from '../../components/AppText';
 import React, { useState, useEffect } from 'react';
 import {
   View,
-  ScrollView,
   StyleSheet,
-  Alert,
-  KeyboardAvoidingView,
-  Platform
+  Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
-import { Header, Card, Input, Button, Badge } from '../../components';
+import { Header, Card, Input, Button, Badge, KeyboardAwareScrollView } from '../../components';
 import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useProfile } from '../../features/profile/hooks/useProfile';
 import type { RootStackParamList } from '../../types/navigation';
@@ -152,11 +149,11 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation
         onBack={handleBack}
       />
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.keyboardContainer}
+      <KeyboardAwareScrollView
+        headerOffset={56}
+        containerStyle={styles.keyboardContainer}
+        contentContainerStyle={styles.scrollContent}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent}>
           {/* Read-Only Admin Controlled Section */}
           <Card style={styles.adminCard} testID="readonly-admin-card">
             <View style={styles.adminHeader}>
@@ -310,8 +307,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation
               style={styles.cancelBtn}
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };

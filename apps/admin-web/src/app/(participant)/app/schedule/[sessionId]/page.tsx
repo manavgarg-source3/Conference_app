@@ -105,11 +105,11 @@ function SessionDetailContent({ sessionId }: { sessionId: string }) {
         </Link>
         <div className="p-card animate-pulse space-y-4 p-5">
           <div className="flex gap-2">
-            <div className="h-5 w-24 rounded bg-slate-200" />
-            <div className="h-5 w-20 rounded bg-slate-200" />
+            <div className="h-5 w-24 rounded bg-[var(--p-border)]" />
+            <div className="h-5 w-20 rounded bg-[var(--p-border)]" />
           </div>
-          <div className="h-7 w-3/4 rounded bg-slate-200" />
-          <div className="h-20 w-full rounded bg-slate-200" />
+          <div className="h-7 w-3/4 rounded bg-[var(--p-border)]" />
+          <div className="h-20 w-full rounded bg-[var(--p-border)]" />
         </div>
       </div>
     );

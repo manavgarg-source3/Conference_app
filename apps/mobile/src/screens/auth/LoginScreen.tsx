@@ -3,14 +3,13 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   TouchableOpacity
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { useAuth } from '../../features/auth/AuthContext';
 import { authApi } from '../../api/auth.api';
-import { Button, Input, Card, Badge } from '../../components';
+import { Button, Input, Card, Badge, KeyboardAwareScrollView } from '../../components';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import type { ConferenceEditionSummary } from '../../types/auth';
 
@@ -22,6 +21,7 @@ export const LoginScreen: React.FC = () => {
   const [mode, setMode] = useState<'email' | 'registrationId'>('email');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [selectedEditionId, setSelectedEditionId] = useState<string>('');
   const [availableEditions, setAvailableEditions] = useState<ConferenceEditionSummary[]>([]);
   const [loadingEditions, setLoadingEditions] = useState(false);
@@ -81,13 +81,10 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.keyboardView}
-    >
-      <ScrollView
+    <SafeAreaView style={styles.keyboardView} edges={['top', 'bottom', 'left', 'right']}>
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+        extraScrollHeight={90}
       >
         <View style={styles.brandContainer}>
           <View style={styles.logoBadge}>
@@ -188,7 +185,22 @@ export const LoginScreen: React.FC = () => {
             placeholder="••••••••"
             value={password}
             onChangeText={setPassword}
-            secureTextEntry
+            secureTextEntry={!showPassword}
+            rightAccessory={
+              <TouchableOpacity
+                onPress={() => setShowPassword((prev) => !prev)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={styles.passwordToggleBtn}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? (
+                  <EyeOff size={18} color={colors.textSecondary} strokeWidth={2} />
+                ) : (
+                  <Eye size={18} color={colors.textSecondary} strokeWidth={2} />
+                )}
+              </TouchableOpacity>
+            }
           />
 
           <Button
@@ -202,8 +214,8 @@ export const LoginScreen: React.FC = () => {
         <Text style={styles.footerNote}>
           Platform-secured access · Conference Participant Companion
         </Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -258,8 +270,16 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   tab: {
     flex: 1,
     paddingVertical: spacing.sm,
+    minHeight: 42,
+    justifyContent: 'center',
     alignItems: 'center',
     borderRadius: borderRadius.sm,
+  },
+  passwordToggleBtn: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   activeTab: {
     backgroundColor: colors.surface,

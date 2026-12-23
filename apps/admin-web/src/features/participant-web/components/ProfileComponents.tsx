@@ -164,15 +164,15 @@ export function ProfilePageSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading participant profile">
       <div className="p-card flex items-center gap-4 animate-pulse p-5">
-        <div className="h-16 w-16 shrink-0 rounded-full bg-slate-200" />
+        <div className="h-16 w-16 shrink-0 rounded-full bg-[var(--p-border)]" />
         <div className="flex-1 space-y-2">
-          <div className="h-5 w-44 rounded bg-slate-200" />
-          <div className="h-3.5 w-56 rounded bg-slate-200" />
+          <div className="h-5 w-44 rounded bg-[var(--p-border)]" />
+          <div className="h-3.5 w-56 rounded bg-[var(--p-border)]" />
         </div>
       </div>
       <div className="p-card animate-pulse space-y-3 p-5">
-        <div className="h-4 w-36 rounded bg-slate-200" />
-        <div className="h-24 w-full rounded bg-slate-200" />
+        <div className="h-4 w-36 rounded bg-[var(--p-border)]" />
+        <div className="h-24 w-full rounded bg-[var(--p-border)]" />
       </div>
     </div>
   );

@@ -2,14 +2,14 @@ import { AppText as Text } from '../../components/AppText';
 import React, { useState } from 'react';
 import {
   View,
-  ScrollView,
   StyleSheet,
   Alert,
   TouchableOpacity
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Smartphone, Monitor } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Header, Card, Input, Button, Badge } from '../../components';
+import { Header, Card, Input, Button, Badge, KeyboardAwareScrollView } from '../../components';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAccountSecurity } from '../../features/profile/hooks/useAccountSecurity';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -141,7 +141,7 @@ export const AccountSecurityScreen: React.FC<AccountSecurityScreenProps> = ({ na
         onBack={() => navigation.goBack()}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <KeyboardAwareScrollView headerOffset={56} contentContainerStyle={styles.scrollContent}>
         {/* Change Password Card */}
         <Text style={styles.sectionHeading}>Update Account Password</Text>
         <Card style={styles.card} testID="password-card">
@@ -199,10 +199,14 @@ export const AccountSecurityScreen: React.FC<AccountSecurityScreenProps> = ({ na
             >
               <View style={styles.sessionHeader}>
                 <View style={styles.sessionTitleRow}>
-                  <Text style={styles.deviceIcon}>
-                    {sess.platform?.toLowerCase().includes('ios') ? '📱' : '💻'}
-                  </Text>
-                  <View>
+                  <View style={styles.deviceIconBox}>
+                    {sess.platform?.toLowerCase().includes('ios') ? (
+                      <Smartphone size={20} color={colors.primary} strokeWidth={2} />
+                    ) : (
+                      <Monitor size={20} color={colors.primary} strokeWidth={2} />
+                    )}
+                  </View>
+                  <View style={styles.deviceInfoCol}>
                     <Text style={styles.deviceTitle}>{deviceLabel}</Text>
                     <Text style={styles.deviceMeta}>
                       Last active: {formatDate(sess.lastUsedAt)}
@@ -251,7 +255,7 @@ export const AccountSecurityScreen: React.FC<AccountSecurityScreenProps> = ({ na
             testID="btn-logout-all"
           />
         </Card>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };
@@ -300,8 +304,17 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     gap: spacing.sm,
     flex: 1,
   },
-  deviceIcon: {
-    fontSize: 24,
+  deviceIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deviceInfoCol: {
+    flex: 1,
+    minWidth: 0,
   },
   deviceTitle: {
     ...typography.body,

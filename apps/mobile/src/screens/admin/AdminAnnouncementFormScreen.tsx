@@ -3,14 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
   Modal,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -18,7 +15,7 @@ import type { RouteProp } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminAnnouncementsApi } from '../../api/admin-announcements.api';
 import { adminProgrammeApi } from '../../api/admin-programme.api';
-import { Header, Card, Badge, Button, Input, StaffAccessGuard } from '../../components';
+import { Header, Card, Badge, Button, Input, KeyboardAwareScrollView, StaffAccessGuard } from '../../components';
 import { PriorityBadge } from '../../features/announcements/components';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useStaffPermissions } from '../../features/auth/PermissionContext';
@@ -444,14 +441,11 @@ const AdminAnnouncementFormContent: React.FC<AdminAnnouncementFormScreenProps> =
         }}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flexOne}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAwareScrollView
+        headerOffset={56}
+        containerStyle={styles.flexOne}
+        contentContainerStyle={styles.scrollContent}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
           <Card style={styles.card}>
             <Text style={styles.label}>TITLE (3–180 CHARS)</Text>
             <Input
@@ -621,8 +615,7 @@ const AdminAnnouncementFormContent: React.FC<AdminAnnouncementFormScreenProps> =
               />
             )}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       <Modal
         visible={previewVisible}

@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminAnnouncementsApi } from '../../api/admin-announcements.api';
-import { Header, Card, Badge, Button, StaffAccessGuard } from '../../components';
+import { Header, Card, Badge, Button, KeyboardAwareModalView, StaffAccessGuard } from '../../components';
 import { PriorityBadge } from '../../features/announcements/components';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useStaffPermissions } from '../../features/auth/PermissionContext';
@@ -533,7 +533,7 @@ const AdminAnnouncementDetailContent: React.FC<
           if (!isMutating) setScheduleModalVisible(false);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.sectionTitle}>Schedule Publication</Text>
             <Text style={styles.mutedText}>
@@ -568,7 +568,7 @@ const AdminAnnouncementDetailContent: React.FC<
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

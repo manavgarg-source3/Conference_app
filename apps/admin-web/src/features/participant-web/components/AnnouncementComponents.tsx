@@ -217,12 +217,12 @@ export function AnnouncementListSkeleton() {
       {[1, 2, 3, 4].map((item) => (
         <div key={item} className="p-card animate-pulse space-y-3 p-4">
           <div className="flex items-center justify-between">
-            <div className="h-5 w-24 rounded bg-slate-200" />
-            <div className="h-4 w-28 rounded bg-slate-200" />
+            <div className="h-5 w-24 rounded bg-[var(--p-border)]" />
+            <div className="h-4 w-28 rounded bg-[var(--p-border)]" />
           </div>
-          <div className="h-5 w-4/5 rounded bg-slate-200" />
-          <div className="h-4 w-full rounded bg-slate-200" />
-          <div className="h-4 w-1/3 rounded bg-slate-200 pt-1" />
+          <div className="h-5 w-4/5 rounded bg-[var(--p-border)]" />
+          <div className="h-4 w-full rounded bg-[var(--p-border)]" />
+          <div className="h-4 w-1/3 rounded bg-[var(--p-border)] pt-1" />
         </div>
       ))}
     </div>
@@ -233,15 +233,15 @@ export function AnnouncementDetailSkeleton() {
   return (
     <div className="p-card animate-pulse space-y-4 p-5" aria-label="Loading announcement">
       <div className="flex items-center gap-2">
-        <div className="h-5 w-20 rounded bg-slate-200" />
-        <div className="h-5 w-16 rounded bg-slate-200" />
+        <div className="h-5 w-20 rounded bg-[var(--p-border)]" />
+        <div className="h-5 w-16 rounded bg-[var(--p-border)]" />
       </div>
-      <div className="h-7 w-3/4 rounded bg-slate-200" />
-      <div className="h-4 w-56 rounded bg-slate-200" />
+      <div className="h-7 w-3/4 rounded bg-[var(--p-border)]" />
+      <div className="h-4 w-56 rounded bg-[var(--p-border)]" />
       <div className="space-y-2 border-t pt-4" style={{ borderColor: 'var(--p-border)' }}>
-        <div className="h-4 w-full rounded bg-slate-200" />
-        <div className="h-4 w-full rounded bg-slate-200" />
-        <div className="h-4 w-2/3 rounded bg-slate-200" />
+        <div className="h-4 w-full rounded bg-[var(--p-border)]" />
+        <div className="h-4 w-full rounded bg-[var(--p-border)]" />
+        <div className="h-4 w-2/3 rounded bg-[var(--p-border)]" />
       </div>
     </div>
   );

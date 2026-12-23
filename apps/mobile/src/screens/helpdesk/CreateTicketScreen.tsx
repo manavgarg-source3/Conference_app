@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
-import { Header, Button } from '../../components';
+import { Header, Button, KeyboardAwareScrollView } from '../../components';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useCreateTicket } from '../../features/helpdesk/hooks/useHelpdesk';
@@ -188,7 +188,11 @@ export const CreateTicketScreen: React.FC<Props> = ({ navigation, route }) => {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <Header title="New Support Ticket" onBack={handleBack} />
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <KeyboardAwareScrollView
+        headerOffset={56}
+        containerStyle={styles.container}
+        contentContainerStyle={styles.content}
+      >
         {sessionTitle && (
           <View style={styles.sessionBanner}>
             <Text style={styles.sessionBannerLabel}>Related Session:</Text>
@@ -281,7 +285,7 @@ export const CreateTicketScreen: React.FC<Props> = ({ navigation, route }) => {
             disabled={createMutation.isPending}
           />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };

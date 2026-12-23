@@ -4,8 +4,9 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Platform
+  Platform,
 } from 'react-native';
+import { ChevronRight, QrCode } from 'lucide-react-native';
 import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface ParticipantIdentityCardProps {
@@ -72,12 +73,7 @@ export const ParticipantIdentityCard: React.FC<ParticipantIdentityCardProps> = (
 
         <View style={styles.passRow}>
           <View style={styles.passIcon}>
-            <View style={styles.qrGrid}>
-              <View style={styles.qrSquare} />
-              <View style={styles.qrSquare} />
-              <View style={styles.qrSquare} />
-              <View style={styles.qrSquare} />
-            </View>
+            <QrCode size={20} color={colors.successText} strokeWidth={2} />
           </View>
 
           <View style={styles.passDetails}>
@@ -87,7 +83,7 @@ export const ParticipantIdentityCard: React.FC<ParticipantIdentityCardProps> = (
 
           <View style={styles.passAction}>
             <Text style={styles.passActionText}>View pass</Text>
-            <Text style={styles.chevron}>›</Text>
+            <ChevronRight size={18} color={colors.textInverse} strokeWidth={2.2} style={styles.chevronIcon} />
           </View>
         </View>
       </TouchableOpacity>
@@ -254,10 +250,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
       lineHeight: 22,
       fontWeight: '700',
     },
-    chevron: {
-      color: colors.textInverse,
-      fontSize: 20,
-      lineHeight: 22,
-      marginLeft: 3,
+    chevronIcon: {
+      marginLeft: 4,
     },
   });

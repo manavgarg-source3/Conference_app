@@ -239,7 +239,7 @@ export function ParticipantAppShell({
           {/* Desktop / Tablet Navigation (hidden below md) */}
           <nav
             aria-label="Primary participant navigation"
-            className="hidden items-center gap-1 md:flex"
+            className="hidden items-center gap-0.5 md:flex lg:gap-1"
           >
             {navItems.map((tab) => {
               const active = derivedTab === tab.id;
@@ -248,7 +248,7 @@ export function ParticipantAppShell({
                   <Link
                     key={tab.id}
                     href={tab.href}
-                    className="relative inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] px-2.5 text-sm font-semibold transition-colors lg:gap-2 lg:px-3.5"
+                    className="relative inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-sm font-semibold transition-colors lg:gap-2 lg:px-3.5"
                     style={
                       active
                         ? {
@@ -345,7 +345,7 @@ export function ParticipantAppShell({
       </header>
 
       {/* Main Content Area with proper bottom padding on mobile so nothing hides behind bottom bar */}
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-24 pt-4 sm:px-6 md:pb-10 md:pt-6">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-4 pb-24 pt-4 sm:px-6 md:pb-10 md:pt-6">
         {children}
       </main>
 
@@ -365,18 +365,21 @@ export function ParticipantAppShell({
             const active = derivedTab === tab.id;
             const content = (
               <>
-                <span className="relative">
+                <span
+                  className="relative flex h-8 w-12 items-center justify-center rounded-2xl transition-colors"
+                  style={active ? { backgroundColor: 'var(--p-primary-light)' } : undefined}
+                >
                   {tab.icon(active)}
                   {tab.badge && (
                     <span
-                      className="absolute -right-2 -top-1 flex min-w-[16px] items-center justify-center rounded-full px-1 py-0.5 text-[9px] font-bold leading-none text-white"
+                      className="absolute -right-0.5 top-0 flex min-w-[16px] items-center justify-center rounded-full px-1 py-0.5 text-[9px] font-bold leading-none text-white"
                       style={{ backgroundColor: 'var(--p-error)' }}
                     >
                       {tab.badge > 99 ? '99+' : tab.badge}
                     </span>
                   )}
                 </span>
-                <span className={`mt-1 text-[11px] ${active ? 'font-bold' : 'font-medium'}`}>
+                <span className={`mt-0.5 text-[11px] ${active ? 'font-bold' : 'font-medium'}`}>
                   {tab.label}
                 </span>
               </>

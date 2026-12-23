@@ -8,7 +8,7 @@ import {
 import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 
 interface PreferenceToggleProps {
-  icon?: string;
+  icon?: React.ReactNode;
   title: string;
   description?: string;
   value: boolean;
@@ -30,7 +30,13 @@ export const PreferenceToggle: React.FC<PreferenceToggleProps> = ({
   const styles = createStyles(colors, typography);
   return (
     <View style={styles.container} testID={testID}>
-      {icon ? <Text style={styles.icon}>{icon}</Text> : null}
+      {icon ? (
+        typeof icon === 'string' ? (
+          <Text style={styles.icon}>{icon}</Text>
+        ) : (
+          <View style={styles.iconBox}>{icon}</View>
+        )
+      ) : null}
       <View style={styles.textContainer}>
         <Text style={styles.title}>{title}</Text>
         {description ? <Text style={styles.description}>{description}</Text> : null}
@@ -57,6 +63,15 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   icon: {
     fontSize: 22,
+    marginRight: spacing.sm,
+  },
+  iconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: spacing.sm,
   },
   textContainer: {

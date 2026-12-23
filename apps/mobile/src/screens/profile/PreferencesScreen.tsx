@@ -8,6 +8,22 @@ import {
   Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Smartphone,
+  Sun,
+  Moon,
+  Megaphone,
+  CalendarDays,
+  Clock,
+  Bus,
+  MessageSquare,
+  Users,
+  Mail,
+  Phone,
+  Handshake,
+  Type,
+  Zap,
+} from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Header, Card, Button } from '../../components';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
@@ -171,7 +187,15 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
             {(['system', 'light', 'dark'] as const).map((t) => {
               const isSelected = theme === t;
               const label = t === 'system' ? 'System Default' : t === 'light' ? 'Light Mode' : 'Dark Mode';
-              const icon = t === 'system' ? '📱' : t === 'light' ? '☀️' : '🌙';
+              const iconColor = isSelected ? colors.primary : colors.textSecondary;
+              const iconNode =
+                t === 'system' ? (
+                  <Smartphone size={20} color={iconColor} strokeWidth={2} />
+                ) : t === 'light' ? (
+                  <Sun size={20} color={iconColor} strokeWidth={2} />
+                ) : (
+                  <Moon size={20} color={iconColor} strokeWidth={2} />
+                );
 
               return (
                 <TouchableOpacity
@@ -181,11 +205,11 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
                   activeOpacity={0.7}
                   testID={`theme-option-${t}`}
                 >
-                  <Text style={styles.themeIcon}>{icon}</Text>
+                  <View style={styles.themeIcon}>{iconNode}</View>
                   <Text style={[styles.themeLabel, isSelected && styles.themeLabelSelected]}>
                     {label}
                   </Text>
-                  {isSelected && <Text style={styles.radioIndicator}>●</Text>}
+                  {isSelected && <View style={styles.radioDot} />}
                 </TouchableOpacity>
               );
             })}
@@ -237,7 +261,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
         <Text style={styles.sectionHeading}>Notification Preferences</Text>
         <Card style={styles.card} testID="notification-card">
           <PreferenceToggle
-            icon="📢"
+            icon={<Megaphone size={17} color={colors.primary} strokeWidth={2} />}
             title="Conference Announcements"
             description="Urgent event alerts and broadcast notices"
             value={announcements}
@@ -246,7 +270,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
           />
 
           <PreferenceToggle
-            icon="📅"
+            icon={<CalendarDays size={17} color={colors.primary} strokeWidth={2} />}
             title="Schedule Changes"
             description="Room moves, schedule delays, and timing shifts"
             value={scheduleUpdates}
@@ -255,7 +279,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
           />
 
           <PreferenceToggle
-            icon="⏰"
+            icon={<Clock size={17} color={colors.primary} strokeWidth={2} />}
             title="Session Reminders"
             description="Receive reminders 5 minutes before your bookmarked sessions start."
             value={reminders}
@@ -264,7 +288,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
           />
 
           <PreferenceToggle
-            icon="🚌"
+            icon={<Bus size={17} color={colors.primary} strokeWidth={2} />}
             title="Transport & Shuttle Logistics"
             description="Vehicle arrival, driver dispatch, and route updates"
             value={transportUpdates}
@@ -273,7 +297,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
           />
 
           <PreferenceToggle
-            icon="💬"
+            icon={<MessageSquare size={17} color={colors.primary} strokeWidth={2} />}
             title="Support & Ticket Responses"
             description="Direct staff replies and resolution notices on helpdesk tickets"
             value={supportUpdates}
@@ -286,7 +310,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
         <Text style={styles.sectionHeading}>Privacy & Networking</Text>
         <Card style={styles.card} testID="privacy-card">
           <PreferenceToggle
-            icon="👥"
+            icon={<Users size={17} color={colors.primary} strokeWidth={2} />}
             title="Attendee Directory Visibility"
             description="Allow other registered conclave attendees to view your name & institution"
             value={directoryVisible}
@@ -295,7 +319,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
           />
 
           <PreferenceToggle
-            icon="✉️"
+            icon={<Mail size={17} color={colors.primary} strokeWidth={2} />}
             title="Display Email to Attendees"
             description="Show your contact email on participant lists"
             value={showEmail}
@@ -304,7 +328,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
           />
 
           <PreferenceToggle
-            icon="📞"
+            icon={<Phone size={17} color={colors.primary} strokeWidth={2} />}
             title="Display Phone Number"
             description="Share your phone number for attendee networking"
             value={showPhone}
@@ -313,7 +337,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
           />
 
           <PreferenceToggle
-            icon="🤝"
+            icon={<Handshake size={17} color={colors.primary} strokeWidth={2} />}
             title="Allow 1-on-1 Networking"
             description="Receive connect invitations from speakers and participants"
             value={allowNetworking}
@@ -326,7 +350,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
         <Text style={styles.sectionHeading}>Accessibility Settings</Text>
         <Card style={styles.card} testID="accessibility-card">
           <PreferenceToggle
-            icon="🔍"
+            icon={<Type size={17} color={colors.primary} strokeWidth={2} />}
             title="Larger High-Contrast Text"
             description="Increase baseline font scale for enhanced legibility"
             value={largerText}
@@ -335,7 +359,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ navigation
           />
 
           <PreferenceToggle
-            icon="⚡"
+            icon={<Zap size={17} color={colors.primary} strokeWidth={2} />}
             title="Reduced Screen Transitions"
             description="Minimize slide and scale animations across the app"
             value={reduceMotion}
@@ -404,8 +428,17 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     backgroundColor: colors.surface,
   },
   themeIcon: {
-    fontSize: 22,
-    marginBottom: 4,
+    marginBottom: 6,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.primary,
+    marginTop: 4,
   },
   themeLabel: {
     ...typography.caption,

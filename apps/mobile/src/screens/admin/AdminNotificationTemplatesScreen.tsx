@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminNotificationsApi } from '../../api/admin-notifications.api';
-import { Header, Card, Badge, Button, Input, StaffAccessGuard } from '../../components';
+import { Header, Card, Badge, Button, Input, KeyboardAwareModalView, StaffAccessGuard } from '../../components';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useStaffPermissions } from '../../features/auth/PermissionContext';
 import { STAFF_ROUTE_REQUIRED_PERMISSIONS } from '../../navigation/staff-navigation';
@@ -297,7 +297,7 @@ const AdminNotificationTemplatesContent: React.FC<
           if (!isMutating) setModalVisible(false);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.sectionTitle}>
               {editing ? 'Edit Template' : 'New Template'}
@@ -358,7 +358,7 @@ const AdminNotificationTemplatesContent: React.FC<
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

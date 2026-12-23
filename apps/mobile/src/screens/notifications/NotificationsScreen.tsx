@@ -11,6 +11,7 @@ import {
   Linking
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Bell } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Badge, Button } from '../../components';
@@ -224,7 +225,9 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
           ) : filteredNotifications.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyIcon}>🔔</Text>
+              <View style={styles.emptyIconCircle}>
+                <Bell size={28} color={colors.primary} strokeWidth={1.8} />
+              </View>
               <Text style={styles.emptyTitle}>
                 {activeTab === 'UNREAD' ? 'No unread notifications' : 'No notifications yet'}
               </Text>
@@ -412,8 +415,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    emptyIcon: {
-      fontSize: 48,
+    emptyIconCircle: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
       marginBottom: spacing.md,
     },
     emptyTitle: {

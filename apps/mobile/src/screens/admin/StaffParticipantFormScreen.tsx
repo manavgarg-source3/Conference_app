@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -20,6 +18,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareScrollView,
   StaffAccessGuard,
 } from '../../components';
 import { adminParticipantsApi } from '../../api/admin-participants.api';
@@ -414,14 +413,11 @@ const StaffParticipantFormContent: React.FC<{
         onBack={() => navigation.goBack()}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flex1}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAwareScrollView
+        headerOffset={56}
+        containerStyle={styles.flex1}
+        contentContainerStyle={styles.scrollContent}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
           {generalError ? (
             <Card
               variant="outlined"
@@ -745,8 +741,7 @@ const StaffParticipantFormContent: React.FC<{
               testID="participant-form-cancel-btn"
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };

@@ -3,8 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -22,6 +20,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareScrollView,
   StaffAccessGuard,
 } from '../../components';
 import { adminSpeakersApi } from '../../api/admin-speakers.api';
@@ -452,14 +451,11 @@ const StaffSpeakerFormContent: React.FC<{
         onBack={() => navigation.goBack()}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flex1}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAwareScrollView
+        headerOffset={56}
+        containerStyle={styles.flex1}
+        contentContainerStyle={styles.scrollContent}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
           {generalError ? (
             <Card variant="outlined" style={styles.bannerError} testID="speaker-form-error">
               <Text style={styles.bannerErrorText}>{generalError}</Text>
@@ -873,8 +869,7 @@ const StaffSpeakerFormContent: React.FC<{
               testID="speaker-form-cancel-btn"
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };

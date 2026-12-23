@@ -20,6 +20,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareModalView,
   StaffAccessGuard,
 } from '../../components';
 import { adminStaffApi } from '../../api/admin-staff.api';
@@ -723,7 +724,7 @@ const StaffPermissionsPortalContent: React.FC<{
       )}
 
       <Modal visible={saveModalOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>Confirm Permission Changes</Text>
             <Text style={styles.modalDescription}>
@@ -757,7 +758,7 @@ const StaffPermissionsPortalContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

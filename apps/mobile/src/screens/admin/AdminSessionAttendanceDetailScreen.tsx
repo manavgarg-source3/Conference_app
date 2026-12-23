@@ -20,7 +20,7 @@ import {
   type SessionDirectoryParticipant,
   type SessionAttendanceStatus,
 } from '../../api/admin-attendance.api';
-import { Header, Card, Badge, Button, Input, StaffAccessGuard } from '../../components';
+import { Header, Card, Badge, Button, Input, KeyboardAwareModalView, StaffAccessGuard } from '../../components';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useStaffPermissions } from '../../features/auth/PermissionContext';
 import { STAFF_ROUTE_REQUIRED_PERMISSIONS } from '../../navigation/staff-navigation';
@@ -488,7 +488,7 @@ const AdminSessionAttendanceDetailContent: React.FC<
           if (!isMutating) setModalTarget(null);
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>
               {modalTarget?.isCorrection
@@ -561,7 +561,7 @@ const AdminSessionAttendanceDetailContent: React.FC<
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

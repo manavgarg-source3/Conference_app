@@ -2,15 +2,15 @@ import { AppText as Text } from '../../components/AppText';
 import React, { useState } from 'react';
 import {
   View,
-  ScrollView,
   StyleSheet,
   ActivityIndicator,
   Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AlertCircle, CheckCircle2, Clock } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
-import { Header, Card, Badge, Button, OfflineBanner } from '../../components';
+import { Header, Card, Badge, Button, OfflineBanner, KeyboardAwareScrollView } from '../../components';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useSurveyDetail } from '../../features/surveys/hooks/useSurveys';
 import { QuestionRenderer } from '../../features/surveys/components';
@@ -135,7 +135,9 @@ export const SurveyDetailScreen: React.FC<SurveyDetailScreenProps> = ({
       <SafeAreaView style={styles.container}>
         <Header title={surveyTitle || 'Survey'} onBack={() => navigation.goBack()} />
         <View style={styles.centerContainer}>
-          <Text style={styles.errorIcon}>⚠️</Text>
+          <View style={styles.errorIconCircle}>
+            <AlertCircle size={32} color={colors.error} strokeWidth={1.8} />
+          </View>
           <Text style={styles.errorTitle}>Survey Unavailable</Text>
           <Text style={styles.errorSubtitle}>
             Unable to load survey details. Please check your connection and try again.
@@ -156,7 +158,7 @@ export const SurveyDetailScreen: React.FC<SurveyDetailScreenProps> = ({
 
       <OfflineBanner />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <KeyboardAwareScrollView headerOffset={56} contentContainerStyle={styles.scrollContent}>
         {/* Survey Summary / Metadata Card */}
         <Card variant="elevated" style={styles.metaCard}>
           <View style={styles.badgeRow}>
@@ -188,7 +190,9 @@ export const SurveyDetailScreen: React.FC<SurveyDetailScreenProps> = ({
         {/* Confirmation banner if just submitted */}
         {submissionSuccess && (
           <Card style={styles.successCard} testID="submission-success-banner">
-            <Text style={styles.successIcon}>🎉</Text>
+            <View style={styles.successIconCircle}>
+              <CheckCircle2 size={32} color={colors.success} strokeWidth={2} />
+            </View>
             <Text style={styles.successTitle}>Thank You!</Text>
             <Text style={styles.successMessage}>{successMessage}</Text>
             <Button
@@ -210,8 +214,9 @@ export const SurveyDetailScreen: React.FC<SurveyDetailScreenProps> = ({
 
         {isExpired && !survey.isCompleted && (
           <View style={styles.expiredCard}>
+            <Clock size={16} color={colors.warningText} strokeWidth={2} />
             <Text style={styles.expiredText}>
-              ⏳ This survey closed on {survey.endDate ? new Date(survey.endDate).toLocaleDateString() : 'earlier date'}. Responses are no longer accepted.
+              This survey closed on {survey.endDate ? new Date(survey.endDate).toLocaleDateString() : 'earlier date'}. Responses are no longer accepted.
             </Text>
           </View>
         )}
@@ -243,7 +248,7 @@ export const SurveyDetailScreen: React.FC<SurveyDetailScreenProps> = ({
             />
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };
@@ -267,8 +272,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     ...typography.bodySecondary,
     marginTop: spacing.sm,
   },
-  errorIcon: {
-    fontSize: 48,
+  errorIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.errorLight,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: spacing.md,
   },
   errorTitle: {
@@ -328,9 +338,14 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     borderColor: colors.success,
     borderWidth: 1,
   },
-  successIcon: {
-    fontSize: 40,
-    marginBottom: spacing.xs,
+  successIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
   },
   successTitle: {
     ...typography.h2,
@@ -359,6 +374,9 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     textAlign: 'center',
   },
   expiredCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     backgroundColor: colors.warningLight,
     padding: spacing.sm,
     borderRadius: borderRadius.sm,
@@ -367,7 +385,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   expiredText: {
     ...typography.caption,
     color: colors.warningText,
-    textAlign: 'center',
+    flex: 1,
   },
   submitSection: {
     marginTop: spacing.md,

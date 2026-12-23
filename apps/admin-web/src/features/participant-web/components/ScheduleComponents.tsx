@@ -607,16 +607,16 @@ export function ScheduleSkeletonGrid() {
       {[1, 2, 3, 4].map((item) => (
         <div key={item} className="p-card animate-pulse space-y-3 p-4">
           <div className="flex items-center justify-between">
-            <div className="h-4 w-32 rounded bg-slate-200" />
-            <div className="h-9 w-9 rounded-xl bg-slate-200" />
+            <div className="h-4 w-32 rounded bg-[var(--p-border)]" />
+            <div className="h-9 w-9 rounded-xl bg-[var(--p-border)]" />
           </div>
-          <div className="h-5 w-4/5 rounded bg-slate-200" />
-          <div className="h-3.5 w-full rounded bg-slate-200" />
+          <div className="h-5 w-4/5 rounded bg-[var(--p-border)]" />
+          <div className="h-3.5 w-full rounded bg-[var(--p-border)]" />
           <div className="flex gap-2">
-            <div className="h-5 w-20 rounded bg-slate-200" />
-            <div className="h-5 w-16 rounded bg-slate-200" />
+            <div className="h-5 w-20 rounded bg-[var(--p-border)]" />
+            <div className="h-5 w-16 rounded bg-[var(--p-border)]" />
           </div>
-          <div className="h-4 w-2/3 rounded bg-slate-200 pt-2" />
+          <div className="h-4 w-2/3 rounded bg-[var(--p-border)] pt-2" />
         </div>
       ))}
     </div>

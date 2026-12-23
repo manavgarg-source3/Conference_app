@@ -436,13 +436,13 @@ export function CertificateListSkeleton() {
         <div key={item} className="p-card animate-pulse space-y-3 p-4">
           <div className="flex items-start justify-between">
             <div className="space-y-1.5 flex-1">
-              <div className="h-3 w-20 rounded bg-slate-200" />
-              <div className="h-5 w-3/4 rounded bg-slate-200" />
+              <div className="h-3 w-20 rounded bg-[var(--p-border)]" />
+              <div className="h-5 w-3/4 rounded bg-[var(--p-border)]" />
             </div>
-            <div className="h-5 w-14 rounded bg-slate-200" />
+            <div className="h-5 w-14 rounded bg-[var(--p-border)]" />
           </div>
-          <div className="h-3.5 w-2/3 rounded bg-slate-200" />
-          <div className="h-3.5 w-1/2 rounded bg-slate-200" />
+          <div className="h-3.5 w-2/3 rounded bg-[var(--p-border)]" />
+          <div className="h-3.5 w-1/2 rounded bg-[var(--p-border)]" />
         </div>
       ))}
     </div>
@@ -453,14 +453,14 @@ export function CertificateDetailSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]" aria-label="Loading certificate">
       <div className="p-card animate-pulse space-y-4 p-5">
-        <div className="h-6 w-2/3 rounded bg-slate-200" />
-        <div className="h-4 w-1/2 rounded bg-slate-200" />
-        <div className="h-24 w-full rounded-xl bg-slate-200" />
-        <div className="h-10 w-full rounded-xl bg-slate-200" />
+        <div className="h-6 w-2/3 rounded bg-[var(--p-border)]" />
+        <div className="h-4 w-1/2 rounded bg-[var(--p-border)]" />
+        <div className="h-24 w-full rounded-xl bg-[var(--p-border)]" />
+        <div className="h-10 w-full rounded-xl bg-[var(--p-border)]" />
       </div>
       <div className="p-card animate-pulse space-y-4 p-5">
-        <div className="h-5 w-32 rounded bg-slate-200" />
-        <div className="mx-auto h-40 w-40 rounded-xl bg-slate-200" />
+        <div className="h-5 w-32 rounded bg-[var(--p-border)]" />
+        <div className="mx-auto h-40 w-40 rounded-xl bg-[var(--p-border)]" />
       </div>
     </div>
   );

@@ -9,6 +9,14 @@ import {
   ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Pencil,
+  Camera,
+  Building2,
+  SlidersHorizontal,
+  Lock,
+  ChevronRight,
+} from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Card, Badge, OfflineBanner } from '../../components';
@@ -167,12 +175,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           activeOpacity={0.7}
           testID="menu-edit-profile"
         >
-          <Text style={styles.menuIcon}>✏️</Text>
+          <View style={styles.menuIconBox}>
+            <Pencil size={18} color={colors.primary} strokeWidth={2} />
+          </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>Edit Personal Information</Text>
             <Text style={styles.menuDesc}>Update display name, phone, affiliation, and city</Text>
           </View>
-          <Text style={styles.menuArrow}>›</Text>
+          <ChevronRight size={18} color={colors.textMuted} strokeWidth={2} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -181,12 +191,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           activeOpacity={0.7}
           testID="menu-profile-photo"
         >
-          <Text style={styles.menuIcon}>📷</Text>
+          <View style={styles.menuIconBox}>
+            <Camera size={18} color={colors.primary} strokeWidth={2} />
+          </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>Profile Photo</Text>
             <Text style={styles.menuDesc}>Upload or change your companion attendee avatar</Text>
           </View>
-          <Text style={styles.menuArrow}>›</Text>
+          <ChevronRight size={18} color={colors.textMuted} strokeWidth={2} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -195,14 +207,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           activeOpacity={0.7}
           testID="menu-my-conferences"
         >
-          <Text style={styles.menuIcon}>🏛️</Text>
+          <View style={styles.menuIconBox}>
+            <Building2 size={18} color={colors.primary} strokeWidth={2} />
+          </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>My Conferences</Text>
             <Text style={styles.menuDesc}>
               {`View your ${profile?.memberships.length || 1} conference edition membership(s)`}
             </Text>
           </View>
-          <Text style={styles.menuArrow}>›</Text>
+          <ChevronRight size={18} color={colors.textMuted} strokeWidth={2} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -211,12 +225,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           activeOpacity={0.7}
           testID="menu-preferences"
         >
-          <Text style={styles.menuIcon}>⚙️</Text>
+          <View style={styles.menuIconBox}>
+            <SlidersHorizontal size={18} color={colors.primary} strokeWidth={2} />
+          </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>Preferences & Notifications</Text>
             <Text style={styles.menuDesc}>Configure theme, alerts, and directory privacy</Text>
           </View>
-          <Text style={styles.menuArrow}>›</Text>
+          <ChevronRight size={18} color={colors.textMuted} strokeWidth={2} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -225,12 +241,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           activeOpacity={0.7}
           testID="menu-account-security"
         >
-          <Text style={styles.menuIcon}>🔒</Text>
+          <View style={styles.menuIconBox}>
+            <Lock size={18} color={colors.primary} strokeWidth={2} />
+          </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>Account Security</Text>
             <Text style={styles.menuDesc}>Change password and manage active device sessions</Text>
           </View>
-          <Text style={styles.menuArrow}>›</Text>
+          <ChevronRight size={18} color={colors.textMuted} strokeWidth={2} />
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -381,8 +399,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     borderWidth: 1,
     borderColor: colors.border,
   },
-  menuIcon: {
-    fontSize: 24,
+  menuIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: spacing.md,
   },
   menuTextContainer: {
@@ -397,10 +420,5 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     ...typography.caption,
     color: colors.textSecondary,
     marginTop: 2,
-  },
-  menuArrow: {
-    fontSize: 22,
-    color: colors.textMuted,
-    marginLeft: spacing.sm,
   },
 });

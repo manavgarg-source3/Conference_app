@@ -8,6 +8,7 @@ import {
   ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { RefreshCw, Star, Search } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, OfflineBanner, Button } from '../../components';
@@ -153,31 +154,23 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
 
       {hasPendingSync ? (
         <View style={styles.syncNotice}>
-          <Text style={styles.syncNoticeText}>
-            🔄 Offline bookmark changes pending sync
-          </Text>
+          <View style={styles.syncNoticeRow}><RefreshCw size={12} color={colors.primaryDark} strokeWidth={2.2} /><Text style={styles.syncNoticeText}>Offline bookmark changes pending sync</Text></View>
         </View>
       ) : null}
 
       {/* Search Input */}
       <View style={styles.searchContainer}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search sessions, speakers, or rooms..."
-          placeholderTextColor={colors.textMuted}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          clearButtonMode="while-editing"
-          autoCorrect={false}
-        />
+        <View style={styles.searchInputWrap}><Search size={16} color={colors.textMuted} strokeWidth={2} /><TextInput style={styles.searchInput} placeholder="Search sessions, speakers, or rooms..." placeholderTextColor={colors.textMuted} value={searchQuery} onChangeText={setSearchQuery} clearButtonMode="while-editing" autoCorrect={false} /></View>
+
+
+
       </View>
 
       {/* Day Selector */}
       <DaySelector
         days={dayTabs}
         selectedDate={activeDate}
-        onSelectDate={setSelectedDate}
-      />
+        onSelectDate={setSelectedDate} />
 
       {/* Filter Chips Bar */}
       <TrackFilterBar
@@ -214,7 +207,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
     if (showBookmarkedOnly && bookmarkedSessionIds.size === 0) {
       return (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyIcon}>⭐</Text>
+          <View style={styles.emptyIconCircle}><Star size={28} color={colors.primary} strokeWidth={1.8} /></View>
           <Text style={styles.emptyTitle}>No Bookmarked Sessions</Text>
           <Text style={styles.emptySubtitle}>
             Tap the star icon on any session to bookmark it to your personal schedule.
@@ -231,7 +224,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
 
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.emptyIcon}>🔍</Text>
+        <View style={styles.emptyIconCircle}><Search size={28} color={colors.primary} strokeWidth={1.8} /></View>
         <Text style={styles.emptyTitle}>No Sessions Found</Text>
         <Text style={styles.emptySubtitle}>
           Try adjusting your search query, track filter, or select a different date.
@@ -270,7 +263,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
         )}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyState}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
@@ -296,14 +289,8 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     paddingVertical: spacing.xs,
     backgroundColor: colors.surface,
   },
-  searchInput: {
-    backgroundColor: colors.surfaceSubtle,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    ...typography.bodySecondary,
-    color: colors.textPrimary,
-  },
+  searchInputWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.surfaceSubtle, borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
+  searchInput: { flex: 1, paddingVertical: spacing.sm, minHeight: 42, ...typography.bodySecondary, color: colors.textPrimary },
   resultsBar: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
@@ -322,6 +309,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     marginTop: 4,
     borderRadius: borderRadius.sm,
   },
+  syncNoticeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   syncNoticeText: {
     ...typography.caption,
     fontSize: 11,
@@ -333,6 +321,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     alignItems: 'center',
     justifyContent: 'center',
   },
+  emptyIconCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   emptyIcon: {
     fontSize: 40,
     marginBottom: spacing.sm,

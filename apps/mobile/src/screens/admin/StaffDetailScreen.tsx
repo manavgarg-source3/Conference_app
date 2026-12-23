@@ -21,6 +21,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareModalView,
   StaffAccessGuard,
 } from '../../components';
 import { adminStaffApi } from '../../api/admin-staff.api';
@@ -445,7 +446,7 @@ const StaffDetailContent: React.FC<{
       )}
 
       <Modal visible={statusModalOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>
               {staff?.isActive ? 'Deactivate Staff Member' : 'Activate Staff Member'}
@@ -484,11 +485,11 @@ const StaffDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
 
       <Modal visible={deleteModalOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAwareModalView style={styles.modalBackdrop}>
           <Card style={styles.modalCard}>
             <Text style={styles.modalTitle}>Remove Staff Member?</Text>
             <Text style={styles.modalDescription}>
@@ -520,7 +521,7 @@ const StaffDetailContent: React.FC<{
               />
             </View>
           </Card>
-        </View>
+        </KeyboardAwareModalView>
       </Modal>
     </SafeAreaView>
   );

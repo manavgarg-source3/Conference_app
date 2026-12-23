@@ -2,9 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   Switch,
   TouchableOpacity,
@@ -21,6 +18,7 @@ import {
   Card,
   Header,
   Input,
+  KeyboardAwareScrollView,
   StaffAccessGuard,
 } from '../../components';
 import { adminStaffApi } from '../../api/admin-staff.api';
@@ -354,11 +352,11 @@ const StaffFormContent: React.FC<{
         onBack={() => navigation.goBack()}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flexOne}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAwareScrollView
+        headerOffset={56}
+        containerStyle={styles.flexOne}
+        contentContainerStyle={styles.scrollContent}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent}>
           {Boolean(formBannerError) && (
             <Card style={styles.bannerErrorCard}>
               <Text style={styles.bannerErrorText} testID="staff-form-banner-error">
@@ -633,8 +631,7 @@ const StaffFormContent: React.FC<{
             onPress={handleSubmit}
             testID="staff-form-submit-btn"
           />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };

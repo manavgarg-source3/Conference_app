@@ -7,6 +7,15 @@ import {
   RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  ArrowLeftRight,
+  Bell,
+  ClipboardList,
+  Lock,
+  Map as MapIcon,
+  Shield,
+  SlidersHorizontal,
+} from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { useAuth, isMembershipStaffEligible } from '../../features/auth/AuthContext';
@@ -30,6 +39,7 @@ import {
   VenueMapIcon,
   ScheduleIcon,
   DigitalBadgeIcon,
+  CertificateIcon,
   SurveyIcon,
   PeopleIcon,
   ProfileIcon,
@@ -183,7 +193,7 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'certificates',
       title: 'My Certificates',
-      icon: <DigitalBadgeIcon color="#4f46e5" size={28} />,
+      icon: <CertificateIcon color="#4f46e5" size={24} />,
       iconTintBg: '#eef2ff',
       badge: null,
       enabled: true,
@@ -224,7 +234,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
             id: 'staff-portal',
             title: 'Switch to Staff Portal',
             subtitle: 'Open conference staff & check-in tools',
-            icon: '🛡️',
+            icon: <Shield size={18} color={colors.primary} strokeWidth={2} />,
+            iconTintBg: colors.primaryLight,
             onPress: () => {
               setInterfaceMode?.('admin');
               navigation.navigate('AdminDashboard', {
@@ -239,14 +250,14 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
       id: 'switch',
       title: 'Switch Conference',
       subtitle: 'Browse other registered conference editions',
-      icon: '🔄',
+      icon: <ArrowLeftRight size={18} color={colors.primary} strokeWidth={2} />,
       onPress: () => navigation.navigate('Conferences'),
     },
     {
       id: 'notifications',
       title: 'Notification Centre',
       subtitle: 'Push alerts and broadcast messages',
-      icon: '🔔',
+      icon: <Bell size={18} color="#0284c7" strokeWidth={2} />,
       badge: notificationUnreadCount > 0 ? notificationUnreadCount : null,
       onPress: () => navigation.navigate('Notifications', { conferenceEditionId }),
     },
@@ -254,28 +265,28 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
       id: 'map-full',
       title: 'Interactive Campus Map',
       subtitle: 'View live OpenStreetMap with room search & routing',
-      icon: '🗺️',
+      icon: <MapIcon size={18} color="#2563eb" strokeWidth={2} />,
       onPress: () => navigation.navigate('ConferenceMap', { conferenceEditionId }),
     },
     {
       id: 'my-conferences',
       title: 'My Conference History',
       subtitle: 'View past and upcoming conferences',
-      icon: '📋',
+      icon: <ClipboardList size={18} color={colors.textSecondary} strokeWidth={2} />,
       onPress: () => navigation.navigate('MyConferences'),
     },
     {
       id: 'preferences',
       title: 'Preferences & Notifications',
       subtitle: 'Sound, haptics, email and push preferences',
-      icon: '⚙️',
+      icon: <SlidersHorizontal size={18} color={colors.textSecondary} strokeWidth={2} />,
       onPress: () => navigation.navigate('Preferences'),
     },
     {
       id: 'security',
       title: 'Account Security & Passwords',
       subtitle: 'Change password and review active devices',
-      icon: '🔒',
+      icon: <Lock size={18} color={colors.textSecondary} strokeWidth={2} />,
       onPress: () => navigation.navigate('AccountSecurity'),
     },
   ];

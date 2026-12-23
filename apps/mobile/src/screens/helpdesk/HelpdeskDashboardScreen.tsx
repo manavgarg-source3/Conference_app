@@ -9,6 +9,7 @@ import {
   ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Search, X, LifeBuoy } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Button } from '../../components';
@@ -78,7 +79,7 @@ export const HelpdeskDashboardScreen: React.FC<Props> = ({ navigation, route }) 
 
         {/* Search Input */}
         <View style={styles.searchBox}>
-          <Text style={styles.searchIcon}>🔍</Text>
+          <Search size={16} color={colors.textSecondary} strokeWidth={2} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search tickets by subject or number..."
@@ -88,8 +89,12 @@ export const HelpdeskDashboardScreen: React.FC<Props> = ({ navigation, route }) 
             clearButtonMode="while-editing"
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Text style={styles.clearIcon}>✕</Text>
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Clear search"
+            >
+              <X size={16} color={colors.textSecondary} strokeWidth={2} />
             </TouchableOpacity>
           )}
         </View>
@@ -135,6 +140,8 @@ export const HelpdeskDashboardScreen: React.FC<Props> = ({ navigation, route }) 
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -158,7 +165,9 @@ export const HelpdeskDashboardScreen: React.FC<Props> = ({ navigation, route }) 
             </View>
           ) : tickets.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyIcon}>🎫</Text>
+              <View style={styles.emptyIconCircle}>
+                <LifeBuoy size={32} color={colors.primary} strokeWidth={1.8} />
+              </View>
               <Text style={styles.emptyTitle}>No Support Tickets</Text>
               <Text style={styles.emptySubtitle}>
                 {searchQuery || activeTab !== 'ALL'
@@ -211,19 +220,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     borderColor: colors.border,
   },
   searchIcon: {
-    fontSize: 14,
     marginRight: spacing.xs,
   },
   searchInput: {
     flex: 1,
-    height: 40,
+    height: 42,
     fontSize: 14,
     color: colors.textPrimary,
-  },
-  clearIcon: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    paddingHorizontal: 4,
   },
   tabBar: {
     flexDirection: 'row',
@@ -279,8 +282,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
-  emptyIcon: {
-    fontSize: 48,
+  emptyIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: spacing.md,
   },
   emptyTitle: {

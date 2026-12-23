@@ -9,6 +9,7 @@ import {
   Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChevronRight } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth, isMembershipStaffEligible } from '../../features/auth/AuthContext';
 import { Card, Badge, Header } from '../../components';
@@ -79,7 +80,7 @@ export const ConferencesScreen: React.FC<ConferencesScreenProps> = ({ navigation
                 variant={status === 'ACTIVE' ? 'success' : 'warning'}
               />
             </View>
-            <Text style={styles.chevron}>→</Text>
+            <ChevronRight size={20} color={colors.primary} strokeWidth={2.2} />
           </View>
 
           <Text style={styles.conferenceName}>{conference.name}</Text>
@@ -178,11 +179,6 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   cardHeaderLeft: {
     flexDirection: 'row',
     gap: spacing.xs,
-  },
-  chevron: {
-    fontSize: 20,
-    color: colors.primary,
-    fontWeight: '700',
   },
   conferenceName: {
     ...typography.h3,
