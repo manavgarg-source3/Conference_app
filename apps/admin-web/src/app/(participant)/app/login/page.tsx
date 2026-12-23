@@ -7,7 +7,7 @@ import {
   participantAuthApi,
   type AvailableEditionSummary,
 } from '@/features/participant-web/api/participant-auth';
-import { ParticipantApiError } from '@/features/participant-web/api/participant-client';
+import { toUserFriendlyWebError } from '@/features/participant-web/utils/error-messages';
 import { useParticipantSession } from '@/features/participant-web/providers/participant-session-provider';
 import {
   ParticipantBadge,
@@ -16,7 +16,7 @@ import {
 
 export default function ParticipantLoginPage() {
   const router = useRouter();
-  const { status, login } = useParticipantSession();
+  const { status, login, authError, clearAuthError } = useParticipantSession();
 
   const [mode, setMode] = useState<'email' | 'registrationId'>('email');
   const [identifier, setIdentifier] = useState('');
@@ -26,7 +26,9 @@ export default function ParticipantLoginPage() {
   const [availableEditions, setAvailableEditions] = useState<AvailableEditionSummary[]>([]);
   const [loadingEditions, setLoadingEditions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const errorMessage = localError || authError || null;
 
   useEffect(() => {
     if (status === 'authenticated') {
@@ -51,11 +53,11 @@ export default function ParticipantLoginPage() {
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        const msg =
-          err instanceof ParticipantApiError
-            ? err.message
-            : 'Could not load conference list. Please try again.';
-        setErrorMessage(msg);
+        setLocalError(
+          toUserFriendlyWebError(err, {
+            fallback: 'Could not load conference list. Please try again.',
+          }),
+        );
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -73,20 +75,23 @@ export default function ParticipantLoginPage() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting) return;
-    setErrorMessage(null);
+    setLocalError(null);
+    clearAuthError?.();
 
     if (!identifier.trim()) {
-      setErrorMessage(
-        mode === 'email' ? 'Please enter your email.' : 'Please enter your Registration ID.',
+      setLocalError(
+        mode === 'email'
+          ? 'Please enter your email.'
+          : 'Please enter your Registration ID.',
       );
       return;
     }
     if (!password) {
-      setErrorMessage('Please enter your password.');
+      setLocalError('Please enter your password.');
       return;
     }
     if (mode === 'registrationId' && !selectedEditionId) {
-      setErrorMessage('Please select your conference.');
+      setLocalError('Please select your conference.');
       return;
     }
 
@@ -99,13 +104,7 @@ export default function ParticipantLoginPage() {
       });
       router.replace('/app/conferences');
     } catch (err) {
-      const msg =
-        err instanceof ParticipantApiError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : 'Unable to sign in. Please verify your details.';
-      setErrorMessage(msg);
+      setLocalError(toUserFriendlyWebError(err, { context: 'login' }));
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +148,7 @@ export default function ParticipantLoginPage() {
               aria-selected={mode === 'email'}
               onClick={() => {
                 setMode('email');
-                setErrorMessage(null);
+                setLocalError(null); clearAuthError?.();
               }}
               className="min-h-[40px] rounded-[8px] px-3 text-sm font-semibold transition-all"
               style={
@@ -170,7 +169,7 @@ export default function ParticipantLoginPage() {
               aria-selected={mode === 'registrationId'}
               onClick={() => {
                 setMode('registrationId');
-                setErrorMessage(null);
+                setLocalError(null); clearAuthError?.();
               }}
               className="min-h-[40px] rounded-[8px] px-3 text-sm font-semibold transition-all"
               style={

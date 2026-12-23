@@ -8,6 +8,7 @@ import { queryClient } from '../../services/query-client.service';
 import { cachePersistenceService } from '../../services/cache-persistence.service';
 import { NotificationService } from '../notifications/notification.service';
 import { NotificationNavigationService } from '../notifications/notification-navigation.service';
+import { toUserFriendlyError } from '../../utils/error-messages';
 import type { User, LoginCredentials } from '../../types/auth';
 import type { ConferenceMembership } from '../../types/conference';
 import type { EffectivePermissionsResponse, StaffProfileSummary } from '../../types/permissions';
@@ -132,7 +133,10 @@ export interface AuthContextType {
   memberships: ConferenceMembership[];
   selectedMembership: ConferenceMembership | null;
   isAuthenticated: boolean;
+  isInitializing?: boolean;
   isLoading: boolean;
+  authError?: string | null;
+  clearAuthError?: () => void;
   isStaff?: boolean;
   isStaffActive?: boolean;
   isStaffOrAdmin?: boolean;
@@ -161,7 +165,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [memberships, setMemberships] = useState<ConferenceMembership[]>([]);
   const [selectedMembershipId, setSelectedMembershipId] = useState<string | null>(null);
   const [interfaceMode, setInterfaceMode] = useState<UserInterfaceMode>('participant');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isInitializing, setIsInitializing] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [effectivePermissions, setEffectivePermissions] =
     useState<EffectivePermissionsResponse | null>(null);
   const [permissionsLoading, setPermissionsLoading] = useState<boolean>(false);
@@ -469,14 +475,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const initializeAuth = async () => {
-      setIsLoading(true);
+      setIsInitializing(true);
       try {
         const { accessToken } = await secureStorage.getTokens();
         if (accessToken) {
           await loadCurrentUser();
         }
       } finally {
-        setIsLoading(false);
+        setIsInitializing(false);
       }
     };
 
@@ -504,8 +510,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user?.id]);
 
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
+
   const login = async (credentials: LoginCredentials) => {
     setIsLoading(true);
+    setAuthError(null);
     try {
       // Clear any leftover cache and permissions from prior accounts to enforce multi-tenant isolation
       clearPermissionState();
@@ -516,6 +527,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const result = await authApi.login(credentials);
       await secureStorage.saveTokens(result.accessToken, result.refreshToken);
       await loadCurrentUser();
+    } catch (err: unknown) {
+      const friendlyMessage = toUserFriendlyError(err, { context: 'login' });
+      setAuthError(friendlyMessage);
+      throw new Error(friendlyMessage);
     } finally {
       setIsLoading(false);
     }
@@ -563,7 +578,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         memberships,
         selectedMembership,
         isAuthenticated: Boolean(user),
+        isInitializing,
         isLoading,
+        authError,
+        clearAuthError,
         isStaff,
         isStaffActive,
         isStaffOrAdmin,

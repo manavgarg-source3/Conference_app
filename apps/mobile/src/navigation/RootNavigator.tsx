@@ -66,10 +66,10 @@ import { useAppTheme } from '../theme';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isInitializing, isLoading } = useAuth();
   const { colors, isDark } = useAppTheme();
 
-  if (isLoading) {
+  if (isInitializing ?? isLoading) {
     return <LoadingScreen message="Restoring session..." />;
   }
 

@@ -21,6 +21,7 @@ import {
   type ParticipantUser,
 } from '../api/participant-auth';
 import { unregisterWebPushOnLogout } from '../services/firebase-web-push';
+import { toUserFriendlyWebError } from '../utils/error-messages';
 
 export type ParticipantAuthStatus = 'unknown' | 'authenticated' | 'unauthenticated';
 
@@ -28,6 +29,8 @@ const ACTIVE_MEMBERSHIP_KEY = 'participant_pwa_active_membership_id';
 
 export type ParticipantSessionValue = {
   status: ParticipantAuthStatus;
+  authError?: string | null;
+  clearAuthError?: () => void;
   user: ParticipantUser | null;
   session: ParticipantSessionInfo | null;
   memberships: ParticipantMembership[];
@@ -74,6 +77,7 @@ export function ParticipantSessionProvider({ children }: Readonly<{ children: Re
   const [session, setSession] = useState<ParticipantSessionInfo | null>(null);
   const [memberships, setMemberships] = useState<ParticipantMembership[]>([]);
   const [activeMembershipId, setActiveMembershipId] = useState<string | null>(() => readStoredMembershipId());
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const accessTokenRef = useRef<string | null>(null);
   accessTokenRef.current = accessToken;
@@ -180,19 +184,30 @@ export function ParticipantSessionProvider({ children }: Readonly<{ children: Re
     };
   }, [clearTimer, refreshAccessToken]);
 
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
+
   const login = useCallback(
     async (input: ParticipantLoginInput) => {
-      const result = await participantAuthApi.login(input);
-      accessTokenRef.current = result.accessToken;
-      setAccessToken(result.accessToken);
-      scheduleRefresh(result.expiresIn);
+      setAuthError(null);
+      try {
+        const result = await participantAuthApi.login(input);
+        accessTokenRef.current = result.accessToken;
+        setAccessToken(result.accessToken);
+        scheduleRefresh(result.expiresIn);
 
-      const me = await participantAuthApi.me(result.accessToken);
-      setUser(me.user);
-      setSession(me.session);
-      applyMemberships(me.memberships);
-      setStatus('authenticated');
-      queryClient.clear();
+        const me = await participantAuthApi.me(result.accessToken);
+        setUser(me.user);
+        setSession(me.session);
+        applyMemberships(me.memberships);
+        setStatus('authenticated');
+        queryClient.clear();
+      } catch (err) {
+        const friendly = toUserFriendlyWebError(err, { context: 'login' });
+        setAuthError(friendly);
+        throw new Error(friendly);
+      }
     },
     [applyMemberships, queryClient, scheduleRefresh],
   );
@@ -250,6 +265,8 @@ export function ParticipantSessionProvider({ children }: Readonly<{ children: Re
   const value = useMemo<ParticipantSessionValue>(
     () => ({
       status,
+      authError,
+      clearAuthError,
       user,
       session,
       memberships,

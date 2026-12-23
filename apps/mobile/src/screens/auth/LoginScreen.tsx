@@ -11,12 +11,13 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { authApi } from '../../api/auth.api';
 import { Button, Input, Card, Badge, KeyboardAwareScrollView } from '../../components';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
+import { toUserFriendlyError } from '../../utils/error-messages';
 import type { ConferenceEditionSummary } from '../../types/auth';
 
 export const LoginScreen: React.FC = () => {
   const { colors, typography } = useAppTheme();
   const styles = createStyles(colors, typography);
-  const { login, isLoading } = useAuth();
+  const { login, isLoading, authError, clearAuthError } = useAuth();
 
   const [mode, setMode] = useState<'email' | 'registrationId'>('email');
   const [identifier, setIdentifier] = useState('');
@@ -25,7 +26,14 @@ export const LoginScreen: React.FC = () => {
   const [selectedEditionId, setSelectedEditionId] = useState<string>('');
   const [availableEditions, setAvailableEditions] = useState<ConferenceEditionSummary[]>([]);
   const [loadingEditions, setLoadingEditions] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const errorMessage = localError || authError || null;
+
+  const clearErrors = () => {
+    if (localError) setLocalError(null);
+    clearAuthError?.();
+  };
 
   useEffect(() => {
     if (mode === 'registrationId') {
@@ -38,8 +46,12 @@ export const LoginScreen: React.FC = () => {
             setSelectedEditionId(editions[0].id);
           }
         })
-        .catch(() => {
-          setErrorMessage('Could not load conference list. Please try again.');
+        .catch((err) => {
+          setLocalError(
+            toUserFriendlyError(err, {
+              fallback: 'Could not load conference list. Please try again.',
+            }),
+          );
         })
         .finally(() => {
           setLoadingEditions(false);
@@ -48,17 +60,17 @@ export const LoginScreen: React.FC = () => {
   }, [mode]);
 
   const handleSubmit = async () => {
-    setErrorMessage(null);
+    clearErrors();
     if (!identifier.trim()) {
-      setErrorMessage(mode === 'email' ? 'Please enter your email.' : 'Please enter your Registration ID.');
+      setLocalError(mode === 'email' ? 'Please enter your email address.' : 'Please enter your Registration ID.');
       return;
     }
     if (!password) {
-      setErrorMessage('Please enter your password.');
+      setLocalError('Please enter your password.');
       return;
     }
     if (mode === 'registrationId' && !selectedEditionId) {
-      setErrorMessage('Please select your conference.');
+      setLocalError('Please select your conference.');
       return;
     }
 
@@ -69,14 +81,7 @@ export const LoginScreen: React.FC = () => {
         ...(mode === 'registrationId' ? { conferenceEditionId: selectedEditionId } : {}),
       });
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'response' in err
-          ? (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
-            'Invalid credentials or conference not found.'
-          : err instanceof Error
-          ? err.message
-          : 'Unable to sign in. Please verify your details.';
-      setErrorMessage(msg);
+      setLocalError(toUserFriendlyError(err, { context: 'login' }));
     }
   };
 
@@ -103,7 +108,7 @@ export const LoginScreen: React.FC = () => {
               style={[styles.tab, mode === 'email' && styles.activeTab]}
               onPress={() => {
                 setMode('email');
-                setErrorMessage(null);
+                clearErrors();
               }}
             >
               <Text
@@ -116,7 +121,7 @@ export const LoginScreen: React.FC = () => {
               style={[styles.tab, mode === 'registrationId' && styles.activeTab]}
               onPress={() => {
                 setMode('registrationId');
-                setErrorMessage(null);
+                clearErrors();
               }}
             >
               <Text
@@ -131,7 +136,7 @@ export const LoginScreen: React.FC = () => {
           </View>
 
           {Boolean(errorMessage) && (
-            <View style={styles.errorBanner}>
+            <View style={styles.errorBanner} accessibilityRole="alert" testID="login-error-banner">
               <Text style={styles.errorBannerText}>{errorMessage}</Text>
             </View>
           )}
@@ -174,7 +179,10 @@ export const LoginScreen: React.FC = () => {
             label={mode === 'email' ? 'Email Address' : 'Registration ID'}
             placeholder={mode === 'email' ? 'name@example.com' : 'REG-12345'}
             value={identifier}
-            onChangeText={setIdentifier}
+            onChangeText={(text) => {
+              setIdentifier(text);
+              clearErrors();
+            }}
             autoCapitalize={mode === 'email' ? 'none' : 'characters'}
             keyboardType={mode === 'email' ? 'email-address' : 'default'}
             autoCorrect={false}
@@ -184,7 +192,10 @@ export const LoginScreen: React.FC = () => {
             label="Password"
             placeholder="••••••••"
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(text) => {
+              setPassword(text);
+              clearErrors();
+            }}
             secureTextEntry={!showPassword}
             rightAccessory={
               <TouchableOpacity
