@@ -4,9 +4,10 @@ import {
   View,
   ScrollView,
   StyleSheet,
-  ActivityIndicator
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Calendar, Clock } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Card, Badge, Button, OfflineBanner } from '../../components';
@@ -126,7 +127,7 @@ export const AnnouncementDetailScreen: React.FC<AnnouncementDetailScreenProps> =
 
           {/* Timestamp in conference timezone */}
           <View style={styles.dateRow}>
-            <Text style={styles.dateIcon}>📅</Text>
+            <Calendar size={14} color={colors.textMuted} strokeWidth={2} />
             <Text style={styles.dateText}>
               Published on {publishedDate} at {publishedTime} ({timeZone})
             </Text>
@@ -135,7 +136,7 @@ export const AnnouncementDetailScreen: React.FC<AnnouncementDetailScreenProps> =
           {/* Expiration note if applicable */}
           {announcement.expiresAt ? (
             <View style={styles.expiryRow}>
-              <Text style={styles.expiryIcon}>⏳</Text>
+              <Clock size={14} color={colors.warningText} strokeWidth={2} />
               <Text style={styles.expiryText}>
                 Active until {formatConferenceDate(announcement.expiresAt, timeZone)}
               </Text>
@@ -160,116 +161,111 @@ export const AnnouncementDetailScreen: React.FC<AnnouncementDetailScreenProps> =
   );
 };
 
-const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.huge,
-  },
-  mainCard: {
-    padding: spacing.lg,
-  },
-  urgentCard: {
-    borderLeftWidth: 4,
-    borderLeftColor: colors.error,
-  },
-  importantCard: {
-    borderLeftWidth: 4,
-    borderLeftColor: colors.warning,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  title: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.xs,
-  },
-  dateIcon: {
-    fontSize: 14,
-    marginRight: 6,
-  },
-  dateText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  expiryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  expiryIcon: {
-    fontSize: 14,
-    marginRight: 6,
-  },
-  expiryText: {
-    ...typography.caption,
-    color: colors.warningText,
-  },
-  summaryBox: {
-    backgroundColor: colors.surfaceSubtle,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    marginVertical: spacing.md,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
-  },
-  summaryTitle: {
-    ...typography.caption,
-    fontWeight: '700',
-    color: colors.primary,
-    marginBottom: 4,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  summaryText: {
-    ...typography.bodySecondary,
-    color: colors.textPrimary,
-    lineHeight: 20,
-  },
-  bodyContainer: {
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  bodyText: {
-    ...typography.bodyPrimary,
-    lineHeight: 24,
-    color: colors.textPrimary,
-  },
-  centerContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  loadingText: {
-    ...typography.bodySecondary,
-    color: colors.textSecondary,
-    marginTop: spacing.sm,
-  },
-  notFoundTitle: {
-    ...typography.h2,
-    marginBottom: spacing.xs,
-  },
-  notFoundSubtitle: {
-    ...typography.subtitle,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
-  },
-  backBtn: {
-    minWidth: 180,
-  },
-});
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      padding: spacing.md,
+      paddingBottom: spacing.huge,
+    },
+    mainCard: {
+      padding: spacing.lg,
+    },
+    urgentCard: {
+      borderLeftWidth: 4,
+      borderLeftColor: colors.error,
+    },
+    importantCard: {
+      borderLeftWidth: 4,
+      borderLeftColor: colors.warning,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.md,
+    },
+    title: {
+      ...typography.h2,
+      color: colors.textPrimary,
+      marginBottom: spacing.sm,
+    },
+    dateRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: spacing.xs,
+    },
+    dateText: {
+      ...typography.caption,
+      color: colors.textSecondary,
+    },
+    expiryRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: spacing.md,
+    },
+    expiryText: {
+      ...typography.caption,
+      color: colors.warningText,
+    },
+    summaryBox: {
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: borderRadius.md,
+      padding: spacing.md,
+      marginVertical: spacing.md,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
+    },
+    summaryTitle: {
+      ...typography.caption,
+      fontWeight: '700',
+      color: colors.primaryText,
+      marginBottom: 4,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+    },
+    summaryText: {
+      ...typography.bodySecondary,
+      color: colors.textPrimary,
+      lineHeight: 20,
+    },
+    bodyContainer: {
+      marginTop: spacing.md,
+      paddingTop: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    bodyText: {
+      ...typography.bodyPrimary,
+      lineHeight: 24,
+      color: colors.textPrimary,
+    },
+    centerContainer: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+    },
+    loadingText: {
+      ...typography.bodySecondary,
+      color: colors.textSecondary,
+      marginTop: spacing.sm,
+    },
+    notFoundTitle: {
+      ...typography.h2,
+      marginBottom: spacing.xs,
+    },
+    notFoundSubtitle: {
+      ...typography.subtitle,
+      textAlign: 'center',
+      marginBottom: spacing.xl,
+    },
+    backBtn: {
+      minWidth: 180,
+    },
+  });

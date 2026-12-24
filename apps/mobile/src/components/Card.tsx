@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, ViewProps } from 'react-native';
-import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
+import { spacing, borderRadius, shadows, useAppTheme, type ThemeColors } from '../theme';
 
 interface CardProps extends ViewProps {
   variant?: 'elevated' | 'outlined' | 'flat';
@@ -12,8 +12,8 @@ export const Card: React.FC<CardProps> = ({
   style,
   ...rest
 }) => {
-  const { colors, typography } = useAppTheme();
-  const styles = createStyles(colors, typography);
+  const { colors, isDark } = useAppTheme();
+  const styles = createStyles(colors, isDark);
   return (
     <View
       style={[
@@ -30,25 +30,25 @@ export const Card: React.FC<CardProps> = ({
   );
 };
 
-const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
-  base: {
-    borderRadius: borderRadius.lg,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-  },
-  outlined: {
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  elevated: {
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  flat: {
-    backgroundColor: colors.surfaceSubtle,
-  },
-});
-
+const createStyles = (colors: ThemeColors, isDark: boolean) =>
+  StyleSheet.create({
+    base: {
+      borderRadius: borderRadius.lg,
+      padding: spacing.lg,
+      backgroundColor: colors.surface,
+    },
+    outlined: {
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    elevated: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...(isDark ? {} : shadows.card),
+    },
+    flat: {
+      backgroundColor: colors.surfaceSubtle,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+  });

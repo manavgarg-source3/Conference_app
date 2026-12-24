@@ -121,7 +121,7 @@ export default function CertificateSettingsPage() {
         <div className="space-y-1">
           <Link
             href="/dashboard/certificates"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Certificate Management
@@ -138,7 +138,7 @@ export default function CertificateSettingsPage() {
         {/* Issuing Authority */}
         <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-zinc-100 pb-3">
-            <ShieldCheck className="h-4 w-4 text-indigo-600" />
+            <ShieldCheck className="h-4 w-4 text-brand-700" />
             <h2 className="text-base font-bold text-zinc-900">Issuing Authority</h2>
           </div>
 
@@ -294,7 +294,7 @@ export default function CertificateSettingsPage() {
         {/* Email Configuration (Prepared for Phase 3 Delivery) */}
         <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-zinc-100 pb-3">
-            <Mail className="h-4 w-4 text-indigo-600" />
+            <Mail className="h-4 w-4 text-brand-700" />
             <h2 className="text-base font-bold text-zinc-900">
               Email Configuration (Phase 3 Delivery Integration)
             </h2>
@@ -336,7 +336,7 @@ export default function CertificateSettingsPage() {
                   type="button"
                   disabled={!canManage}
                   onClick={() => setEmailBodyTemplate((prev) => `${prev}${prev ? ' ' : ''}${ph}`)}
-                  className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] text-zinc-700 hover:bg-indigo-50"
+                  className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] text-zinc-700 hover:bg-brand-100"
                 >
                   {ph}
                 </button>
@@ -350,7 +350,7 @@ export default function CertificateSettingsPage() {
                 disabled={!canManage}
                 checked={showRecipientNameOnPublicVerify}
                 onChange={(e) => setShowRecipientNameOnPublicVerify(e.target.checked)}
-                className="rounded border-zinc-300 text-indigo-600"
+                className="rounded border-zinc-300 text-brand-700"
               />
               Display recipient full name on public QR verification page (/verify/[token])
             </label>
@@ -370,7 +370,7 @@ export default function CertificateSettingsPage() {
             <button
               type="submit"
               disabled={mutations.updateSettings.isPending}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-5 py-2.5 text-xs font-semibold text-white hover:bg-brand-800 shadow-sm"
             >
               <Save className="h-4 w-4" />
               {mutations.updateSettings.isPending ? 'Saving...' : 'Save Settings'}

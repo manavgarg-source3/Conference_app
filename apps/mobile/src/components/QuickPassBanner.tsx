@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { ChevronRight, Ticket } from 'lucide-react-native';
 import { AppText as Text } from './AppText';
-import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
+import { borderRadius, shadows, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface QuickPassBannerProps {
   onPress: () => void;
@@ -22,7 +22,7 @@ export const QuickPassBanner: React.FC<QuickPassBannerProps> = ({ onPress }) => 
         accessibilityLabel="Digital Pass is Ready. Tap to open badge for check-in"
       >
         <View style={styles.iconContainer}>
-          <Ticket size={18} color="#ffffff" strokeWidth={2} />
+          <Ticket size={18} color={colors.successText} strokeWidth={2} />
         </View>
 
         <View style={styles.textContainer}>
@@ -31,8 +31,9 @@ export const QuickPassBanner: React.FC<QuickPassBannerProps> = ({ onPress }) => 
         </View>
 
         <View style={styles.actionPill}>
+          <View style={styles.liveDot} />
           <Text style={styles.actionText}>Show QR</Text>
-          <ChevronRight size={14} color="#ffffff" strokeWidth={2.4} style={styles.chevronIcon} />
+          <ChevronRight size={13} color={colors.textInverse} strokeWidth={2.2} style={styles.chevronIcon} />
         </View>
       </TouchableOpacity>
     </View>
@@ -48,53 +49,59 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
     card: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: isDark ? '#1e293b' : '#059669',
-      borderRadius: borderRadius.md,
-      paddingVertical: spacing.sm + 2,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: borderRadius.lg,
+      paddingVertical: spacing.md,
       paddingHorizontal: spacing.md,
-      shadowColor: '#059669',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.15,
-      shadowRadius: 6,
-      elevation: 3,
+      ...(isDark ? {} : shadows.card),
     },
     iconContainer: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+      width: 38,
+      height: 38,
+      borderRadius: borderRadius.md,
+      backgroundColor: colors.successLight,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: spacing.sm + 2,
     },
-    qrIcon: {
-      fontSize: 18,
-    },
     textContainer: {
       flex: 1,
+      minWidth: 0,
     },
     title: {
       ...typography.body,
-      fontWeight: '700',
-      color: '#ffffff',
+      fontSize: 13.5,
+      fontWeight: '600',
+      color: colors.brand950,
     },
     subtitle: {
       ...typography.caption,
-      color: 'rgba(255, 255, 255, 0.85)',
+      color: colors.textMuted,
       marginTop: 1,
     },
     actionPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: 'rgba(255, 255, 255, 0.22)',
-      borderRadius: borderRadius.full,
-      paddingVertical: 4,
-      paddingHorizontal: spacing.sm + 2,
+      backgroundColor: colors.primary,
+      borderRadius: borderRadius.md,
+      paddingVertical: 7,
+      paddingHorizontal: spacing.sm + 3,
+      marginLeft: spacing.sm,
+    },
+    liveDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.accentSoft,
+      marginRight: 5,
     },
     actionText: {
       ...typography.caption,
+      fontSize: 12,
       fontWeight: '600',
-      color: '#ffffff',
+      color: colors.textInverse,
     },
     chevronIcon: {
       marginLeft: 3,

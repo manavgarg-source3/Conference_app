@@ -961,7 +961,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
       gap: spacing.xs,
     },
     sectionTitle: {
@@ -978,7 +978,7 @@ const createStyles = (
     bodyInput: {
       minHeight: 110,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
       borderRadius: borderRadius.md,
       padding: spacing.sm,
       color: colors.textPrimary,
@@ -995,7 +995,7 @@ const createStyles = (
       paddingVertical: 6,
       borderRadius: borderRadius.full,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
     },
     chipActive: {
       borderColor: colors.primary,
@@ -1017,13 +1017,13 @@ const createStyles = (
     },
     audienceCheck: {
       fontSize: 16,
-      color: colors.primary,
+      color: colors.primaryText,
     },
     previewResultBox: {
       padding: spacing.sm,
       borderRadius: borderRadius.md,
       borderWidth: 1,
-      borderColor: colors.primary,
+      borderColor: colors.borderFocus,
       gap: 2,
     },
     previewCountTitle: {

@@ -9,6 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Clock, QrCode } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
@@ -166,7 +167,10 @@ const AdminSessionAttendanceContent: React.FC<AdminSessionAttendanceScreenProps>
           <Text style={styles.sessionTitle}>{item.title}</Text>
 
           {Boolean(timeRange) && (
-            <Text style={styles.sessionTimeText}>🕒 {timeRange}</Text>
+            <View style={styles.sessionTimeRow}>
+              <Clock size={12} color={colors.textMuted} strokeWidth={2} />
+              <Text style={styles.sessionTimeText}>{timeRange}</Text>
+            </View>
           )}
 
           <View style={styles.cardFooter}>
@@ -184,7 +188,8 @@ const AdminSessionAttendanceContent: React.FC<AdminSessionAttendanceScreenProps>
                 }}
                 style={styles.scanBtnMini}
               >
-                <Text style={styles.scanBtnMiniText}>📷 Scan</Text>
+                <QrCode size={12} color={colors.primaryText} strokeWidth={2.1} />
+                <Text style={styles.scanBtnMiniText}>Scan</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -267,7 +272,7 @@ const AdminSessionAttendanceContent: React.FC<AdminSessionAttendanceScreenProps>
 const createStyles = (
   colors: ThemeColors,
   typography: ThemeTypography,
-  isDark: boolean
+  _isDark: boolean,
 ) =>
   StyleSheet.create({
     container: {
@@ -290,7 +295,7 @@ const createStyles = (
       paddingVertical: 6,
       borderRadius: borderRadius.full,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
       backgroundColor: colors.surface,
     },
     filterChipActive: {
@@ -316,7 +321,7 @@ const createStyles = (
       padding: spacing.lg,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
     },
     sessionHeaderRow: {
       flexDirection: 'row',
@@ -336,17 +341,22 @@ const createStyles = (
       color: colors.textPrimary,
       marginBottom: spacing.xs,
     },
+    sessionTimeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      marginBottom: spacing.md,
+    },
     sessionTimeText: {
       ...typography.caption,
       color: colors.textSecondary,
-      marginBottom: spacing.md,
     },
     cardFooter: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       borderTopWidth: 1,
-      borderTopColor: isDark ? colors.border : '#f1f5f9',
+      borderTopColor: colors.border,
       paddingTop: spacing.sm,
       marginTop: spacing.xs,
     },
@@ -356,15 +366,18 @@ const createStyles = (
       fontSize: 11,
     },
     scanBtnMini: {
-      backgroundColor: isDark ? '#312e81' : '#e0e7ff',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.primaryLight,
       paddingHorizontal: spacing.sm + 2,
-      paddingVertical: 4,
-      borderRadius: borderRadius.sm,
+      paddingVertical: 5,
+      borderRadius: borderRadius.md,
     },
     scanBtnMiniText: {
       fontSize: 12,
-      fontWeight: '700',
-      color: colors.primary,
+      fontWeight: '600',
+      color: colors.primaryText,
     },
     centerContainer: {
       flex: 1,

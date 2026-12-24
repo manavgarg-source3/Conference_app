@@ -13,7 +13,7 @@ import { Map, ChevronRight, Building2, Bus, Plane } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, OfflineBanner, Input } from '../../components';
-import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
+import { shadows, spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useVenuesAndTransport } from '../../features/venue-transport/hooks/useVenuesAndTransport';
 import {
@@ -315,10 +315,11 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     marginTop: spacing.xs,
     marginBottom: spacing.xs,
     padding: spacing.md,
-    backgroundColor: colors.primaryLight,
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   mapBannerLeft: {
     flexDirection: 'row',
@@ -329,23 +330,23 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     width: 40,
     height: 40,
     borderRadius: borderRadius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.sm,
+    marginRight: spacing.sm + 2,
   },
   mapBannerTextGroup: {
     flex: 1,
   },
   mapBannerTitle: {
     ...typography.body,
-    fontWeight: '700',
-    color: colors.primary,
+    fontWeight: '600',
+    color: colors.brand950,
   },
   mapBannerSub: {
     ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 11,
+    color: colors.textMuted,
+    fontSize: 11.5,
     marginTop: 1,
   },
   tabBar: {
@@ -366,11 +367,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   tabActive: {
     backgroundColor: colors.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    ...shadows.card,
   },
   tabText: {
     ...typography.caption,
@@ -378,7 +375,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     color: colors.textMuted,
   },
   tabTextActive: {
-    color: colors.primary,
+    color: colors.primaryText,
     fontWeight: '700',
   },
   searchContainer: {

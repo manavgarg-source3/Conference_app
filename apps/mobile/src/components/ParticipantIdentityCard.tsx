@@ -7,7 +7,7 @@ import {
   Platform,
 } from 'react-native';
 import { ChevronRight, QrCode } from 'lucide-react-native';
-import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
+import { borderRadius, shadows, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface ParticipantIdentityCardProps {
   name: string;
@@ -37,7 +37,7 @@ export const ParticipantIdentityCard: React.FC<ParticipantIdentityCardProps> = (
   return (
     <View style={styles.outerContainer}>
       <TouchableOpacity
-        activeOpacity={0.82}
+        activeOpacity={0.85}
         onPress={onPressBadge}
         style={styles.card}
         accessibilityRole="button"
@@ -73,7 +73,7 @@ export const ParticipantIdentityCard: React.FC<ParticipantIdentityCardProps> = (
 
         <View style={styles.passRow}>
           <View style={styles.passIcon}>
-            <QrCode size={20} color={colors.successText} strokeWidth={2} />
+            <QrCode size={18} color={colors.successText} strokeWidth={2} />
           </View>
 
           <View style={styles.passDetails}>
@@ -83,7 +83,7 @@ export const ParticipantIdentityCard: React.FC<ParticipantIdentityCardProps> = (
 
           <View style={styles.passAction}>
             <Text style={styles.passActionText}>View pass</Text>
-            <ChevronRight size={18} color={colors.textInverse} strokeWidth={2.2} style={styles.chevronIcon} />
+            <ChevronRight size={16} color={colors.textInverse} strokeWidth={2.2} style={styles.chevronIcon} />
           </View>
         </View>
       </TouchableOpacity>
@@ -99,36 +99,34 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
     },
     card: {
       backgroundColor: colors.surface,
-      borderRadius: borderRadius.xl,
+      borderRadius: borderRadius.lg,
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
       paddingBottom: spacing.md,
       borderWidth: 1,
       borderColor: colors.border,
-      shadowColor: '#0f172a',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: isDark ? 0 : 0.045,
-      shadowRadius: 8,
-      elevation: isDark ? 0 : 1,
+      ...(isDark ? {} : shadows.card),
     },
     identityRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 56,
+      minHeight: 52,
     },
     avatar: {
-      width: 52,
-      height: 52,
+      width: 46,
+      height: 46,
       borderRadius: borderRadius.full,
       backgroundColor: colors.primaryLight,
+      borderWidth: 1,
+      borderColor: colors.border,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: spacing.md,
     },
     avatarText: {
-      color: colors.primary,
-      fontSize: 15,
-      fontWeight: '800',
+      color: colors.primaryText,
+      fontSize: 14,
+      fontWeight: '700',
     },
     details: {
       flex: 1,
@@ -137,34 +135,34 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
     nameRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.xs,
+      gap: spacing.xs + 2,
       marginBottom: 4,
     },
     name: {
       ...typography.bodySecondary,
-      fontSize: 16,
-      lineHeight: 22,
-      fontWeight: '700',
-      color: colors.textPrimary,
+      fontSize: 15.5,
+      lineHeight: 21,
+      fontWeight: '600',
+      color: colors.brand950,
       flexShrink: 1,
     },
     rolePill: {
-      backgroundColor: isDark ? '#252b54' : '#eef2ff',
-      paddingHorizontal: 7,
-      paddingVertical: 3,
+      backgroundColor: colors.primaryLight,
+      paddingHorizontal: 8,
+      paddingVertical: 2.5,
       borderRadius: borderRadius.full,
       flexShrink: 0,
     },
     roleText: {
-      color: colors.primary,
-      fontSize: 8,
-      fontWeight: '800',
+      color: colors.primaryText,
+      fontSize: 9.5,
+      fontWeight: '700',
       letterSpacing: 0.45,
     },
     registrationRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.xs,
+      gap: spacing.xs + 2,
     },
     registrationLabel: {
       fontSize: 10,
@@ -175,44 +173,31 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
     registrationValue: {
       flexShrink: 1,
       fontSize: 12,
-      lineHeight: 18,
+      lineHeight: 17,
       fontWeight: '600',
       color: colors.textSecondary,
       fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     },
     divider: {
-      height: StyleSheet.hairlineWidth,
+      height: 1,
       backgroundColor: colors.border,
-      marginTop: spacing.lg,
+      marginTop: spacing.md + 2,
       marginBottom: spacing.md,
     },
     passRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      minHeight: 54,
+      minHeight: 46,
     },
     passIcon: {
-      width: 42,
-      height: 42,
+      width: 38,
+      height: 38,
       borderRadius: borderRadius.md,
       backgroundColor: colors.successLight,
       alignItems: 'center',
       justifyContent: 'center',
-      marginRight: spacing.sm,
-    },
-    qrGrid: {
-      width: 18,
-      height: 18,
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 2,
-    },
-    qrSquare: {
-      width: 7,
-      height: 7,
-      borderRadius: 1,
-      backgroundColor: colors.successText,
+      marginRight: spacing.sm + 2,
     },
     passDetails: {
       flex: 1,
@@ -220,24 +205,24 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
     },
     passTitle: {
       ...typography.bodySecondary,
-      color: colors.textPrimary,
-      fontSize: 14,
-      lineHeight: 20,
-      fontWeight: '700',
+      color: colors.brand950,
+      fontSize: 13.5,
+      lineHeight: 18,
+      fontWeight: '600',
     },
     passSubtitle: {
       ...typography.caption,
-      color: colors.textSecondary,
-      fontSize: 12,
-      lineHeight: 18,
-      marginTop: 3,
+      color: colors.textMuted,
+      fontSize: 11.5,
+      lineHeight: 16,
+      marginTop: 2,
     },
     passAction: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       flexBasis: '100%',
-      minHeight: 46,
+      minHeight: 42,
       marginTop: spacing.md,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
@@ -246,9 +231,9 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
     },
     passActionText: {
       color: colors.textInverse,
-      fontSize: 15,
-      lineHeight: 22,
-      fontWeight: '700',
+      fontSize: 13.5,
+      lineHeight: 19,
+      fontWeight: '600',
     },
     chevronIcon: {
       marginLeft: 4,

@@ -4,9 +4,9 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  useWindowDimensions
+  useWindowDimensions,
 } from 'react-native';
-import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
+import { borderRadius, shadows, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 export interface ModuleGridTileItem {
   id: string;
@@ -31,10 +31,9 @@ export const ModuleGrid: React.FC<ModuleGridProps> = ({ items, columns = 3 }) =>
   const { width } = useWindowDimensions();
   const styles = createStyles(colors, typography, isDark);
 
-  // Responsive column calculation: default 3, fallback 2 on narrow devices (< 330px)
   const actualCols = width < 330 ? 2 : columns;
-  const gridGap = spacing.sm + 2; // ~10px
-  const containerPadding = spacing.md; // 16px horizontal margins
+  const gridGap = spacing.sm + 2;
+  const containerPadding = spacing.md;
   const totalGapWidth = (actualCols - 1) * gridGap;
   const availableWidth = width - containerPadding * 2;
   const itemWidth = Math.floor((availableWidth - totalGapWidth) / actualCols);
@@ -48,7 +47,7 @@ export const ModuleGrid: React.FC<ModuleGridProps> = ({ items, columns = 3 }) =>
           return (
             <TouchableOpacity
               key={item.id}
-              activeOpacity={0.72}
+              activeOpacity={0.78}
               disabled={!isClickable}
               onPress={item.onPress}
               style={[
@@ -60,7 +59,6 @@ export const ModuleGrid: React.FC<ModuleGridProps> = ({ items, columns = 3 }) =>
               accessibilityLabel={item.accessibilityLabel || item.title}
               accessibilityHint={item.accessibilityHint}
             >
-              {/* Optional Notification / Status Badge */}
               {item.badge !== undefined && item.badge !== null && (
                 <View
                   style={[
@@ -70,7 +68,7 @@ export const ModuleGrid: React.FC<ModuleGridProps> = ({ items, columns = 3 }) =>
                     item.badgeVariant === 'warning' && { backgroundColor: colors.warning },
                     item.badgeVariant === 'primary' && { backgroundColor: colors.primary },
                     (!item.badgeVariant || item.badgeVariant === 'neutral') && {
-                      backgroundColor: colors.surfaceSubtle,
+                      backgroundColor: colors.surfaceMuted,
                     },
                   ]}
                 >
@@ -88,19 +86,17 @@ export const ModuleGrid: React.FC<ModuleGridProps> = ({ items, columns = 3 }) =>
                 </View>
               )}
 
-              {/* Tinted Rounded Icon Container (Zepto/Swiggy category pattern) */}
               <View
                 style={[
                   styles.iconContainer,
                   Boolean(item.iconTintBg) && {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : item.iconTintBg,
+                    backgroundColor: isDark ? colors.surfaceSubtle : item.iconTintBg,
                   },
                 ]}
               >
                 {item.icon}
               </View>
 
-              {/* Module Title */}
               <Text
                 style={styles.tileTitle}
                 numberOfLines={2}
@@ -119,7 +115,7 @@ export const ModuleGrid: React.FC<ModuleGridProps> = ({ items, columns = 3 }) =>
 const createStyles = (
   colors: ThemeColors,
   typography: ThemeTypography,
-  isDark: boolean
+  isDark: boolean,
 ) =>
   StyleSheet.create({
     sectionWrap: {
@@ -127,11 +123,8 @@ const createStyles = (
       paddingBottom: spacing.lg,
     },
     sectionHeader: {
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-      color: colors.textMuted,
-      marginBottom: spacing.sm,
+      ...typography.eyebrow,
+      marginBottom: spacing.sm + 2,
       marginLeft: 2,
     },
     gridContainer: {
@@ -148,12 +141,8 @@ const createStyles = (
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
-      shadowColor: '#0f172a',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
-      elevation: 2,
+      borderColor: colors.border,
+      ...(isDark ? {} : shadows.card),
       position: 'relative',
     },
     tileDisabled: {
@@ -168,26 +157,26 @@ const createStyles = (
       borderRadius: borderRadius.full,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 4,
+      paddingHorizontal: 5,
       zIndex: 2,
     },
     badgeText: {
       fontSize: 9.5,
-      fontWeight: '800',
+      fontWeight: '700',
     },
     iconContainer: {
-      width: 46,
-      height: 46,
+      width: 44,
+      height: 44,
       borderRadius: borderRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: spacing.xs + 3,
-      backgroundColor: isDark ? '#1e293b' : colors.surfaceSubtle,
+      backgroundColor: colors.primaryLight,
     },
     tileTitle: {
       ...typography.bodySecondary,
-      fontWeight: '700',
-      fontSize: 12.5,
+      fontWeight: '600',
+      fontSize: 12,
       lineHeight: 16,
       color: colors.textPrimary,
       textAlign: 'center',

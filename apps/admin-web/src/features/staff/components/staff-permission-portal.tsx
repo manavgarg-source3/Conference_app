@@ -285,7 +285,7 @@ export function StaffPermissionPortal({
   if (loading) {
     return (
       <div className="page-stack flex items-center justify-center py-16">
-        <LoaderCircle className="w-7 h-7 animate-spin text-indigo-600" />
+        <LoaderCircle className="w-7 h-7 animate-spin text-brand-700" />
       </div>
     );
   }
@@ -315,7 +315,7 @@ export function StaffPermissionPortal({
         <div className="space-y-1">
           <Link
             href="/dashboard/staff"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-600"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-brand-900"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Staff Management
           </Link>
@@ -380,7 +380,7 @@ export function StaffPermissionPortal({
 
         <div>
           <p className="text-xs text-slate-500 uppercase font-semibold">Selected Permissions</p>
-          <p className="text-lg font-bold text-indigo-700 mt-0.5">
+          <p className="text-lg font-bold text-brand-900 mt-0.5">
             {selectedAssignableCount}{' '}
             <span className="text-xs font-normal text-slate-500">/ {totalAssignableCount} assignable</span>
           </p>
@@ -420,9 +420,9 @@ export function StaffPermissionPortal({
       )}
 
       {isDirty && (
-        <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-sm text-indigo-900 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-brand-100 border border-brand-100 text-sm text-brand-950 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-indigo-600 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-brand-700 shrink-0" />
             <span>You have unsaved permission changes. Permissions take effect only after you save.</span>
           </div>
           <div className="flex items-center gap-2">
@@ -432,7 +432,7 @@ export function StaffPermissionPortal({
               onChange={(e) => setReason(e.target.value)}
               placeholder="Optional audit reason..."
               aria-label="Audit reason for permission change"
-              className="px-2.5 py-1 text-xs border border-indigo-300 rounded-md bg-white"
+              className="px-2.5 py-1 text-xs border border-brand-700/40 rounded-md bg-white"
             />
           </div>
         </div>
@@ -461,7 +461,7 @@ export function StaffPermissionPortal({
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search permissions by name, key, or capability..."
           aria-label="Search permissions"
-          className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-brand-700"
         />
       </div>
 
@@ -490,7 +490,7 @@ export function StaffPermissionPortal({
                         onClick={() => handleSelectAllInCategory(cat.permissions)}
                         className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700"
                       >
-                        <CheckSquare className="w-3.5 h-3.5 text-indigo-600" />
+                        <CheckSquare className="w-3.5 h-3.5 text-brand-700" />
                         Select all
                       </button>
                       <button
@@ -530,15 +530,15 @@ export function StaffPermissionPortal({
                         key={perm.key}
                         title={perm.description}
                         className={`flex items-start gap-2.5 p-3 rounded-xl border transition-colors ${
-                          checked ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200 bg-white'
-                        } ${disabled ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer hover:border-indigo-300'}`}
+                          checked ? 'border-brand-700/40 bg-brand-100/40' : 'border-slate-200 bg-white'
+                        } ${disabled ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer hover:border-brand-700/40'}`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           disabled={disabled}
                           onChange={() => togglePermission(perm.key)}
-                          className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
                         />
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center justify-between gap-1.5 flex-wrap">

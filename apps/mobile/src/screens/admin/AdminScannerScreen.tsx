@@ -13,6 +13,7 @@ import {
   Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Camera, Flashlight, Keyboard } from 'lucide-react-native';
 import { WebView } from 'react-native-webview';
 import { useQueryClient } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -479,7 +480,7 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
             onPress={toggleTorch}
             style={[styles.controlBtn, torchOn && styles.controlBtnActive]}
           >
-            <Text style={styles.controlBtnIcon}>{torchOn ? '🔦' : '💡'}</Text>
+            <Flashlight size={16} color="#ffffff" strokeWidth={2} />
             <Text style={styles.controlBtnText}>
               {torchOn ? 'Torch On' : 'Torch Off'}
             </Text>
@@ -493,7 +494,7 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
               }
               style={styles.controlBtn}
             >
-              <Text style={styles.controlBtnIcon}>⌨️</Text>
+              <Keyboard size={16} color="#ffffff" strokeWidth={2} />
               <Text style={styles.controlBtnText}>Manual ID</Text>
             </TouchableOpacity>
           )}
@@ -502,7 +503,7 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
         ) : (
           <View style={styles.permissionGate}>
             <View style={styles.permissionIcon}>
-              <Text style={styles.permissionIconText}>📷</Text>
+              <Camera size={26} color={colors.primaryText} strokeWidth={1.9} />
             </View>
             <Text style={styles.permissionTitle}>
               {cameraPermission === 'checking' ? 'Camera permission needed' : 'Allow camera to scan passes'}
@@ -645,7 +646,7 @@ const AdminScannerContent: React.FC<AdminScannerScreenProps> = ({
 const createStyles = (
   colors: ThemeColors,
   typography: ThemeTypography,
-  isDark: boolean
+  _isDark: boolean,
 ) =>
   StyleSheet.create({
     container: {
@@ -725,7 +726,7 @@ const createStyles = (
       position: 'absolute',
       width: 28,
       height: 28,
-      borderColor: '#4f46e5',
+      borderColor: colors.accentSoft,
     },
     cornerTL: {
       top: 0,
@@ -871,19 +872,19 @@ const createStyles = (
       marginBottom: spacing.md,
     },
     resultSuccessCircle: {
-      backgroundColor: '#ecfdf5',
+      backgroundColor: colors.successLight,
       borderWidth: 2,
-      borderColor: '#10b981',
+      borderColor: colors.success,
     },
     resultDuplicateCircle: {
-      backgroundColor: '#fffbeb',
+      backgroundColor: colors.warningLight,
       borderWidth: 2,
-      borderColor: '#f59e0b',
+      borderColor: colors.warning,
     },
     resultErrorCircle: {
-      backgroundColor: '#fef2f2',
+      backgroundColor: colors.errorLight,
       borderWidth: 2,
-      borderColor: '#ef4444',
+      borderColor: colors.error,
     },
     resultStatusIcon: {
       fontSize: 28,
@@ -907,7 +908,7 @@ const createStyles = (
       width: '100%',
       padding: spacing.md,
       marginBottom: spacing.xl,
-      backgroundColor: isDark ? '#1e293b' : colors.surfaceSubtle,
+      backgroundColor: colors.surfaceSubtle,
       borderRadius: borderRadius.lg,
     },
     participantName: {

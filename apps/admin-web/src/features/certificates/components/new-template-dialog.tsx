@@ -112,7 +112,7 @@ export function NewTemplateDialog({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Participant Certificate — IIIC 2027"
-              className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-brand-700 focus:outline-none"
             />
           </div>
 
@@ -127,7 +127,7 @@ export function NewTemplateDialog({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe when or for whom this certificate template is intended..."
-              className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-brand-700 focus:outline-none"
             />
           </div>
 
@@ -146,7 +146,7 @@ export function NewTemplateDialog({
                       ({uploadedAsset.widthPx}×{uploadedAsset.heightPx}px)
                     </span>
                   </div>
-                  <label className="cursor-pointer font-semibold text-indigo-600 hover:underline">
+                  <label className="cursor-pointer font-semibold text-brand-700 hover:underline">
                     Replace
                     <input
                       type="file"
@@ -165,7 +165,7 @@ export function NewTemplateDialog({
                 </div>
               </div>
             ) : (
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-4 py-7 text-center hover:border-indigo-400 hover:bg-indigo-50/30 transition">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-4 py-7 text-center hover:border-brand-700 hover:bg-brand-100/30 transition">
                 <Upload className="h-6 w-6 text-zinc-400" />
                 <div className="text-xs font-semibold text-zinc-700">
                   {uploadAsset.isPending ? 'Validating & uploading PNG...' : 'Click to upload PNG or JPEG'}
@@ -201,7 +201,7 @@ export function NewTemplateDialog({
             <button
               type="submit"
               disabled={uploadAsset.isPending || createTemplate.isPending}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm"
+              className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 shadow-sm"
             >
               {createTemplate.isPending ? 'Creating Draft...' : 'Create & Open Designer'}
             </button>

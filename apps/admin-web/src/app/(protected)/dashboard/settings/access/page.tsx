@@ -81,14 +81,14 @@ export default function AccessManagementPage() {
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Link
               href="/dashboard/settings"
-              className="inline-flex items-center gap-1 hover:text-indigo-600 font-medium transition-colors"
+              className="inline-flex items-center gap-1 hover:text-brand-900 font-medium transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Settings
             </Link>
             <span>/</span>
             <span className="text-slate-700 font-medium">Users & Access</span>
           </div>
-          <p className="eyebrow uppercase tracking-wider font-bold text-xs text-indigo-600 mt-2">
+          <p className="eyebrow uppercase tracking-wider font-bold text-xs text-brand-700 mt-2">
             WORKSPACE · {activeConference?.editionCode ?? 'NO EDITION'}
           </p>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Dynamic Role & Permission Management</h1>
@@ -101,7 +101,7 @@ export default function AccessManagementPage() {
       {/* Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+          <div className="p-3 bg-brand-100 text-brand-700 rounded-xl">
             <Users className="w-6 h-6" />
           </div>
           <div>

@@ -4,7 +4,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   StyleSheet,
-  TouchableOpacityProps
+  TouchableOpacityProps,
 } from 'react-native';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
@@ -28,7 +28,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
+      activeOpacity={0.82}
       disabled={isActionDisabled}
       style={[
         styles.base,
@@ -44,7 +44,7 @@ export const Button: React.FC<ButtonProps> = ({
       {isLoading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'outline' ? colors.primary : colors.textInverse}
+          color={variant === 'outline' || variant === 'secondary' ? colors.primaryText : colors.textInverse}
         />
       ) : (
         <Text
@@ -61,39 +61,43 @@ export const Button: React.FC<ButtonProps> = ({
   );
 };
 
-const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
-  base: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-  },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  secondary: {
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-  },
-  danger: {
-    backgroundColor: colors.error,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  textOutline: {
-    color: colors.primary,
-  },
-  textSecondary: {
-    color: colors.textPrimary,
-  },
-});
-
+const createStyles = (colors: ThemeColors, _typography: ThemeTypography) =>
+  StyleSheet.create({
+    base: {
+      paddingVertical: spacing.md - 1,
+      paddingHorizontal: spacing.lg,
+      borderRadius: borderRadius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 45,
+    },
+    primary: {
+      backgroundColor: colors.primary,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    secondary: {
+      backgroundColor: colors.surfaceSubtle,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    outline: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.borderFocus,
+    },
+    danger: {
+      backgroundColor: colors.error,
+      borderWidth: 1,
+      borderColor: colors.error,
+    },
+    disabled: {
+      opacity: 0.55,
+    },
+    textOutline: {
+      color: colors.primaryText,
+    },
+    textSecondary: {
+      color: colors.textPrimary,
+    },
+  });

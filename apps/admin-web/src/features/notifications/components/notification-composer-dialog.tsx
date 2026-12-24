@@ -256,7 +256,7 @@ export function NotificationComposerDialog({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-zinc-100 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-900 text-white shadow-sm">
               <Send className="h-5 w-5" />
             </div>
             <div>
@@ -292,7 +292,7 @@ export function NotificationComposerDialog({
               onClick={() => setStep(item.num as any)}
               className={`flex-1 py-2.5 text-center transition border-b-2 ${
                 step === item.num
-                  ? 'border-indigo-600 text-indigo-600 font-bold'
+                  ? 'border-brand-800 text-brand-700 font-bold'
                   : 'border-transparent text-zinc-500 hover:text-zinc-700'
               }`}
             >
@@ -319,7 +319,7 @@ export function NotificationComposerDialog({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Day 1 Keynote Opening Alert"
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
 
@@ -329,7 +329,7 @@ export function NotificationComposerDialog({
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as NotificationCategory)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                 >
                   <option value="GENERAL">General</option>
                   <option value="IMPORTANT_ANNOUNCEMENT">Important Announcement</option>
@@ -351,7 +351,7 @@ export function NotificationComposerDialog({
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as any)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                 >
                   <option value="NORMAL">Normal Priority</option>
                   <option value="HIGH">High Priority (Heads-up banner)</option>
@@ -369,7 +369,7 @@ export function NotificationComposerDialog({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. {{participantName}}, Keynote begins in 15 minutes"
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
 
@@ -383,7 +383,7 @@ export function NotificationComposerDialog({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder="Write your push notification and in-app inbox message here..."
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
 
@@ -395,7 +395,7 @@ export function NotificationComposerDialog({
                   value={actionButtonText}
                   onChange={(e) => setActionButtonText(e.target.value)}
                   placeholder="e.g. View Session or View Ticket"
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                 />
               </div>
 
@@ -406,7 +406,7 @@ export function NotificationComposerDialog({
                   value={actionButtonUrl}
                   onChange={(e) => setActionButtonUrl(e.target.value)}
                   placeholder="https://conference.org/live"
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                 />
               </div>
             </div>
@@ -419,7 +419,7 @@ export function NotificationComposerDialog({
                   value={deepLinkRoute}
                   onChange={(e) => setDeepLinkRoute(e.target.value)}
                   placeholder="e.g. sessions/123 or announcements/456"
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                 />
               </div>
 
@@ -430,7 +430,7 @@ export function NotificationComposerDialog({
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder="https://assets.conference.org/banner.jpg"
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                 />
               </div>
             </div>
@@ -458,7 +458,7 @@ export function NotificationComposerDialog({
                       onClick={() => toggleChannel(ch.id as any)}
                       className={`cursor-pointer rounded-xl border p-4 transition ${
                         isSelected
-                          ? 'border-indigo-600 bg-indigo-50/50 shadow-sm'
+                          ? 'border-brand-800 bg-brand-100/50 shadow-sm'
                           : 'border-zinc-200 bg-white hover:border-zinc-300'
                       }`}
                     >
@@ -467,7 +467,7 @@ export function NotificationComposerDialog({
                         <div
                           className={`h-4 w-4 rounded-full border flex items-center justify-center ${
                             isSelected
-                              ? 'border-indigo-600 bg-indigo-600 text-white'
+                              ? 'border-brand-800 bg-brand-900 text-white'
                               : 'border-zinc-300 bg-white'
                           }`}
                         >
@@ -485,7 +485,7 @@ export function NotificationComposerDialog({
             <div className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-indigo-600" />
+                  <FileText className="h-4 w-4 text-brand-700" />
                   <span className="text-xs font-bold uppercase tracking-wider text-zinc-700">
                     Apply Saved Notification Blueprint
                   </span>
@@ -494,7 +494,7 @@ export function NotificationComposerDialog({
                   <button
                     type="button"
                     onClick={() => handleApplyTemplate('')}
-                    className="text-xs text-indigo-600 hover:underline"
+                    className="text-xs text-brand-700 hover:underline"
                   >
                     Clear template
                   </button>
@@ -504,7 +504,7 @@ export function NotificationComposerDialog({
               <select
                 value={selectedTemplateId}
                 onChange={(e) => handleApplyTemplate(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
               >
                 <option value="">— Choose a template to prefill content —</option>
                 {templates.map((tpl) => (
@@ -527,7 +527,7 @@ export function NotificationComposerDialog({
                   <select
                     value={targetType}
                     onChange={(e) => setTargetType(e.target.value as any)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                   >
                     <option value="ALL">All Conference Members</option>
                     <option value="ROLES">Specific Roles (e.g. Speakers, Organizers)</option>
@@ -544,7 +544,7 @@ export function NotificationComposerDialog({
                       value={rolesInput}
                       onChange={(e) => setRolesInput(e.target.value)}
                       placeholder="e.g. SPEAKER, CHAIR, VIP"
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                     />
                   </div>
                 )}
@@ -557,7 +557,7 @@ export function NotificationComposerDialog({
                       value={categoriesInput}
                       onChange={(e) => setCategoriesInput(e.target.value)}
                       placeholder="e.g. Student, Regular, VIP, Press"
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                     />
                   </div>
                 )}
@@ -570,7 +570,7 @@ export function NotificationComposerDialog({
                       value={registrationIdsInput}
                       onChange={(e) => setRegistrationIdsInput(e.target.value)}
                       placeholder="e.g. REG-001, REG-002"
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                     />
                   </div>
                 )}
@@ -582,7 +582,7 @@ export function NotificationComposerDialog({
                       type="checkbox"
                       checked={excludeOptedOut}
                       onChange={(e) => setExcludeOptedOut(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-600"
+                      className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-brand-700 focus:ring-brand-700"
                     />
                     <div>
                       <span className="text-xs font-bold text-zinc-900">Enforce Participant Opt-Out Preferences</span>
@@ -617,14 +617,14 @@ export function NotificationComposerDialog({
                   <span className="font-mono">now</span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-white font-bold text-xs">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white font-bold text-xs">
                     C
                   </div>
                   <div className="flex-1 overflow-hidden">
                     <div className="text-xs font-bold text-zinc-100 truncate">{title || 'Notification Title'}</div>
                     <div className="text-xs text-zinc-300 line-clamp-2 mt-0.5">{body || 'Message body text...'}</div>
                     {actionButtonText && (
-                      <div className="mt-2.5 inline-block rounded bg-zinc-800 px-2 py-1 text-[11px] font-semibold text-indigo-400 border border-zinc-700">
+                      <div className="mt-2.5 inline-block rounded bg-zinc-800 px-2 py-1 text-[11px] font-semibold text-brand-700 border border-zinc-700">
                         {actionButtonText}
                       </div>
                     )}
@@ -639,7 +639,7 @@ export function NotificationComposerDialog({
                   <span className="font-mono">now</span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-sm">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-900 text-white font-bold text-xs shadow-sm">
                     C
                   </div>
                   <div className="flex-1 overflow-hidden">
@@ -651,7 +651,7 @@ export function NotificationComposerDialog({
             </div>
 
             {/* Test Send to Admin */}
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 flex items-center justify-between">
+            <div className="rounded-xl border border-brand-100 bg-brand-100/50 p-4 flex items-center justify-between">
               <div>
                 <h4 className="text-xs font-bold text-zinc-900">Test Notification on Your Device</h4>
                 <p className="text-xs text-zinc-500 mt-0.5">
@@ -665,7 +665,7 @@ export function NotificationComposerDialog({
                 type="button"
                 disabled={testSendMutation.isPending}
                 onClick={() => void handleTestSend()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition disabled:opacity-50 shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 transition disabled:opacity-50 shrink-0"
               >
                 <Smartphone className="h-3.5 w-3.5" />
                 {testSendMutation.isPending ? 'Sending...' : 'Send Test Notification'}
@@ -694,7 +694,7 @@ export function NotificationComposerDialog({
                       onClick={() => setDispatchMode(mode.id as any)}
                       className={`cursor-pointer rounded-xl border p-4 transition ${
                         isSelected
-                          ? 'border-indigo-600 bg-indigo-50/50 shadow-sm'
+                          ? 'border-brand-800 bg-brand-100/50 shadow-sm'
                           : 'border-zinc-200 bg-white hover:border-zinc-300'
                       }`}
                     >
@@ -717,7 +717,7 @@ export function NotificationComposerDialog({
                     min={isoToLocalDateTime(new Date().toISOString(), timezone)}
                     value={scheduledAt}
                     onChange={(e) => setScheduledAt(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
                   />
                 </div>
 
@@ -795,7 +795,7 @@ export function NotificationComposerDialog({
               <button
                 type="button"
                 onClick={() => setStep((prev) => (prev + 1) as any)}
-                className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm"
+                className="inline-flex items-center gap-1 rounded-lg bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 shadow-sm"
               >
                 Next <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -813,7 +813,7 @@ export function NotificationComposerDialog({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => void handleFinalSubmit(dispatchMode === 'NOW')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 px-5 py-2 text-xs font-semibold text-white hover:bg-brand-800 shadow-sm transition disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {dispatchMode === 'NOW' ? 'Broadcast Now' : 'Schedule Campaign'}

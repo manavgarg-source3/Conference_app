@@ -94,7 +94,7 @@ export function SchedulePublishDialog({ editionId, session, onClose }: ScheduleP
       <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 bg-zinc-50">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-100 text-brand-900">
               <CalendarClock className="h-4 w-4" />
             </span>
             <div>
@@ -156,7 +156,7 @@ export function SchedulePublishDialog({ editionId, session, onClose }: ScheduleP
               value={localDateTime}
               onChange={(e) => setLocalDateTime(e.target.value)}
               required
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
             />
             <p className="mt-1.5 text-[11px] text-zinc-500">
               Participants will not see this session until the scheduled time is reached and it automatically transitions to Published.

@@ -8,6 +8,7 @@ import {
   RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ClipboardList } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Card, OfflineBanner } from '../../components';
@@ -129,7 +130,9 @@ export const SurveysScreen: React.FC<SurveysScreenProps> = ({ navigation, route 
       >
         {displayedSurveys.length === 0 ? (
           <Card style={styles.emptyCard} testID="empty-surveys-card">
-            <Text style={styles.emptyIcon}>📝</Text>
+            <View style={styles.emptyIconCircle}>
+              <ClipboardList size={26} color={colors.primaryText} strokeWidth={1.85} />
+            </View>
             <Text style={styles.emptyTitle}>
               {activeTab === 'PENDING'
                 ? 'All Caught Up!'
@@ -213,7 +216,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     color: colors.textSecondary,
   },
   tabTextActive: {
-    color: '#FFF',
+    color: colors.textInverse,
     fontWeight: '700',
   },
   scrollContent: {
@@ -225,8 +228,13 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     paddingVertical: spacing.xxl,
     marginVertical: spacing.xl,
   },
-  emptyIcon: {
-    fontSize: 48,
+  emptyIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: spacing.md,
   },
   emptyTitle: {

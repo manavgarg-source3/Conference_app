@@ -11,8 +11,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
+import { MapPin, Lightbulb, CheckCircle2, AlertTriangle } from 'lucide-react-native';
 import { Header, OfflineBanner, Button } from '../../components';
-import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
+import { spacing, borderRadius, shadows, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useAttendance } from '../../features/attendance/hooks/useAttendance';
 import { attendanceApi } from '../../api/attendance.api';
@@ -184,7 +185,9 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
             {/* Geofence Location Self Check-in Card */}
             <View style={styles.geofenceCard}>
               <View style={styles.geofenceHeader}>
-                <Text style={styles.geofenceIcon}>📍</Text>
+                <View style={styles.geofenceIconBox}>
+                  <MapPin size={18} color={colors.primaryText} strokeWidth={2} />
+                </View>
                 <View style={styles.geofenceTitleGroup}>
                   <Text style={styles.geofenceTitle}>Venue Location Check-in</Text>
                   <Text style={styles.geofenceSub}>
@@ -202,17 +205,23 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
                       : styles.resultError,
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.resultText,
-                      geofenceResult.success
-                        ? styles.resultTextSuccess
-                        : styles.resultTextError,
-                    ]}
-                  >
-                    {geofenceResult.success ? '✓ ' : '⚠️ '}
-                    {geofenceResult.message}
-                  </Text>
+                  <View style={styles.resultRow}>
+                    {geofenceResult.success ? (
+                      <CheckCircle2 size={14} color={colors.successText} strokeWidth={2} />
+                    ) : (
+                      <AlertTriangle size={14} color={colors.errorText} strokeWidth={2} />
+                    )}
+                    <Text
+                      style={[
+                        styles.resultText,
+                        geofenceResult.success
+                          ? styles.resultTextSuccess
+                          : styles.resultTextError,
+                      ]}
+                    >
+                      {geofenceResult.message}
+                    </Text>
+                  </View>
                 </View>
               ) : null}
 
@@ -231,7 +240,10 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
 
             {/* Scanning Guidance */}
             <View style={styles.tipsCard}>
-              <Text style={styles.tipsTitle}>💡 Check-in Scanner Tips</Text>
+              <View style={styles.tipsHeaderRow}>
+                <Lightbulb size={15} color={colors.accent} strokeWidth={2} />
+                <Text style={styles.tipsTitle}>Check-in Scanner Tips</Text>
+              </View>
               <Text style={styles.tipItem}>
                 • Set screen brightness to high before approaching the scanner.
               </Text>
@@ -269,7 +281,9 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     flexDirection: 'row',
     marginHorizontal: spacing.lg,
     marginVertical: spacing.sm,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: borderRadius.md,
     padding: 3,
   },
@@ -281,11 +295,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   tabActive: {
     backgroundColor: colors.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    ...shadows.card,
   },
   tabText: {
     ...typography.caption,
@@ -293,7 +303,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     color: colors.textMuted,
   },
   tabTextActive: {
-    color: colors.primary,
+    color: colors.primaryText,
     fontWeight: '700',
   },
   scrollContent: {
@@ -317,23 +327,29 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.card,
   },
   geofenceHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
-  geofenceIcon: {
-    fontSize: 22,
-    marginRight: spacing.sm,
+  geofenceIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm + 2,
   },
   geofenceTitleGroup: {
     flex: 1,
   },
   geofenceTitle: {
     ...typography.body,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    fontWeight: '600',
+    color: colors.brand950,
   },
   geofenceSub: {
     ...typography.caption,
@@ -348,19 +364,25 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     borderRadius: borderRadius.sm,
     marginBottom: spacing.xs,
   },
+  resultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   resultSuccess: {
     backgroundColor: colors.successLight,
     borderWidth: 1,
-    borderColor: colors.success,
+    borderColor: colors.successBorder,
   },
   resultError: {
     backgroundColor: colors.errorLight,
     borderWidth: 1,
-    borderColor: colors.error,
+    borderColor: colors.errorBorder,
   },
   resultText: {
     ...typography.caption,
     fontWeight: '600',
+    flex: 1,
   },
   resultTextSuccess: {
     color: colors.successText,
@@ -370,16 +392,21 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   tipsCard: {
     padding: spacing.md,
-    backgroundColor: '#F8FAFC',
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: borderRadius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  tipsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: spacing.xs + 2,
   },
   tipsTitle: {
     ...typography.caption,
     fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
+    color: colors.brand950,
   },
   tipItem: {
     ...typography.caption,

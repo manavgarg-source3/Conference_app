@@ -44,7 +44,7 @@ export function PermissionPreviewDialog({
 
         {isLoading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-3">
-            <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-brand-800 border-t-transparent rounded-full animate-spin" />
             <p className="text-sm text-slate-500">Calculating effective permissions...</p>
           </div>
         ) : !preview ? (
@@ -59,9 +59,9 @@ export function PermissionPreviewDialog({
                 <span className="text-xs text-slate-500 block">Current Effective</span>
                 <span className="text-xl font-bold text-slate-800">{preview.currentEffective.length}</span>
               </div>
-              <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-center">
-                <span className="text-xs text-indigo-600 block">Proposed Effective</span>
-                <span className="text-xl font-bold text-indigo-700">{preview.proposedEffective.length}</span>
+              <div className="p-3 bg-brand-100 rounded-xl border border-brand-100 text-center">
+                <span className="text-xs text-brand-700 block">Proposed Effective</span>
+                <span className="text-xl font-bold text-brand-900">{preview.proposedEffective.length}</span>
               </div>
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-center">
                 <span className="text-xs text-emerald-600 block">Newly Granted</span>

@@ -375,7 +375,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
       gap: 4,
     },
     summaryTitle: {
@@ -386,7 +386,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
       gap: spacing.xs,
     },
     cardTitle: {
@@ -448,7 +448,7 @@ const createStyles = (
     },
     modalInput: {
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
       borderRadius: borderRadius.md,
       padding: spacing.sm,
       color: colors.textPrimary,

@@ -33,16 +33,16 @@ export const SPEAKER_SESSION_ROLE_LABELS: Record<SpeakerSessionRole, string> = {
 };
 
 const TRACK_ACCENTS = [
-  '#4f46e5',
-  '#0891b2',
-  '#059669',
-  '#d97706',
-  '#db2777',
-  '#7c3aed',
+  '#142642',
+  '#2c527a',
+  '#247347',
+  '#b58846',
+  '#1f3a5c',
+  '#526176',
 ] as const;
 
 export function getTrackAccentColor(trackId?: string | null): string {
-  if (!trackId) return '#64748b';
+  if (!trackId) return '#718096';
   let hash = 0;
   for (let i = 0; i < trackId.length; i += 1) {
     hash = (hash * 31 + trackId.charCodeAt(i)) | 0;

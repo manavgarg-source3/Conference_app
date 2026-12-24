@@ -110,7 +110,7 @@ export function SetDelayDialog({
                 required
                 value={delayMinutes}
                 onChange={(e) => setDelayMinutes(e.target.value)}
-                className="w-28 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-semibold text-zinc-900 focus:border-indigo-500 focus:outline-none"
+                className="w-28 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-semibold text-zinc-900 focus:border-brand-700 focus:outline-none"
                 placeholder="20"
               />
               <div className="flex flex-wrap gap-1.5">
@@ -121,7 +121,7 @@ export function SetDelayDialog({
                     onClick={() => setDelayMinutes(String(preset))}
                     className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                       Number(delayMinutes) === preset
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                        ? 'border-brand-800 bg-brand-100 text-brand-900'
                         : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
                     }`}
                   >
@@ -139,7 +139,7 @@ export function SetDelayDialog({
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as DelayScope)}
-              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-brand-700 focus:outline-none"
             >
               <option value="UPCOMING_FROM_NOW">Remaining upcoming sessions (from now)</option>
               <option value="FROM_SESSION">From a specific session onward</option>
@@ -157,7 +157,7 @@ export function SetDelayDialog({
                 value={fromSessionId}
                 onChange={(e) => setFromSessionId(e.target.value)}
                 required
-                className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-brand-700 focus:outline-none"
               >
                 <option value="">Select a session...</option>
                 {eligibleFromSessions.map((s) => (
@@ -179,7 +179,7 @@ export function SetDelayDialog({
                 required
                 value={sessionDate}
                 onChange={(e) => setSessionDate(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-brand-700 focus:outline-none"
               />
             </div>
           )}
@@ -194,7 +194,7 @@ export function SetDelayDialog({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Keynote session ran 20 mins late"
-              className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-brand-700 focus:outline-none"
             />
           </div>
 

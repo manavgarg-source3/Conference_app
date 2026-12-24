@@ -383,7 +383,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
       gap: spacing.xs,
     },
     topRow: {
@@ -449,7 +449,7 @@ const createStyles = (
       paddingVertical: 5,
       borderRadius: borderRadius.full,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
     },
     chipActive: {
       borderColor: colors.primary,
@@ -466,7 +466,7 @@ const createStyles = (
     bodyInput: {
       minHeight: 88,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
       borderRadius: borderRadius.md,
       padding: spacing.sm,
       color: colors.textPrimary,

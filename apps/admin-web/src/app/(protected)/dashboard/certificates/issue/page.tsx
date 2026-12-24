@@ -290,7 +290,7 @@ export default function IssueCertificatesPage() {
               key={item.num}
               className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-semibold ${
                 active
-                  ? 'border-indigo-500 bg-indigo-50 text-indigo-800 shadow-sm'
+                  ? 'border-brand-700 bg-brand-100 text-brand-900 shadow-sm'
                   : completed
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     : 'border-zinc-200 bg-white text-zinc-500'
@@ -362,7 +362,7 @@ export default function IssueCertificatesPage() {
                         key={t.id}
                         className={`rounded-xl border p-3.5 transition ${
                           selected
-                            ? 'border-indigo-500 bg-indigo-50/50'
+                            ? 'border-brand-700 bg-brand-100/50'
                             : 'border-zinc-200 bg-white hover:border-zinc-300'
                         } ${!t.isActive ? 'opacity-60' : ''}`}
                       >
@@ -381,7 +381,7 @@ export default function IssueCertificatesPage() {
                                   setSelectedTemplateId(t.defaultTemplateId);
                                 }
                               }}
-                              className="mt-1 text-indigo-600"
+                              className="mt-1 text-brand-700"
                             />
                             <div>
                               <div className="flex items-center gap-2">
@@ -473,12 +473,12 @@ export default function IssueCertificatesPage() {
                   </div>
                 ) : null}
 
-                <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs text-indigo-900 space-y-1">
+                <div className="rounded-xl border border-brand-100 bg-brand-100/70 p-4 text-xs text-brand-950 space-y-1">
                   <div className="flex items-center gap-1.5 font-semibold">
-                    <Award className="h-4 w-4 text-indigo-600" />
+                    <Award className="h-4 w-4 text-brand-700" />
                     Deterministic Issuance Guarantee
                   </div>
-                  <p className="text-indigo-800">
+                  <p className="text-brand-900">
                     Each batch pins the current active template version so future template edits never alter already-issued certificate PDFs.
                   </p>
                 </div>
@@ -491,7 +491,7 @@ export default function IssueCertificatesPage() {
               type="button"
               disabled={!selectedType || !selectedTemplateId}
               onClick={() => setStep(2)}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 shadow-sm"
+              className="rounded-xl bg-brand-900 px-5 py-2.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50 shadow-sm"
             >
               Continue to Recipient Discovery
             </button>
@@ -566,7 +566,7 @@ export default function IssueCertificatesPage() {
             <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
-                  <FileSearch className="h-4 w-4 text-indigo-600" />
+                  <FileSearch className="h-4 w-4 text-brand-700" />
                   Recipient PDF Preview: {previewTarget.name}
                 </h3>
                 <p className="text-xs text-zinc-500">
@@ -585,7 +585,7 @@ export default function IssueCertificatesPage() {
             <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-zinc-50">
               {previewLoading ? (
                 <div className="flex h-80 items-center justify-center gap-2 text-sm text-zinc-500">
-                  <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                  <Loader2 className="h-5 w-5 animate-spin text-brand-700" />
                   Generating real PDF preview...
                 </div>
               ) : (

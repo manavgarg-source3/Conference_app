@@ -2,7 +2,7 @@ import { AppText as Text } from './AppText';
 import React from 'react';
 import {
   View,
-  StyleSheet
+  StyleSheet,
 } from 'react-native';
 import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
@@ -21,42 +21,42 @@ export const Badge: React.FC<BadgeProps> = ({ label, variant = 'neutral' }) => {
   );
 };
 
-const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
-  base: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.sm,
-    alignSelf: 'flex-start',
-  },
-  primary: {
-    backgroundColor: colors.primaryLight,
-  },
-  primaryText: {
-    color: colors.primary,
-  },
-  success: {
-    backgroundColor: colors.successLight,
-  },
-  successText: {
-    color: colors.successText,
-  },
-  warning: {
-    backgroundColor: colors.warningLight,
-  },
-  warningText: {
-    color: colors.warningText,
-  },
-  error: {
-    backgroundColor: colors.errorLight,
-  },
-  errorText: {
-    color: colors.errorText,
-  },
-  neutral: {
-    backgroundColor: colors.surfaceSubtle,
-  },
-  neutralText: {
-    color: colors.textSecondary,
-  },
-});
-
+const createStyles = (colors: ThemeColors, _typography: ThemeTypography) =>
+  StyleSheet.create({
+    base: {
+      paddingHorizontal: spacing.sm + 1,
+      paddingVertical: 3.5,
+      borderRadius: borderRadius.full,
+      alignSelf: 'flex-start',
+    },
+    primary: {
+      backgroundColor: colors.primaryLight,
+    },
+    primaryText: {
+      color: colors.primaryText,
+    },
+    success: {
+      backgroundColor: colors.successLight,
+    },
+    successText: {
+      color: colors.successText,
+    },
+    warning: {
+      backgroundColor: colors.warningLight,
+    },
+    warningText: {
+      color: colors.warningText,
+    },
+    error: {
+      backgroundColor: colors.errorLight,
+    },
+    errorText: {
+      color: colors.errorText,
+    },
+    neutral: {
+      backgroundColor: colors.surfaceMuted,
+    },
+    neutralText: {
+      color: colors.textSecondary,
+    },
+  });

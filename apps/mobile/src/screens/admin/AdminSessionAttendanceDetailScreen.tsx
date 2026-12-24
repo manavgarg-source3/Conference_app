@@ -695,13 +695,13 @@ const createStyles = (
       paddingHorizontal: spacing.sm,
       paddingVertical: 6,
       borderRadius: borderRadius.md,
-      backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
+      backgroundColor: colors.surfaceSubtle,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
     },
     quickMarkText: {
       fontSize: 12,
-      fontWeight: '700',
+      fontWeight: '600',
       color: colors.textPrimary,
     },
     correctionRow: {
@@ -712,12 +712,12 @@ const createStyles = (
       paddingHorizontal: spacing.sm + 2,
       paddingVertical: 6,
       borderRadius: borderRadius.md,
-      backgroundColor: isDark ? '#312e81' : '#e0e7ff',
+      backgroundColor: colors.primaryLight,
     },
     correctBtnText: {
       fontSize: 12,
-      fontWeight: '700',
-      color: colors.primary,
+      fontWeight: '600',
+      color: colors.primaryText,
     },
     readOnlyNote: {
       ...typography.caption,

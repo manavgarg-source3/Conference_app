@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, Users, CalendarDays, Menu } from 'lucide-react-native';
-import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
+import { borderRadius, shadows, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 export type BottomNavTabId = 'home' | 'people' | 'agenda' | 'menu';
 
@@ -38,21 +38,21 @@ export const FixedBottomNavBar: React.FC<FixedBottomNavBarProps> = ({
       id: 'home',
       label: 'Home',
       renderIcon: (active, color) => (
-        <Home size={20} color={color} strokeWidth={active ? 2.35 : 1.85} />
+        <Home size={19} color={color} strokeWidth={active ? 2.2 : 1.8} />
       ),
     },
     {
       id: 'people',
       label: 'People',
       renderIcon: (active, color) => (
-        <Users size={20} color={color} strokeWidth={active ? 2.35 : 1.85} />
+        <Users size={19} color={color} strokeWidth={active ? 2.2 : 1.8} />
       ),
     },
     {
       id: 'agenda',
       label: 'Agenda',
       renderIcon: (active, color) => (
-        <CalendarDays size={20} color={color} strokeWidth={active ? 2.35 : 1.85} />
+        <CalendarDays size={19} color={color} strokeWidth={active ? 2.2 : 1.8} />
       ),
     },
     {
@@ -60,7 +60,7 @@ export const FixedBottomNavBar: React.FC<FixedBottomNavBarProps> = ({
       label: 'Menu',
       badge: unreadNotifications > 0 ? unreadNotifications : undefined,
       renderIcon: (active, color) => (
-        <Menu size={20} color={color} strokeWidth={active ? 2.35 : 1.85} />
+        <Menu size={19} color={color} strokeWidth={active ? 2.2 : 1.8} />
       ),
     },
   ];
@@ -70,11 +70,11 @@ export const FixedBottomNavBar: React.FC<FixedBottomNavBarProps> = ({
       <View style={styles.tabsRow}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
-          const iconColor = isActive ? colors.primary : colors.textSecondary;
+          const iconColor = isActive ? colors.primaryText : colors.textSecondary;
           return (
             <TouchableOpacity
               key={tab.id}
-              activeOpacity={0.72}
+              activeOpacity={0.75}
               onPress={() => onTabPress(tab.id)}
               style={styles.tabButton}
               accessibilityRole="tab"
@@ -114,11 +114,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
       backgroundColor: colors.surface,
       borderTopWidth: 1,
       borderTopColor: colors.border,
-      shadowColor: '#0f172a',
-      shadowOffset: { width: 0, height: -2 },
-      shadowOpacity: isDark ? 0 : 0.05,
-      shadowRadius: 8,
-      elevation: 8,
+      ...(isDark ? {} : shadows.card),
     },
     tabsRow: {
       flexDirection: 'row',
@@ -129,7 +125,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
     },
     tabButton: {
       flex: 1,
-      minHeight: 52,
+      minHeight: 50,
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: 2,
@@ -139,7 +135,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
       justifyContent: 'center',
       width: 48,
       height: 28,
-      borderRadius: borderRadius.full,
+      borderRadius: borderRadius.md,
       position: 'relative',
     },
     iconPillActive: {
@@ -172,8 +168,8 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography, isDark: 
       fontWeight: '500',
     },
     activeTabLabel: {
-      color: colors.primary,
-      fontWeight: '700',
+      color: colors.primaryText,
+      fontWeight: '600',
     },
     inactiveTabLabel: {
       color: colors.textSecondary,

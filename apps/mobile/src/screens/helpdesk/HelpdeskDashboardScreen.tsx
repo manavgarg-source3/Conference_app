@@ -243,7 +243,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     borderBottomColor: 'transparent',
   },
   tabActive: {
-    borderBottomColor: colors.primary,
+    borderBottomColor: colors.borderFocus,
   },
   tabText: {
     fontSize: 13,
@@ -251,7 +251,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     color: colors.textSecondary,
   },
   tabTextActive: {
-    color: colors.primary,
+    color: colors.primaryText,
     fontWeight: '700',
   },
   scrollView: {

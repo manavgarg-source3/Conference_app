@@ -69,20 +69,20 @@ export const LeafletMapView = forwardRef<LeafletMapRef, LeafletMapViewProps>(({
   }));
 
   const markerColors: Record<string, string> = {
-    venue: '#2563eb',     // Blue
-    building: '#7c3aed',  // Purple
-    room: '#ea580c',      // Orange
-    stop: '#059669',      // Emerald
-    geofence: '#dc2626',  // Red
-    facility: '#0891b2',  // Cyan
-    amenity: '#d97706',   // Amber
-    user: '#2563eb',      // Primary Blue
+    venue: '#142642',     // Deep Navy
+    building: '#2c527a',  // Slate Navy
+    room: '#b58846',      // Warm Gold
+    stop: '#247347',      // Forest Green
+    geofence: '#b42332',  // Crimson
+    facility: '#1f3a5c',  // Mid Navy
+    amenity: '#b58846',   // Warm Gold
+    user: '#2c527a',      // Slate Navy
   };
 
   const htmlContent = useMemo(() => {
     const markersJson = JSON.stringify(markers);
     const polylineJson = JSON.stringify(polyline ? polyline.coordinates : []);
-    const polylineColor = polyline?.color || '#2563eb';
+    const polylineColor = polyline?.color || '#142642';
     const polylineWeight = polyline?.weight || 5;
     const geofenceJson = JSON.stringify(geofenceCircle);
     const userLocJson = JSON.stringify(userLocation);
@@ -100,7 +100,7 @@ export const LeafletMapView = forwardRef<LeafletMapRef, LeafletMapViewProps>(({
       width: 100%;
       margin: 0;
       padding: 0;
-      background: #f8fafc;
+      background: #f5f7fa;
     }
     .custom-div-icon {
       background: transparent;
@@ -133,16 +133,16 @@ export const LeafletMapView = forwardRef<LeafletMapRef, LeafletMapViewProps>(({
     .user-pulse-marker {
       width: 16px;
       height: 16px;
-      background-color: #2563eb;
+      background-color: #142642;
       border: 3px solid #ffffff;
       border-radius: 50%;
-      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 0 0 4px rgba(20, 38, 66, 0.3);
       animation: pulse 2s infinite;
     }
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.5); }
-      70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(20, 38, 66, 0.45); }
+      70% { box-shadow: 0 0 0 14px rgba(20, 38, 66, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(20, 38, 66, 0); }
     }
     .leaflet-popup-content-wrapper {
       border-radius: 10px;
@@ -156,12 +156,12 @@ export const LeafletMapView = forwardRef<LeafletMapRef, LeafletMapViewProps>(({
     .popup-title {
       font-weight: 700;
       font-size: 13px;
-      color: #0f172a;
+      color: #172337;
       margin-bottom: 2px;
     }
     .popup-sub {
       font-size: 11px;
-      color: #64748b;
+      color: #718096;
     }
   </style>
   <script src="${MOBILE_MAP_CONFIG.leafletJsUrl}"></script>

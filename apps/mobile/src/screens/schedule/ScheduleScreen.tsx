@@ -154,7 +154,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
 
       {hasPendingSync ? (
         <View style={styles.syncNotice}>
-          <View style={styles.syncNoticeRow}><RefreshCw size={12} color={colors.primaryDark} strokeWidth={2.2} /><Text style={styles.syncNoticeText}>Offline bookmark changes pending sync</Text></View>
+          <View style={styles.syncNoticeRow}><RefreshCw size={12} color={colors.primaryText} strokeWidth={2.2} /><Text style={styles.syncNoticeText}>Offline bookmark changes pending sync</Text></View>
         </View>
       ) : null}
 
@@ -207,7 +207,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
     if (showBookmarkedOnly && bookmarkedSessionIds.size === 0) {
       return (
         <View style={styles.emptyContainer}>
-          <View style={styles.emptyIconCircle}><Star size={28} color={colors.primary} strokeWidth={1.8} /></View>
+          <View style={styles.emptyIconCircle}><Star size={26} color={colors.primaryText} strokeWidth={1.8} /></View>
           <Text style={styles.emptyTitle}>No Bookmarked Sessions</Text>
           <Text style={styles.emptySubtitle}>
             Tap the star icon on any session to bookmark it to your personal schedule.
@@ -224,7 +224,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
 
     return (
       <View style={styles.emptyContainer}>
-        <View style={styles.emptyIconCircle}><Search size={28} color={colors.primary} strokeWidth={1.8} /></View>
+        <View style={styles.emptyIconCircle}><Search size={26} color={colors.primaryText} strokeWidth={1.8} /></View>
         <Text style={styles.emptyTitle}>No Sessions Found</Text>
         <Text style={styles.emptySubtitle}>
           Try adjusting your search query, track filter, or select a different date.
@@ -313,7 +313,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   syncNoticeText: {
     ...typography.caption,
     fontSize: 11,
-    color: colors.primaryDark,
+    color: colors.primaryText,
     textAlign: 'center',
   },
   emptyContainer: {

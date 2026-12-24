@@ -13,7 +13,7 @@ export function AudiencePreviewPanel({ preview, isLoading, error }: AudiencePrev
   if (isLoading) {
     return (
       <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-center">
-        <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+        <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-800 border-t-transparent" />
         <p className="mt-2 text-sm text-zinc-600 font-medium">Resolving target audience authoritatively...</p>
       </div>
     );
@@ -51,8 +51,8 @@ export function AudiencePreviewPanel({ preview, isLoading, error }: AudiencePrev
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-lg border border-indigo-100 bg-indigo-50/60 p-3.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+        <div className="flex items-center gap-3 rounded-lg border border-brand-100 bg-brand-100/60 p-3.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-900 text-white shadow-sm">
             <Users className="h-5 w-5" />
           </div>
           <div>
@@ -118,7 +118,7 @@ export function AudiencePreviewPanel({ preview, isLoading, error }: AudiencePrev
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-zinc-500 font-mono text-[11px]">{rec.registrationId}</span>
-                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                  <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-900">
                     {rec.activeDeviceCount} {rec.activeDeviceCount === 1 ? 'device' : 'devices'}
                   </span>
                 </div>

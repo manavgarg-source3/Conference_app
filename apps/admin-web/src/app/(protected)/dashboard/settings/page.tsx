@@ -42,21 +42,21 @@ export default function SettingsPage() {
       </header>
 
       {canAccessRbac && (
-        <div className="mb-6 p-5 bg-gradient-to-r from-indigo-900 to-indigo-800 text-white rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mb-6 p-5 bg-gradient-to-r from-brand-950 to-brand-800 text-white rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="p-3 bg-white/10 rounded-xl">
-              <ShieldCheck className="w-6 h-6 text-indigo-200" />
+              <ShieldCheck className="w-6 h-6 text-brand-100" />
             </div>
             <div>
               <div className="text-base font-bold text-white">Dynamic Role & Permission Management</div>
-              <p className="text-xs text-indigo-200 mt-0.5">
+              <p className="text-xs text-brand-100 mt-0.5">
                 Manage user role assignments, effective permission matrix, and individual GRANT/DENY overrides.
               </p>
             </div>
           </div>
           <Link
             href="/dashboard/settings/access"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white text-indigo-950 font-semibold text-xs rounded-xl hover:bg-indigo-50 transition-colors shadow-sm self-start sm:self-auto"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white text-brand-950 font-semibold text-xs rounded-xl hover:bg-brand-100 transition-colors shadow-sm self-start sm:self-auto"
           >
             <span>Manage Access & Overrides</span>
             <ArrowRight className="w-3.5 h-3.5" />

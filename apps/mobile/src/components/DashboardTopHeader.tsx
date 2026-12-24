@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Bell, ChevronDown, MessageSquare } from 'lucide-react-native';
-import { borderRadius, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
+import { borderRadius, shadows, spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
 interface DashboardTopHeaderProps {
   conferenceName: string;
@@ -39,9 +39,9 @@ export const DashboardTopHeader: React.FC<DashboardTopHeaderProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Brand Icon & Conference Selector Pill (left) */}
+      {/* Brand Mark & Conference Selector Pill (matches web topbar) */}
       <TouchableOpacity
-        activeOpacity={0.72}
+        activeOpacity={0.75}
         onPress={onSwitchConference}
         style={styles.conferenceSelector}
         accessibilityRole="button"
@@ -52,10 +52,11 @@ export const DashboardTopHeader: React.FC<DashboardTopHeaderProps> = ({
         </View>
         <View style={styles.titleWrap}>
           <View style={styles.codeRow}>
+            <View style={styles.statusDot} />
             <Text style={styles.editionCodeText} numberOfLines={1}>
               {editionCode}
             </Text>
-            <ChevronDown size={14} color={colors.textSecondary} strokeWidth={2.2} />
+            <ChevronDown size={13} color={colors.textMuted} strokeWidth={2} />
           </View>
           <Text style={styles.conferenceNameText} numberOfLines={1}>
             {conferenceName}
@@ -63,17 +64,16 @@ export const DashboardTopHeader: React.FC<DashboardTopHeaderProps> = ({
         </View>
       </TouchableOpacity>
 
-      {/* Action Icons (right) */}
+      {/* Action Controls (matches web .icon-button & .profile-button) */}
       <View style={styles.actionsRow}>
-        {/* Notification Bell */}
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={0.75}
           onPress={onNotificationsPress}
           style={styles.iconButton}
           accessibilityRole="button"
           accessibilityLabel={`Notifications, ${totalUnread} unread`}
         >
-          <Bell size={18} color={colors.textPrimary} strokeWidth={2} />
+          <Bell size={17} color={colors.textSecondary} strokeWidth={1.9} />
           {totalUnread > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>
@@ -83,20 +83,18 @@ export const DashboardTopHeader: React.FC<DashboardTopHeaderProps> = ({
           )}
         </TouchableOpacity>
 
-        {/* Support Chat Icon */}
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={0.75}
           onPress={onHelpdeskPress}
           style={styles.iconButton}
           accessibilityRole="button"
           accessibilityLabel="Helpdesk and Support"
         >
-          <MessageSquare size={18} color={colors.textPrimary} strokeWidth={2} />
+          <MessageSquare size={17} color={colors.textSecondary} strokeWidth={1.9} />
         </TouchableOpacity>
 
-        {/* User Initials Avatar Circle */}
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={0.75}
           onPress={onProfilePress}
           style={styles.avatarButton}
           accessibilityRole="button"
@@ -114,7 +112,7 @@ export const DashboardTopHeader: React.FC<DashboardTopHeaderProps> = ({
 const createStyles = (
   colors: ThemeColors,
   typography: ThemeTypography,
-  isDark: boolean
+  isDark: boolean,
 ) =>
   StyleSheet.create({
     container: {
@@ -126,12 +124,13 @@ const createStyles = (
       backgroundColor: colors.surface,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
+      minHeight: 60,
     },
     conferenceSelector: {
       flexDirection: 'row',
       alignItems: 'center',
       flex: 1,
-      minHeight: 42,
+      minHeight: 40,
       marginRight: spacing.sm,
       paddingVertical: 2,
     },
@@ -139,20 +138,16 @@ const createStyles = (
       width: 36,
       height: 36,
       borderRadius: borderRadius.md,
-      backgroundColor: colors.primary,
+      backgroundColor: colors.brand900,
       alignItems: 'center',
       justifyContent: 'center',
-      marginRight: spacing.sm,
-      shadowColor: colors.primary,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.2,
-      shadowRadius: 4,
-      elevation: 2,
+      marginRight: spacing.sm + 2,
+      ...(isDark ? {} : shadows.card),
     },
     logoChar: {
       color: '#ffffff',
-      fontSize: 17,
-      fontWeight: '800',
+      fontSize: 16,
+      fontWeight: '700',
     },
     titleWrap: {
       flex: 1,
@@ -161,12 +156,18 @@ const createStyles = (
     codeRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: 5,
+    },
+    statusDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+      backgroundColor: colors.accent,
     },
     editionCodeText: {
-      fontSize: 14,
-      fontWeight: '800',
-      color: colors.textPrimary,
+      fontSize: 13.5,
+      fontWeight: '700',
+      color: colors.brand950,
       letterSpacing: -0.2,
       flexShrink: 1,
     },
@@ -174,7 +175,7 @@ const createStyles = (
       ...typography.caption,
       fontSize: 11.5,
       lineHeight: 15,
-      color: colors.textSecondary,
+      color: colors.textMuted,
       fontWeight: '500',
     },
     actionsRow: {
@@ -183,18 +184,20 @@ const createStyles = (
       gap: spacing.xs + 2,
     },
     iconButton: {
-      width: 40,
-      height: 40,
-      borderRadius: borderRadius.full,
+      width: 36,
+      height: 36,
+      borderRadius: borderRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: isDark ? '#1e293b' : colors.surfaceSubtle,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
       position: 'relative',
     },
     badge: {
       position: 'absolute',
-      top: 0,
-      right: 0,
+      top: -4,
+      right: -4,
       minWidth: 16,
       height: 16,
       borderRadius: borderRadius.full,
@@ -214,18 +217,18 @@ const createStyles = (
       marginLeft: 2,
     },
     avatarCircle: {
-      width: 38,
-      height: 38,
+      width: 36,
+      height: 36,
       borderRadius: borderRadius.full,
       backgroundColor: colors.primaryLight,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1.5,
-      borderColor: colors.primary,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     avatarInitials: {
-      fontSize: 13,
-      fontWeight: '800',
-      color: colors.primary,
+      fontSize: 12.5,
+      fontWeight: '700',
+      color: colors.primaryText,
     },
   });

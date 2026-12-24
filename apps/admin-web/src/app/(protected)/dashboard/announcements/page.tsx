@@ -18,7 +18,7 @@ const statusStyles: Record<AnnouncementStatus, string> = {
   DRAFT: 'bg-zinc-100 text-zinc-700', SCHEDULED: 'bg-amber-100 text-amber-800', PUBLISHED: 'bg-emerald-100 text-emerald-800',
   ARCHIVED: 'bg-zinc-200 text-zinc-600', CANCELLED: 'bg-rose-100 text-rose-800',
 };
-const priorityStyles = { NORMAL: 'bg-zinc-100 text-zinc-700', IMPORTANT: 'bg-indigo-100 text-indigo-800', URGENT: 'bg-rose-100 text-rose-800' };
+const priorityStyles = { NORMAL: 'bg-zinc-100 text-zinc-700', IMPORTANT: 'bg-brand-100 text-brand-900', URGENT: 'bg-rose-100 text-rose-800' };
 
 function formatDate(value: string | null, timezone: string) {
   if (!value) return '—';

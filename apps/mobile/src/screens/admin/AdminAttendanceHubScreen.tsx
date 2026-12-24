@@ -770,7 +770,7 @@ const createStyles = (
       alignItems: 'center',
       backgroundColor: colors.surface,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
     },
     tabButtonActive: {
       backgroundColor: colors.primary,
@@ -801,7 +801,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
     },
     kpiLabel: {
       fontSize: 11,
@@ -818,7 +818,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
       gap: spacing.xs,
     },
     cardTitle: {
@@ -836,12 +836,12 @@ const createStyles = (
     ratePercent: {
       ...typography.h3,
       fontWeight: '800',
-      color: colors.primary,
+      color: colors.primaryText,
     },
     progressTrack: {
       height: 8,
       borderRadius: 4,
-      backgroundColor: isDark ? '#334155' : '#e2e8f0',
+      backgroundColor: colors.border,
       overflow: 'hidden',
     },
     progressFill: {
@@ -857,7 +857,7 @@ const createStyles = (
       alignItems: 'center',
       paddingVertical: 6,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? colors.border : '#f1f5f9',
+      borderBottomColor: colors.border,
     },
     summaryRowLabel: {
       ...typography.body,
@@ -886,7 +886,7 @@ const createStyles = (
       paddingVertical: 5,
       borderRadius: borderRadius.full,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
     },
     filterChipActive: {
       borderColor: colors.primary,
@@ -990,7 +990,7 @@ const createStyles = (
     },
     modalInput: {
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
       borderRadius: borderRadius.md,
       padding: spacing.sm,
       color: colors.textPrimary,

@@ -22,7 +22,7 @@ export function CampaignAnalyticsDialog({
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
         <div className="w-full max-w-2xl rounded-2xl bg-white p-8 text-center shadow-2xl">
-          <div className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-indigo-600 border-t-transparent" />
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-brand-800 border-t-transparent" />
           <p className="mt-3 text-sm font-medium text-zinc-600">Loading campaign telemetry...</p>
         </div>
       </div>
@@ -42,7 +42,7 @@ export function CampaignAnalyticsDialog({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold text-zinc-900">{analytics.name}</h2>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-200">
+              <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-semibold text-brand-900 border border-brand-100">
                 {analytics.status}
               </span>
             </div>
@@ -77,12 +77,12 @@ export function CampaignAnalyticsDialog({
             </div>
             <div className="mt-1 text-2xl font-bold text-rose-700">{analytics.failedDeliveries}</div>
           </div>
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5">
+          <div className="rounded-xl border border-brand-100 bg-brand-100/50 p-3.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-indigo-800">In-App Read</span>
-              <Eye className="h-4 w-4 text-indigo-600" />
+              <span className="text-xs font-medium text-brand-900">In-App Read</span>
+              <Eye className="h-4 w-4 text-brand-700" />
             </div>
-            <div className="mt-1 text-2xl font-bold text-indigo-700">{analytics.inAppReadCount}</div>
+            <div className="mt-1 text-2xl font-bold text-brand-900">{analytics.inAppReadCount}</div>
           </div>
         </div>
 
@@ -129,7 +129,7 @@ export function CampaignAnalyticsDialog({
                 type="button"
                 disabled={isRetrying}
                 onClick={onRetry}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-900 hover:bg-brand-100 transition"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
                 Retry Failed Deliveries

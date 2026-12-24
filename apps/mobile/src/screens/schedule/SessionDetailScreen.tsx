@@ -5,9 +5,10 @@ import {
   ScrollView,
   StyleSheet,
   Image,
-  TouchableOpacity
+  TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AlertTriangle, Calendar, Map, MapPin } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, Card, Badge, Button, OfflineBanner } from '../../components';
@@ -22,7 +23,6 @@ import {
 } from '../../features/schedule/utils/timezone';
 import { detectScheduleConflicts } from '../../features/schedule/utils/conflict-detector';
 import { useSessionSurvey } from '../../features/surveys/hooks/useSurveys';
-import { resolveSessionRoomLocation } from '../../features/map/config/map-config';
 import type { RootStackParamList } from '../../types/navigation';
 
 interface SessionDetailScreenProps {
@@ -56,7 +56,6 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
   const session = allSessions.find((s) => s.id === sessionId);
   const bookmarked = isBookmarked(sessionId);
 
-  // Compute conflicts
   const conflictsMap = useMemo(() => {
     return detectScheduleConflicts(allSessions, bookmarkedSessionIds);
   }, [allSessions, bookmarkedSessionIds]);
@@ -138,7 +137,9 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
 
           {/* Date & Time */}
           <View style={styles.infoRow}>
-            <Text style={styles.infoIcon}>📅</Text>
+            <View style={styles.infoIconBox}>
+              <Calendar size={15} color={colors.primaryText} strokeWidth={2} />
+            </View>
             <View>
               <Text style={styles.infoPrimary}>
                 {formattedDate} • {timeRange}
@@ -153,7 +154,9 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
           {session.room?.name ? (
             <View style={styles.roomLocationRow}>
               <View style={styles.infoRowLeft}>
-                <Text style={styles.infoIcon}>📍</Text>
+                <View style={styles.infoIconBox}>
+                  <MapPin size={15} color={colors.primaryText} strokeWidth={2} />
+                </View>
                 <View>
                   <Text style={styles.infoPrimary}>
                     {session.room.name}
@@ -187,7 +190,10 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel="View session room on campus map"
               >
-                <Text style={styles.viewOnMapText}>🗺️ View on Map</Text>
+                <View style={styles.viewOnMapInner}>
+                  <Map size={12} color={colors.primaryText} strokeWidth={2.1} />
+                  <Text style={styles.viewOnMapText}>View on Map</Text>
+                </View>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -196,7 +202,9 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
         {/* Schedule Conflict Warning */}
         {conflict ? (
           <View style={styles.conflictCard}>
-            <Text style={styles.conflictIcon}>⚠️</Text>
+            <View style={styles.conflictIconBox}>
+              <AlertTriangle size={17} color={colors.warningText} strokeWidth={2} />
+            </View>
             <View style={styles.conflictContent}>
               <Text style={styles.conflictTitle}>
                 Schedule Overlap Detected
@@ -223,7 +231,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
         {/* Session Feedback Button if feedback survey exists */}
         {sessionSurvey ? (
           <Button
-            title={sessionSurvey.isCompleted ? '✓ Session Feedback Submitted' : '📝 Provide Session Feedback'}
+            title={sessionSurvey.isCompleted ? '✓ Session Feedback Submitted' : 'Provide Session Feedback'}
             variant={sessionSurvey.isCompleted ? 'outline' : 'primary'}
             onPress={() =>
               navigation.navigate('SurveyDetail', {
@@ -298,199 +306,205 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
   );
 };
 
-const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.huge,
-  },
-  timingCard: {
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    marginBottom: spacing.sm,
-    flexWrap: 'wrap',
-  },
-  title: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: spacing.sm,
-  },
-  roomLocationRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  infoRowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  viewOnMapBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: colors.primaryLight,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  viewOnMapText: {
-    ...typography.caption,
-    fontWeight: '700',
-    color: colors.primary,
-    fontSize: 11,
-  },
-  infoIcon: {
-    fontSize: 16,
-    marginRight: spacing.sm,
-    marginTop: 2,
-  },
-  infoPrimary: {
-    ...typography.bodyPrimary,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  infoSecondary: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: 1,
-  },
-  conflictCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: colors.warningLight,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.warning,
-    padding: spacing.md,
-    borderRadius: borderRadius.md,
-    marginBottom: spacing.md,
-  },
-  conflictIcon: {
-    fontSize: 20,
-    marginRight: spacing.sm,
-    marginTop: 2,
-  },
-  conflictContent: {
-    flex: 1,
-  },
-  conflictTitle: {
-    ...typography.caption,
-    fontWeight: '700',
-    color: colors.warningText,
-    marginBottom: 2,
-  },
-  conflictDesc: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.warningText,
-    lineHeight: 16,
-  },
-  conflictSessionTitle: {
-    fontWeight: '700',
-  },
-  bookmarkActionBtn: {
-    marginBottom: spacing.md,
-  },
-  sessionFeedbackBtn: {
-    marginBottom: spacing.md,
-  },
-  sectionCard: {
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  sectionHeader: {
-    ...typography.caption,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    marginBottom: spacing.md,
-  },
-  descriptionText: {
-    ...typography.bodyPrimary,
-    lineHeight: 22,
-    color: colors.textPrimary,
-  },
-  speakerItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-  },
-  speakerItemDivider: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  speakerAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.full,
-    marginRight: spacing.md,
-  },
-  speakerAvatarPlaceholder: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  speakerAvatarInitial: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  speakerInfo: {
-    flex: 1,
-  },
-  speakerNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginBottom: 2,
-  },
-  speakerName: {
-    ...typography.bodyPrimary,
-    fontWeight: '700',
-  },
-  speakerRole: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  speakerAffiliation: {
-    ...typography.caption,
-    color: colors.textMuted,
-  },
-  notFoundContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  notFoundTitle: {
-    ...typography.h2,
-    marginBottom: spacing.xs,
-  },
-  notFoundSubtitle: {
-    ...typography.subtitle,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
-  },
-  backBtn: {
-    minWidth: 180,
-  },
-});
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      padding: spacing.md,
+      paddingBottom: spacing.huge,
+    },
+    timingCard: {
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+    },
+    statusRow: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+      marginBottom: spacing.sm,
+      flexWrap: 'wrap',
+    },
+    title: {
+      ...typography.h2,
+      color: colors.textPrimary,
+      marginBottom: spacing.md,
+    },
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginBottom: spacing.sm,
+    },
+    roomLocationRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.sm,
+    },
+    infoRowLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+    },
+    viewOnMapBtn: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      backgroundColor: colors.primaryLight,
+      borderRadius: borderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.borderFocus,
+    },
+    viewOnMapInner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    viewOnMapText: {
+      ...typography.caption,
+      fontWeight: '600',
+      color: colors.primaryText,
+      fontSize: 11.5,
+    },
+    infoIconBox: {
+      width: 30,
+      height: 30,
+      borderRadius: borderRadius.sm,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: spacing.sm + 2,
+      marginTop: 1,
+    },
+    infoPrimary: {
+      ...typography.bodyPrimary,
+      fontWeight: '600',
+      color: colors.textPrimary,
+    },
+    infoSecondary: {
+      ...typography.caption,
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    conflictCard: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      backgroundColor: colors.warningLight,
+      borderLeftWidth: 4,
+      borderLeftColor: colors.warning,
+      padding: spacing.md,
+      borderRadius: borderRadius.md,
+      marginBottom: spacing.md,
+    },
+    conflictIconBox: {
+      marginRight: spacing.sm,
+      marginTop: 2,
+    },
+    conflictContent: {
+      flex: 1,
+    },
+    conflictTitle: {
+      ...typography.caption,
+      fontWeight: '700',
+      color: colors.warningText,
+      marginBottom: 2,
+    },
+    conflictDesc: {
+      ...typography.caption,
+      fontSize: 12,
+      color: colors.warningText,
+      lineHeight: 16,
+    },
+    conflictSessionTitle: {
+      fontWeight: '700',
+    },
+    bookmarkActionBtn: {
+      marginBottom: spacing.md,
+    },
+    sessionFeedbackBtn: {
+      marginBottom: spacing.md,
+    },
+    sectionCard: {
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+    },
+    sectionHeader: {
+      ...typography.eyebrow,
+      marginBottom: spacing.md,
+    },
+    descriptionText: {
+      ...typography.bodyPrimary,
+      lineHeight: 22,
+      color: colors.textPrimary,
+    },
+    speakerItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: spacing.xs,
+    },
+    speakerItemDivider: {
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingTop: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    speakerAvatar: {
+      width: 44,
+      height: 44,
+      borderRadius: borderRadius.full,
+      marginRight: spacing.md,
+    },
+    speakerAvatarPlaceholder: {
+      width: 44,
+      height: 44,
+      borderRadius: borderRadius.full,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: spacing.md,
+    },
+    speakerAvatarInitial: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: colors.primaryText,
+    },
+    speakerInfo: {
+      flex: 1,
+    },
+    speakerNameRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      marginBottom: 2,
+    },
+    speakerName: {
+      ...typography.bodyPrimary,
+      fontWeight: '700',
+    },
+    speakerRole: {
+      ...typography.caption,
+      color: colors.textSecondary,
+    },
+    speakerAffiliation: {
+      ...typography.caption,
+      color: colors.textMuted,
+    },
+    notFoundContainer: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+    },
+    notFoundTitle: {
+      ...typography.h2,
+      marginBottom: spacing.xs,
+    },
+    notFoundSubtitle: {
+      ...typography.subtitle,
+      textAlign: 'center',
+      marginBottom: spacing.xl,
+    },
+    backBtn: {
+      minWidth: 180,
+    },
+  });

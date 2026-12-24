@@ -9,6 +9,20 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  BarChart3,
+  Bell,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  Megaphone,
+  Mic,
+  QrCode,
+  Shield,
+  UserCheck,
+  Users,
+} from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
@@ -24,6 +38,7 @@ import {
 import {
   spacing,
   borderRadius,
+  shadows,
   useAppTheme,
   type ThemeColors,
   type ThemeTypography,
@@ -35,20 +50,67 @@ interface AdminDashboardScreenProps {
   route: RouteProp<RootStackParamList, 'AdminDashboard'>;
 }
 
-const MODULE_VISUALS: Record<
-  StaffNavigationModule['id'],
-  { icon: string; bg: string }
-> = {
-  'staff-programme': { icon: '🗓️', bg: '#ccfbf1' },
-  'staff-members': { icon: '🛡️', bg: '#e0e7ff' },
-  'staff-speakers': { icon: '🎤', bg: '#fce7f3' },
-  'staff-participants': { icon: '👥', bg: '#ede9fe' },
-  'admin-attendance-hub': { icon: '📊', bg: '#e0f2fe' },
-  'admin-scanner': { icon: '📷', bg: '#dcfce7' },
-  'admin-manual-checkin': { icon: '🔍', bg: '#e0f2fe' },
-  'admin-session-attendance': { icon: '📋', bg: '#fef3c7' },
-  'staff-announcements': { icon: '📢', bg: '#fef3c7' },
-  'staff-notifications': { icon: '🔔', bg: '#e0e7ff' },
+const renderModuleIcon = (
+  id: StaffNavigationModule['id'],
+  colors: ThemeColors,
+): { icon: React.ReactNode; bg: string } => {
+  switch (id) {
+    case 'staff-programme':
+      return {
+        icon: <CalendarDays size={18} color={colors.primaryText} strokeWidth={1.9} />,
+        bg: colors.primaryLight,
+      };
+    case 'staff-members':
+      return {
+        icon: <Shield size={18} color={colors.brand700} strokeWidth={1.9} />,
+        bg: colors.primaryLight,
+      };
+    case 'staff-speakers':
+      return {
+        icon: <Mic size={18} color={colors.warningText} strokeWidth={1.9} />,
+        bg: colors.accentLight,
+      };
+    case 'staff-participants':
+      return {
+        icon: <Users size={18} color={colors.primaryText} strokeWidth={1.9} />,
+        bg: colors.primaryLight,
+      };
+    case 'admin-attendance-hub':
+      return {
+        icon: <BarChart3 size={18} color={colors.brand700} strokeWidth={1.9} />,
+        bg: colors.primaryLight,
+      };
+    case 'admin-scanner':
+      return {
+        icon: <QrCode size={18} color={colors.successText} strokeWidth={1.9} />,
+        bg: colors.successLight,
+      };
+    case 'admin-manual-checkin':
+      return {
+        icon: <UserCheck size={18} color={colors.primaryText} strokeWidth={1.9} />,
+        bg: colors.primaryLight,
+      };
+    case 'admin-session-attendance':
+      return {
+        icon: <ClipboardCheck size={18} color={colors.warningText} strokeWidth={1.9} />,
+        bg: colors.accentLight,
+      };
+    case 'staff-announcements':
+      return {
+        icon: <Megaphone size={18} color={colors.warningText} strokeWidth={1.9} />,
+        bg: colors.accentLight,
+      };
+    case 'staff-notifications':
+      return {
+        icon: <Bell size={18} color={colors.brand700} strokeWidth={1.9} />,
+        bg: colors.primaryLight,
+      };
+    default:
+      return {
+        icon: <Shield size={18} color={colors.textSecondary} strokeWidth={1.9} />,
+        bg: colors.surfaceMuted,
+      };
+  }
 };
 
 const AdminDashboardContent: React.FC<{
@@ -81,7 +143,7 @@ const AdminDashboardContent: React.FC<{
     queryKey: ['admin', 'attendance', 'overview', conferenceEditionId],
     queryFn: () => adminAttendanceApi.getOverview(conferenceEditionId),
     enabled: Boolean(conferenceEditionId && canReadAttendanceReport),
-    staleTime: 1000 * 30, // 30s
+    staleTime: 1000 * 30,
   });
 
   if (!membership) {
@@ -112,7 +174,7 @@ const AdminDashboardContent: React.FC<{
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      {/* 1. Admin Top Bar */}
+      {/* 1. Web-style Topbar */}
       <View style={styles.topBar}>
         <View style={styles.topBarLeft}>
           <View style={styles.adminBadge}>
@@ -121,9 +183,12 @@ const AdminDashboardContent: React.FC<{
             </Text>
           </View>
           <View style={styles.confNameWrap}>
-            <Text style={styles.confCode} numberOfLines={1}>
-              {conference.editionCode}
-            </Text>
+            <View style={styles.confCodeRow}>
+              <View style={styles.goldDot} />
+              <Text style={styles.confCode} numberOfLines={1}>
+                {conference.editionCode}
+              </Text>
+            </View>
             <Text style={styles.confName} numberOfLines={1}>
               {conference.name}
             </Text>
@@ -131,13 +196,14 @@ const AdminDashboardContent: React.FC<{
         </View>
 
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={0.75}
           onPress={() => navigation.navigate('Conferences')}
           style={styles.switchBtn}
           accessibilityRole="button"
           accessibilityLabel="Switch conference edition"
         >
-          <Text style={styles.switchBtnText}>Switch ▾</Text>
+          <Text style={styles.switchBtnText}>Switch</Text>
+          <ChevronDown size={13} color={colors.primaryText} strokeWidth={2.2} />
         </TouchableOpacity>
       </View>
 
@@ -153,12 +219,12 @@ const AdminDashboardContent: React.FC<{
                 void refetch();
               }
             }}
-            tintColor={colors.primary}
+            tintColor={colors.primaryText}
           />
         }
       >
         {/* 2. Operator Identity Strip */}
-        <Card style={styles.operatorCard}>
+        <Card variant="elevated" style={styles.operatorCard}>
           <View style={styles.operatorRow}>
             <View style={styles.operatorAvatar}>
               <Text style={styles.operatorInitials}>
@@ -205,7 +271,7 @@ const AdminDashboardContent: React.FC<{
           </View>
         </Card>
 
-        {/* 3. HERO PRIMARY ACTION: QR Scanner (only shown when attendance.scan is granted) */}
+        {/* 3. HERO PRIMARY ACTION: QR Scanner (Deep Navy Institutional Panel matching web .welcome-panel) */}
         {canScan && (
           <TouchableOpacity
             activeOpacity={0.88}
@@ -219,7 +285,7 @@ const AdminDashboardContent: React.FC<{
             <View style={styles.scannerHeroCard}>
               <View style={styles.scannerIconOuter}>
                 <View style={styles.scannerIconInner}>
-                  <Text style={styles.scannerIconEmoji}>📷</Text>
+                  <QrCode size={22} color="#ffffff" strokeWidth={2} />
                 </View>
               </View>
 
@@ -237,13 +303,13 @@ const AdminDashboardContent: React.FC<{
               </View>
 
               <View style={styles.scannerArrowWrap}>
-                <Text style={styles.scannerArrow}>›</Text>
+                <ChevronRight size={17} color={colors.heroText} strokeWidth={2.2} />
               </View>
             </View>
           </TouchableOpacity>
         )}
 
-        {/* 4. Live Attendance Metrics (gated by attendance.report.read) */}
+        {/* 4. Live Attendance Metrics */}
         {canReadAttendanceReport && (
           <>
             <View style={styles.metricsHeaderRow}>
@@ -261,17 +327,17 @@ const AdminDashboardContent: React.FC<{
             </View>
 
             <View style={styles.metricsRow}>
-              <Card style={styles.metricCard}>
+              <Card variant="elevated" style={styles.metricCard}>
                 <Text style={styles.metricNumber}>{checkedInCount}</Text>
                 <Text style={styles.metricLabel}>Checked In</Text>
               </Card>
 
-              <Card style={styles.metricCard}>
+              <Card variant="elevated" style={styles.metricCard}>
                 <Text style={styles.metricNumber}>{eligibleCount}</Text>
                 <Text style={styles.metricLabel}>Total Registered</Text>
               </Card>
 
-              <Card style={styles.metricCard}>
+              <Card variant="elevated" style={styles.metricCard}>
                 <Text style={styles.metricNumber}>
                   {summary ? Math.max(0, eligibleCount - checkedInCount) : 0}
                 </Text>
@@ -281,7 +347,7 @@ const AdminDashboardContent: React.FC<{
           </>
         )}
 
-        {/* 5. Categorized Authorized Staff Modules (empty categories hidden) */}
+        {/* 5. Categorized Authorized Staff Modules */}
         {navigationGroups.length > 0 ? (
           navigationGroups.map((group) => (
             <View key={group.category} testID={`staff-category-${group.category.toLowerCase()}`}>
@@ -290,10 +356,7 @@ const AdminDashboardContent: React.FC<{
               </Text>
               <View style={styles.actionsGrid}>
                 {group.items.map((item) => {
-                  const visuals = MODULE_VISUALS[item.id] ?? {
-                    icon: '⚙️',
-                    bg: '#e2e8f0',
-                  };
+                  const visuals = renderModuleIcon(item.id, colors);
                   return (
                     <TouchableOpacity
                       key={item.id}
@@ -306,20 +369,20 @@ const AdminDashboardContent: React.FC<{
                       accessibilityLabel={item.title}
                       testID={`staff-module-${item.id}`}
                     >
-                      <Card style={styles.actionCard}>
+                      <Card variant="elevated" style={styles.actionCard}>
                         <View
                           style={[
                             styles.actionIconCircle,
-                            { backgroundColor: visuals.bg },
+                            { backgroundColor: isDark ? colors.surfaceSubtle : visuals.bg },
                           ]}
                         >
-                          <Text style={styles.actionIcon}>{visuals.icon}</Text>
+                          {visuals.icon}
                         </View>
                         <View style={styles.actionContent}>
                           <Text style={styles.actionTitle}>{item.title}</Text>
                           <Text style={styles.actionSub}>{item.description}</Text>
                         </View>
-                        <Text style={styles.actionChevron}>›</Text>
+                        <ChevronRight size={17} color={colors.textMuted} strokeWidth={2} />
                       </Card>
                     </TouchableOpacity>
                   );
@@ -403,7 +466,7 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
 const createStyles = (
   colors: ThemeColors,
   typography: ThemeTypography,
-  isDark: boolean
+  isDark: boolean,
 ) =>
   StyleSheet.create({
     container: {
@@ -418,7 +481,8 @@ const createStyles = (
       paddingVertical: spacing.sm + 2,
       backgroundColor: colors.surface,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? colors.border : '#eef2f6',
+      borderBottomColor: colors.border,
+      minHeight: 58,
     },
     topBarLeft: {
       flexDirection: 'row',
@@ -427,34 +491,48 @@ const createStyles = (
       marginRight: spacing.sm,
     },
     adminBadge: {
-      backgroundColor: '#4f46e5',
-      paddingHorizontal: spacing.xs + 2,
-      paddingVertical: 2,
+      backgroundColor: colors.brand900,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 4,
       borderRadius: borderRadius.sm,
-      marginRight: spacing.sm,
+      marginRight: spacing.sm + 2,
     },
     adminBadgeText: {
       color: '#ffffff',
       fontSize: 10,
-      fontWeight: '900',
-      letterSpacing: 0.5,
+      fontWeight: '700',
+      letterSpacing: 0.6,
     },
     confNameWrap: {
       flex: 1,
       minWidth: 0,
     },
+    confCodeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    goldDot: {
+      width: 6.5,
+      height: 6.5,
+      borderRadius: 4,
+      backgroundColor: colors.accent,
+    },
     confCode: {
       fontSize: 13,
-      fontWeight: '800',
-      color: colors.textPrimary,
+      fontWeight: '700',
+      color: colors.brand950,
     },
     confName: {
       ...typography.caption,
       fontSize: 11,
-      color: colors.textSecondary,
+      color: colors.textMuted,
     },
     switchBtn: {
-      backgroundColor: isDark ? '#1e293b' : colors.surfaceSubtle,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.surface,
       paddingHorizontal: spacing.sm + 2,
       paddingVertical: 6,
       borderRadius: borderRadius.md,
@@ -464,20 +542,16 @@ const createStyles = (
     },
     switchBtnText: {
       fontSize: 12,
-      fontWeight: '700',
-      color: colors.primary,
+      fontWeight: '600',
+      color: colors.primaryText,
     },
     scrollContent: {
       padding: spacing.md,
       paddingBottom: spacing.huge,
     },
     operatorCard: {
-      padding: spacing.md,
+      padding: spacing.md + 2,
       marginBottom: spacing.md,
-      backgroundColor: colors.surface,
-      borderRadius: borderRadius.lg,
-      borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
     },
     operatorRow: {
       flexDirection: 'row',
@@ -487,17 +561,17 @@ const createStyles = (
       width: 44,
       height: 44,
       borderRadius: borderRadius.full,
-      backgroundColor: isDark ? '#312e81' : '#e0e7ff',
+      backgroundColor: colors.primaryLight,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: spacing.md,
-      borderWidth: 1.5,
-      borderColor: colors.primary,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     operatorInitials: {
-      fontSize: 16,
-      fontWeight: '800',
-      color: colors.primary,
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.primaryText,
     },
     operatorDetails: {
       flex: 1,
@@ -510,59 +584,56 @@ const createStyles = (
       marginBottom: spacing.xs,
     },
     operatorRoleRow: {
-      alignItems: 'flex-start',
-      marginBottom: spacing.xs,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+      alignItems: 'center',
+      marginBottom: spacing.xs + 2,
     },
     operatorName: {
       ...typography.h3,
-      fontSize: 15,
-      fontWeight: '700',
-      color: colors.textPrimary,
+      fontSize: 15.5,
+      fontWeight: '600',
+      color: colors.brand950,
       flexShrink: 1,
       lineHeight: 22,
     },
     operatorMeta: {
       ...typography.caption,
-      color: colors.textSecondary,
+      color: colors.textMuted,
       fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     },
     scannerHeroTouch: {
       marginBottom: spacing.lg,
     },
-    disabledTouch: {
-      opacity: 0.5,
-    },
     scannerHeroCard: {
-      backgroundColor: '#1e1b4b', // Deep indigo contrast hero
-      borderRadius: borderRadius.xl,
+      backgroundColor: colors.heroBg,
+      borderRadius: borderRadius.lg,
       padding: spacing.lg,
+      borderWidth: 1,
+      borderColor: isDark ? colors.heroBorder : colors.brand800,
       flexDirection: 'row',
       alignItems: 'center',
-      shadowColor: '#4f46e5',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.25,
-      shadowRadius: 10,
-      elevation: 4,
+      ...(isDark ? {} : shadows.elevated),
     },
     scannerIconOuter: {
-      width: 56,
-      height: 56,
-      borderRadius: borderRadius.full,
-      backgroundColor: 'rgba(255, 255, 255, 0.12)',
+      width: 52,
+      height: 52,
+      borderRadius: borderRadius.md + 2,
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      borderWidth: 1,
+      borderColor: colors.heroBorder,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: spacing.md,
     },
     scannerIconInner: {
-      width: 44,
-      height: 44,
-      borderRadius: borderRadius.full,
-      backgroundColor: '#4f46e5',
+      width: 40,
+      height: 40,
+      borderRadius: borderRadius.md,
+      backgroundColor: colors.brand800,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    scannerIconEmoji: {
-      fontSize: 22,
     },
     scannerTextWrap: {
       flex: 1,
@@ -574,20 +645,22 @@ const createStyles = (
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: spacing.xs + 2,
-      marginBottom: 3,
+      marginBottom: 4,
     },
     scannerHeroTitle: {
-      color: '#ffffff',
+      color: colors.heroText,
       fontSize: 16,
-      fontWeight: '800',
-      letterSpacing: -0.2,
+      fontWeight: '700',
+      letterSpacing: -0.25,
       flexShrink: 1,
     },
     liveIndicatorPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#065f46',
-      paddingHorizontal: 6,
+      backgroundColor: 'rgba(212, 183, 127, 0.16)',
+      borderWidth: 1,
+      borderColor: 'rgba(212, 183, 127, 0.35)',
+      paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: borderRadius.full,
       gap: 4,
@@ -596,37 +669,31 @@ const createStyles = (
       width: 6,
       height: 6,
       borderRadius: 3,
-      backgroundColor: '#34d399',
+      backgroundColor: '#4ade80',
     },
     liveText: {
-      color: '#34d399',
+      color: colors.heroEyebrow,
       fontSize: 9,
-      fontWeight: '800',
+      fontWeight: '700',
+      letterSpacing: 0.4,
     },
     scannerHeroSubtitle: {
-      color: 'rgba(255, 255, 255, 0.8)',
+      color: colors.heroMuted,
       fontSize: 12,
-      lineHeight: 16,
+      lineHeight: 16.5,
     },
     scannerArrowWrap: {
-      width: 28,
-      height: 28,
-      borderRadius: borderRadius.full,
+      width: 30,
+      height: 30,
+      borderRadius: borderRadius.md,
       backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      borderWidth: 1,
+      borderColor: colors.heroBorder,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    scannerArrow: {
-      color: '#ffffff',
-      fontSize: 22,
-      fontWeight: '600',
-      lineHeight: 24,
-    },
     sectionHeading: {
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-      color: colors.textMuted,
+      ...typography.eyebrow,
       marginBottom: spacing.xs,
     },
     metricsHeaderRow: {
@@ -637,12 +704,12 @@ const createStyles = (
     },
     metricsPercentText: {
       fontSize: 12,
-      fontWeight: '800',
-      color: colors.primary,
+      fontWeight: '700',
+      color: colors.primaryText,
     },
     progressTrack: {
-      height: 8,
-      backgroundColor: isDark ? '#1e293b' : '#e2e8f0',
+      height: 7,
+      backgroundColor: colors.border,
       borderRadius: 4,
       overflow: 'hidden',
       marginBottom: spacing.md,
@@ -655,57 +722,48 @@ const createStyles = (
     metricsRow: {
       flexDirection: 'row',
       gap: spacing.sm,
-      marginBottom: spacing.md,
+      marginBottom: spacing.lg,
     },
     metricCard: {
       flex: 1,
       minWidth: 0,
-      minHeight: 76,
+      minHeight: 74,
       paddingHorizontal: spacing.xs,
-      paddingVertical: spacing.sm,
+      paddingVertical: spacing.sm + 2,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: borderRadius.lg,
-      borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
     },
     metricNumber: {
       fontSize: 20,
-      fontWeight: '800',
-      color: colors.textPrimary,
+      fontWeight: '700',
+      color: colors.brand950,
       marginBottom: 2,
     },
     metricLabel: {
       ...typography.caption,
       fontSize: 11,
-      color: colors.textSecondary,
+      color: colors.textMuted,
       textAlign: 'center',
     },
     actionsGrid: {
       gap: spacing.sm,
-      marginBottom: spacing.md,
+      marginBottom: spacing.lg,
     },
     actionCardTouch: {
-      marginBottom: 2,
+      marginBottom: 0,
     },
     actionCard: {
       flexDirection: 'row',
       alignItems: 'center',
       padding: spacing.md,
-      borderRadius: borderRadius.lg,
-      borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
     },
     actionIconCircle: {
-      width: 40,
-      height: 40,
+      width: 38,
+      height: 38,
       borderRadius: borderRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: spacing.md,
-    },
-    actionIcon: {
-      fontSize: 18,
     },
     actionContent: {
       flex: 1,
@@ -714,25 +772,20 @@ const createStyles = (
     actionTitle: {
       ...typography.bodySecondary,
       fontSize: 14,
-      fontWeight: '700',
-      color: colors.textPrimary,
+      fontWeight: '600',
+      color: colors.brand950,
     },
     actionSub: {
       ...typography.caption,
       color: colors.textMuted,
       marginTop: 1,
     },
-    actionChevron: {
-      fontSize: 20,
-      color: colors.textMuted,
-      marginLeft: spacing.xs,
-    },
     footerActions: {
       gap: spacing.sm,
-      marginTop: 0,
+      marginTop: spacing.xs,
     },
     footerBtn: {
-      marginBottom: spacing.xs,
+      marginBottom: 0,
     },
     errorContainer: {
       flex: 1,
@@ -753,10 +806,7 @@ const createStyles = (
       minWidth: 200,
     },
     operationalHeading: {
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-      color: colors.textMuted,
-      marginBottom: spacing.xs,
+      ...typography.eyebrow,
+      marginBottom: spacing.sm,
     },
   });

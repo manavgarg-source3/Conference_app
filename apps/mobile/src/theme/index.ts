@@ -1,7 +1,6 @@
-export { colors } from './colors';
+export { colors, darkColors } from './colors';
 export type { ThemeColors } from './colors';
-export { spacing, borderRadius } from './spacing';
+export { spacing, borderRadius, shadows } from './spacing';
 export { typography } from './typography';
 export type { ThemeTypography } from './typography';
 export { AppThemeProvider, useAppTheme } from './ThemeContext';
-

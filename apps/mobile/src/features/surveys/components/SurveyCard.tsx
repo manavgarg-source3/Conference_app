@@ -95,7 +95,7 @@ export const SurveyCard: React.FC<SurveyCardProps> = ({ survey, onPress }) => {
 const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
   card: {
     marginBottom: spacing.md,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     padding: spacing.md,
   },
   headerRow: {
@@ -151,8 +151,8 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   actionPrompt: {
     fontSize: 13,
-    fontWeight: '700',
-    color: colors.primary,
+    fontWeight: '600',
+    color: colors.primaryText,
   },
   viewPrompt: {
     color: colors.textSecondary,

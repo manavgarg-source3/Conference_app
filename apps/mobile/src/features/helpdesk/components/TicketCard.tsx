@@ -5,7 +5,8 @@ import {
   StyleSheet,
   TouchableOpacity
 } from 'react-native';
-import { spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
+import { MessageSquare, Paperclip, User } from 'lucide-react-native';
+import { shadows, spacing, borderRadius, useAppTheme, type ThemeColors, type ThemeTypography } from '../../../theme';
 import { CATEGORY_LABELS, type SupportTicketSummary } from '../../../types/helpdesk';
 import { TicketStatusBadge } from './TicketStatusBadge';
 import { TicketPriorityBadge } from './TicketPriorityBadge';
@@ -55,9 +56,16 @@ export const TicketCard: React.FC<Props> = ({ ticket, onPress }) => {
       {ticket.latestResponse && (
         <View style={styles.responseContainer}>
           <View style={styles.responseHeader}>
-            <Text style={styles.responseAuthor}>
-              {ticket.latestResponse.isSupport ? '💬 Support Staff' : '👤 You'}
-            </Text>
+            <View style={styles.responseAuthorRow}>
+              {ticket.latestResponse.isSupport ? (
+                <MessageSquare size={11} color={colors.textSecondary} strokeWidth={2} />
+              ) : (
+                <User size={11} color={colors.textSecondary} strokeWidth={2} />
+              )}
+              <Text style={styles.responseAuthor}>
+                {ticket.latestResponse.isSupport ? 'Support Staff' : 'You'}
+              </Text>
+            </View>
           </View>
           <Text style={styles.responseText} numberOfLines={2}>
             {ticket.latestResponse.message}
@@ -66,29 +74,32 @@ export const TicketCard: React.FC<Props> = ({ ticket, onPress }) => {
       )}
 
       <View style={styles.footerRow}>
-        <Text style={styles.metaCount}>
-          {ticket.messageCount} {ticket.messageCount === 1 ? 'message' : 'messages'}
-          {ticket.attachmentCount > 0 ? ` · 📎 ${ticket.attachmentCount}` : ''}
-        </Text>
+        <View style={styles.metaCountRow}>
+          <Text style={styles.metaCount}>
+            {ticket.messageCount} {ticket.messageCount === 1 ? 'message' : 'messages'}
+          </Text>
+          {ticket.attachmentCount > 0 ? (
+            <View style={styles.attachmentMeta}>
+              <Paperclip size={11} color={colors.textSecondary} strokeWidth={2} />
+              <Text style={styles.metaCount}>{ticket.attachmentCount}</Text>
+            </View>
+          ) : null}
+        </View>
         <Text style={styles.viewLink}>View Details →</Text>
       </View>
     </TouchableOpacity>
   );
 };
 
-const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
+const createStyles = (colors: ThemeColors, _typography: ThemeTypography) => StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     padding: spacing.md,
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+    ...shadows.card,
   },
   topRow: {
     flexDirection: 'row',
@@ -99,7 +110,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   ticketNumber: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryText,
     letterSpacing: 0.5,
   },
   date: {
@@ -144,6 +155,11 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     justifyContent: 'space-between',
     marginBottom: 2,
   },
+  responseAuthorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   responseAuthor: {
     fontSize: 11,
     fontWeight: '700',
@@ -162,6 +178,16 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  metaCountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  attachmentMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
   metaCount: {
     fontSize: 12,
     color: colors.textSecondary,
@@ -169,6 +195,6 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   viewLink: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.primary,
+    color: colors.primaryText,
   },
 });

@@ -663,7 +663,7 @@ const createStyles = (
       alignItems: 'center',
       backgroundColor: colors.surface,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
     },
     tabButtonActive: {
       backgroundColor: colors.primary,
@@ -696,7 +696,7 @@ const createStyles = (
       padding: spacing.sm,
       borderRadius: borderRadius.md,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
     },
     metricLabel: {
       fontSize: 10,
@@ -725,7 +725,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
       gap: spacing.xs,
     },
     filterLabel: {
@@ -744,7 +744,7 @@ const createStyles = (
       paddingVertical: 5,
       borderRadius: borderRadius.full,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
       backgroundColor: colors.surface,
     },
     chipActive: {
@@ -766,7 +766,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
       gap: 4,
     },
     itemTopRow: {
@@ -797,7 +797,7 @@ const createStyles = (
     auditRow: {
       paddingVertical: 6,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? colors.border : '#f1f5f9',
+      borderBottomColor: colors.border,
       gap: 2,
     },
     centerBox: {

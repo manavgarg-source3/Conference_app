@@ -4,7 +4,7 @@ import {
   View,
   StyleSheet,
   ScrollView,
-  RefreshControl
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -127,13 +127,13 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
 
   const participantInitials = getInitials(user?.name);
 
-  // 3-Column Module Grid Items with tinted background containers (Zepto/Swiggy category pattern)
+  // 3-Column Module Grid Items aligned with Web App institutional palette
   const gridModules: ModuleGridTileItem[] = [
     {
       id: 'schedule',
       title: 'Programme & Schedule',
-      icon: <ScheduleIcon color={colors.primary} size={28} />,
-      iconTintBg: '#eef2ff',
+      icon: <ScheduleIcon color={colors.primaryText} size={23} />,
+      iconTintBg: colors.primaryLight,
       badge: null,
       enabled: true,
       onPress: () => navigation.navigate('Schedule', { conferenceEditionId }),
@@ -142,8 +142,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'announcements',
       title: 'Announcements',
-      icon: <FeedIcon color="#0284c7" size={28} />,
-      iconTintBg: '#e0f2fe',
+      icon: <FeedIcon color={colors.brand700} size={23} />,
+      iconTintBg: colors.primaryLight,
       badge: announcementUnreadCount > 0 ? `${announcementUnreadCount} new` : null,
       badgeVariant: 'primary',
       enabled: true,
@@ -153,8 +153,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'attendance',
       title: 'Attendance & Digital Pass',
-      icon: <DigitalBadgeIcon color="#059669" size={28} />,
-      iconTintBg: '#ecfdf5',
+      icon: <DigitalBadgeIcon color={colors.successText} size={23} />,
+      iconTintBg: colors.successLight,
       badge: null,
       enabled: true,
       onPress: () => navigation.navigate('Attendance', { conferenceEditionId }),
@@ -163,8 +163,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'venues',
       title: 'Venue Map',
-      icon: <VenueMapIcon color="#2563eb" size={28} />,
-      iconTintBg: '#eff6ff',
+      icon: <VenueMapIcon color={colors.primaryText} size={23} />,
+      iconTintBg: colors.primaryLight,
       badge: null,
       enabled: true,
       onPress: () => navigation.navigate('Venues', { conferenceEditionId }),
@@ -173,8 +173,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'surveys',
       title: 'Feedback & Surveys',
-      icon: <SurveyIcon color="#7c3aed" size={28} />,
-      iconTintBg: '#f5f3ff',
+      icon: <SurveyIcon color={colors.warningText} size={23} />,
+      iconTintBg: colors.accentLight,
       badge: null,
       enabled: true,
       onPress: () => navigation.navigate('Surveys', { conferenceEditionId }),
@@ -183,8 +183,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'people',
       title: 'Speakers & People',
-      icon: <PeopleIcon color="#0891b2" size={28} />,
-      iconTintBg: '#ecfeff',
+      icon: <PeopleIcon color={colors.brand700} size={23} />,
+      iconTintBg: colors.primaryLight,
       badge: null,
       enabled: true,
       onPress: () => navigation.navigate('Schedule', { conferenceEditionId }),
@@ -193,8 +193,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'certificates',
       title: 'My Certificates',
-      icon: <CertificateIcon color="#4f46e5" size={24} />,
-      iconTintBg: '#eef2ff',
+      icon: <CertificateIcon color={colors.warningText} size={22} />,
+      iconTintBg: colors.accentLight,
       badge: null,
       enabled: true,
       onPress: () => navigation.navigate('MyCertificates', { conferenceEditionId }),
@@ -203,8 +203,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'helpdesk',
       title: 'Help & Support',
-      icon: <InfoDeskIcon color="#e11d48" size={28} />,
-      iconTintBg: '#ffe4e6',
+      icon: <InfoDeskIcon color={colors.errorText} size={23} />,
+      iconTintBg: colors.errorLight,
       badge: null,
       enabled: true,
       onPress: () => navigation.navigate('HelpdeskDashboard', { conferenceEditionId }),
@@ -213,8 +213,8 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     {
       id: 'profile',
       title: 'Profile & Settings',
-      icon: <ProfileIcon color="#475569" size={28} />,
-      iconTintBg: '#f1f5f9',
+      icon: <ProfileIcon color={colors.textSecondary} size={23} />,
+      iconTintBg: colors.surfaceMuted,
       badge: null,
       enabled: true,
       onPress: () => navigation.navigate('Profile', { conferenceEditionId }),
@@ -226,7 +226,6 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
     isStaffActive !== false &&
     isMembershipStaffEligible(membership, effectivePermissions);
 
-  // Drawer / Bottom-sheet menu items
   const menuItems: DashboardMenuItem[] = [
     ...(canOpenStaffPortal
       ? [
@@ -234,7 +233,7 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
             id: 'staff-portal',
             title: 'Switch to Staff Portal',
             subtitle: 'Open conference staff & check-in tools',
-            icon: <Shield size={18} color={colors.primary} strokeWidth={2} />,
+            icon: <Shield size={17} color={colors.primaryText} strokeWidth={2} />,
             iconTintBg: colors.primaryLight,
             onPress: () => {
               setInterfaceMode?.('admin');
@@ -250,14 +249,14 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
       id: 'switch',
       title: 'Switch Conference',
       subtitle: 'Browse other registered conference editions',
-      icon: <ArrowLeftRight size={18} color={colors.primary} strokeWidth={2} />,
+      icon: <ArrowLeftRight size={17} color={colors.primaryText} strokeWidth={2} />,
       onPress: () => navigation.navigate('Conferences'),
     },
     {
       id: 'notifications',
       title: 'Notification Centre',
       subtitle: 'Push alerts and broadcast messages',
-      icon: <Bell size={18} color="#0284c7" strokeWidth={2} />,
+      icon: <Bell size={17} color={colors.brand700} strokeWidth={2} />,
       badge: notificationUnreadCount > 0 ? notificationUnreadCount : null,
       onPress: () => navigation.navigate('Notifications', { conferenceEditionId }),
     },
@@ -265,28 +264,28 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
       id: 'map-full',
       title: 'Interactive Campus Map',
       subtitle: 'View live OpenStreetMap with room search & routing',
-      icon: <MapIcon size={18} color="#2563eb" strokeWidth={2} />,
+      icon: <MapIcon size={17} color={colors.primaryText} strokeWidth={2} />,
       onPress: () => navigation.navigate('ConferenceMap', { conferenceEditionId }),
     },
     {
       id: 'my-conferences',
       title: 'My Conference History',
       subtitle: 'View past and upcoming conferences',
-      icon: <ClipboardList size={18} color={colors.textSecondary} strokeWidth={2} />,
+      icon: <ClipboardList size={17} color={colors.textSecondary} strokeWidth={2} />,
       onPress: () => navigation.navigate('MyConferences'),
     },
     {
       id: 'preferences',
       title: 'Preferences & Notifications',
       subtitle: 'Sound, haptics, email and push preferences',
-      icon: <SlidersHorizontal size={18} color={colors.textSecondary} strokeWidth={2} />,
+      icon: <SlidersHorizontal size={17} color={colors.textSecondary} strokeWidth={2} />,
       onPress: () => navigation.navigate('Preferences'),
     },
     {
       id: 'security',
       title: 'Account Security & Passwords',
       subtitle: 'Change password and review active devices',
-      icon: <Lock size={18} color={colors.textSecondary} strokeWidth={2} />,
+      icon: <Lock size={17} color={colors.textSecondary} strokeWidth={2} />,
       onPress: () => navigation.navigate('AccountSecurity'),
     },
   ];
@@ -306,7 +305,6 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      {/* 1. Compact Top App Header with Conference Selector */}
       <DashboardTopHeader
         conferenceName={conference.name}
         editionCode={conference.editionCode}
@@ -325,7 +323,6 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
         onSwitchConference={() => navigation.navigate('Conferences')}
       />
 
-      {/* Scrollable Dashboard Body */}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -333,11 +330,10 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={colors.primary}
+            tintColor={colors.primaryText}
           />
         }
       >
-        {/* 2. Conference Banner / Hero Card */}
         <ConferenceHeroCard
           name={conference.name}
           editionCode={conference.editionCode}
@@ -350,7 +346,6 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
           onSwitchConference={() => navigation.navigate('Conferences')}
         />
 
-        {/* 3. Participant Identity Card (Phase 3.C) */}
         <ParticipantIdentityCard
           name={user?.name ?? 'Conference Participant'}
           registrationId={registrationId}
@@ -358,23 +353,19 @@ export const ConferenceDashboardScreen: React.FC<ConferenceDashboardScreenProps>
           onPressBadge={() => navigation.navigate('Attendance', { conferenceEditionId })}
         />
 
-        {/* 4. Quick Access Digital Pass Banner */}
         <QuickPassBanner
           onPress={() => navigation.navigate('Attendance', { conferenceEditionId })}
         />
 
-        {/* 5. Responsive 3-Column Module Grid (Phase 3.D) */}
         <ModuleGrid items={gridModules} columns={3} />
       </ScrollView>
 
-      {/* 6. Fixed Bottom Tab Navigation Bar (Phase 4) */}
       <FixedBottomNavBar
         activeTab={activeTab}
         onTabPress={handleTabPress}
         unreadNotifications={notificationUnreadCount}
       />
 
-      {/* Menu / Drawer Modal for Additional Secondary Actions */}
       <DashboardMenuModal
         visible={isMenuOpen}
         onClose={() => {

@@ -197,7 +197,7 @@ export function SessionRemindersSettingsPanel({
         {/* Impact Explanation Box */}
         <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 text-xs text-zinc-700 space-y-1.5">
           <div className="font-semibold text-zinc-900 flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-indigo-600" />
+            <ShieldCheck className="h-4 w-4 text-brand-700" />
             What disabling this service does
           </div>
           <p>
@@ -261,7 +261,7 @@ export function SessionRemindersSettingsPanel({
                 onClick={() => setPeriodDays(days)}
                 className={`rounded-md px-3 py-1 transition ${
                   periodDays === days
-                    ? 'bg-white text-indigo-600 shadow-sm'
+                    ? 'bg-white text-brand-700 shadow-sm'
                     : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
@@ -281,7 +281,7 @@ export function SessionRemindersSettingsPanel({
 
           <div className="rounded-xl border border-zinc-200 p-4">
             <div className="text-xs font-medium text-zinc-500">Duplicates Prevented</div>
-            <div className="mt-1 text-2xl font-bold text-indigo-700">
+            <div className="mt-1 text-2xl font-bold text-brand-900">
               {data.metrics.duplicateEventsPreventedCount}
             </div>
           </div>
@@ -387,7 +387,7 @@ export function SessionRemindersSettingsPanel({
                 onChange={(e) => setReason(e.target.value)}
                 maxLength={300}
                 placeholder="e.g. Maintenance window or testing pause"
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-brand-700 focus:outline-none"
               />
             </div>
 

@@ -145,7 +145,7 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
     return (
       <div className="page-stack space-y-6">
         <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/dashboard/settings/access" className="hover:text-indigo-600 font-medium">
+          <Link href="/dashboard/settings/access" className="hover:text-brand-900 font-medium">
             &larr; Back to Users & Access
           </Link>
         </div>
@@ -161,7 +161,7 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
     return (
       <div className="page-stack space-y-6">
         <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/dashboard/settings/access" className="hover:text-indigo-600 font-medium">
+          <Link href="/dashboard/settings/access" className="hover:text-brand-900 font-medium">
             &larr; Back to Users & Access
           </Link>
         </div>
@@ -194,7 +194,7 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
       <div className="flex items-center justify-between">
         <Link
           href="/dashboard/settings/access"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-brand-900 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Users & Access
         </Link>
@@ -204,7 +204,7 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-bold text-xl shadow-md">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-800 to-brand-900 text-white flex items-center justify-center font-bold text-xl shadow-md">
               {userDetail.user.name.charAt(0).toUpperCase()}
             </div>
             <div>
@@ -220,7 +220,7 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
                   {userDetail.membership.status}
                 </span>
                 {isSelf && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-brand-100 text-brand-900 border border-brand-100">
                     <UserCheck className="w-3 h-3" /> You
                   </span>
                 )}
@@ -271,9 +271,9 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
             <span className="text-[11px] text-slate-500 uppercase font-medium">Assigned Roles</span>
             <div className="text-lg font-bold text-slate-800">{userDetail.roles.length}</div>
           </div>
-          <div className="p-2.5 bg-indigo-50/60 rounded-xl">
-            <span className="text-[11px] text-indigo-600 uppercase font-medium">Effective Permissions</span>
-            <div className="text-lg font-bold text-indigo-700">{userDetail.effectivePermissions.length}</div>
+          <div className="p-2.5 bg-brand-100/60 rounded-xl">
+            <span className="text-[11px] text-brand-700 uppercase font-medium">Effective Permissions</span>
+            <div className="text-lg font-bold text-brand-900">{userDetail.effectivePermissions.length}</div>
           </div>
           <div className="p-2.5 bg-emerald-50/60 rounded-xl">
             <span className="text-[11px] text-emerald-600 uppercase font-medium">Direct Grants</span>
@@ -292,7 +292,7 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
           onClick={() => setActiveTab('roles')}
           className={`pb-3 border-b-2 transition-colors ${
             activeTab === 'roles'
-              ? 'border-indigo-600 text-indigo-600 font-semibold'
+              ? 'border-brand-800 text-brand-700 font-semibold'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
@@ -302,7 +302,7 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
           onClick={() => setActiveTab('permissions')}
           className={`pb-3 border-b-2 transition-colors ${
             activeTab === 'permissions'
-              ? 'border-indigo-600 text-indigo-600 font-semibold'
+              ? 'border-brand-800 text-brand-700 font-semibold'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
@@ -312,7 +312,7 @@ export default function AccessDetailPage({ params }: AccessDetailPageProps) {
           onClick={() => setActiveTab('audit')}
           className={`pb-3 border-b-2 transition-colors ${
             activeTab === 'audit'
-              ? 'border-indigo-600 text-indigo-600 font-semibold'
+              ? 'border-brand-800 text-brand-700 font-semibold'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >

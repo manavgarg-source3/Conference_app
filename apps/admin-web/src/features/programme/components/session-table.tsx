@@ -159,7 +159,7 @@ export function SessionTable({
                     <button
                       type="button"
                       onClick={() => onSchedulePublish(session)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-900"
                     >
                       <CalendarClock className="w-3.5 h-3.5" />
                       {session.publishJobStatus === 'PENDING' ? 'Reschedule' : 'Schedule'}

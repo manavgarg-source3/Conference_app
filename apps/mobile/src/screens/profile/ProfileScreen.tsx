@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Lock,
   ChevronRight,
+  RefreshCw,
 } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
@@ -69,9 +70,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
 
       {hasPendingQueue && (
         <View style={styles.pendingQueueBanner} testID="pending-queue-banner">
-          <Text style={styles.pendingQueueText}>
-            🔄 Unsynced profile edits saved offline. Will sync when online.
-          </Text>
+          <View style={styles.pendingQueueRow}>
+            <RefreshCw size={12} color={colors.warningText} strokeWidth={2.2} />
+            <Text style={styles.pendingQueueText}>
+              Unsynced profile edits saved offline. Will sync when online.
+            </Text>
+          </View>
         </View>
       )}
 
@@ -176,7 +180,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           testID="menu-edit-profile"
         >
           <View style={styles.menuIconBox}>
-            <Pencil size={18} color={colors.primary} strokeWidth={2} />
+            <Pencil size={17} color={colors.primaryText} strokeWidth={2} />
           </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>Edit Personal Information</Text>
@@ -192,7 +196,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           testID="menu-profile-photo"
         >
           <View style={styles.menuIconBox}>
-            <Camera size={18} color={colors.primary} strokeWidth={2} />
+            <Camera size={17} color={colors.primaryText} strokeWidth={2} />
           </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>Profile Photo</Text>
@@ -208,7 +212,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           testID="menu-my-conferences"
         >
           <View style={styles.menuIconBox}>
-            <Building2 size={18} color={colors.primary} strokeWidth={2} />
+            <Building2 size={17} color={colors.primaryText} strokeWidth={2} />
           </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>My Conferences</Text>
@@ -226,7 +230,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           testID="menu-preferences"
         >
           <View style={styles.menuIconBox}>
-            <SlidersHorizontal size={18} color={colors.primary} strokeWidth={2} />
+            <SlidersHorizontal size={17} color={colors.primaryText} strokeWidth={2} />
           </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>Preferences & Notifications</Text>
@@ -242,7 +246,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, route 
           testID="menu-account-security"
         >
           <View style={styles.menuIconBox}>
-            <Lock size={18} color={colors.primary} strokeWidth={2} />
+            <Lock size={17} color={colors.primaryText} strokeWidth={2} />
           </View>
           <View style={styles.menuTextContainer}>
             <Text style={styles.menuTitle}>Account Security</Text>
@@ -276,10 +280,16 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   pendingQueueBanner: {
     backgroundColor: colors.warningLight,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xs + 2,
     paddingHorizontal: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.warning,
+    borderBottomColor: colors.warningBorder,
+  },
+  pendingQueueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   pendingQueueText: {
     ...typography.caption,

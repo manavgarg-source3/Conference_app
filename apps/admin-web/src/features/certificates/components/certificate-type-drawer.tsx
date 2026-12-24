@@ -213,7 +213,7 @@ export function CertificateTypeDrawer({
                     onClick={() => toggleRecipientType(rt)}
                     className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
                       active
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                        ? 'border-brand-700 bg-brand-100 text-brand-900'
                         : 'border-zinc-200 bg-white text-zinc-600'
                     }`}
                   >
@@ -267,7 +267,7 @@ export function CertificateTypeDrawer({
                         type="checkbox"
                         checked={Boolean(current)}
                         onChange={() => toggleRule(ruleMeta.type)}
-                        className="rounded border-zinc-300 text-indigo-600"
+                        className="rounded border-zinc-300 text-brand-700"
                       />
                       {ruleMeta.label}
                     </label>
@@ -300,7 +300,7 @@ export function CertificateTypeDrawer({
                 type="checkbox"
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
-                className="rounded border-zinc-300 text-indigo-600"
+                className="rounded border-zinc-300 text-brand-700"
               />
               Active for issuance
             </label>
@@ -309,7 +309,7 @@ export function CertificateTypeDrawer({
                 type="checkbox"
                 checked={allowReissue}
                 onChange={(e) => setAllowReissue(e.target.checked)}
-                className="rounded border-zinc-300 text-indigo-600"
+                className="rounded border-zinc-300 text-brand-700"
               />
               Permit authorized reissue (superseding active certificate)
             </label>
@@ -318,7 +318,7 @@ export function CertificateTypeDrawer({
                 type="checkbox"
                 checked={allowMultipleIssuances}
                 onChange={(e) => setAllowMultipleIssuances(e.target.checked)}
-                className="rounded border-zinc-300 text-indigo-600"
+                className="rounded border-zinc-300 text-brand-700"
               />
               Allow multiple concurrent issuances per person (special awards)
             </label>
@@ -335,7 +335,7 @@ export function CertificateTypeDrawer({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
               {editingType ? 'Save Changes' : 'Create Certificate Type'}

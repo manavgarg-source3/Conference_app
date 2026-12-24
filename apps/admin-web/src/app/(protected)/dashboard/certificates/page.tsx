@@ -152,7 +152,7 @@ export default function CertificatesDashboardPage() {
             href="/dashboard/certificates/deliveries"
             className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 shadow-sm transition"
           >
-            <FolderArchive className="h-4 w-4 text-indigo-600" />
+            <FolderArchive className="h-4 w-4 text-brand-700" />
             Delivery Records
           </Link>
 
@@ -169,9 +169,9 @@ export default function CertificatesDashboardPage() {
           {canIssue && (
             <Link
               href="/dashboard/certificates/issue"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 shadow-sm transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-100 bg-brand-100 px-3.5 py-2 text-xs font-semibold text-brand-900 hover:bg-brand-100 shadow-sm transition"
             >
-              <Award className="h-4 w-4 text-indigo-600" />
+              <Award className="h-4 w-4 text-brand-700" />
               Issue Certificates
             </Link>
           )}
@@ -180,7 +180,7 @@ export default function CertificatesDashboardPage() {
             <button
               type="button"
               onClick={() => setNewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 shadow-sm transition"
             >
               <Plus className="h-4 w-4" />
               New Template
@@ -194,7 +194,7 @@ export default function CertificatesDashboardPage() {
         <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>Total Templates</span>
-            <Layers className="h-4 w-4 text-indigo-500" />
+            <Layers className="h-4 w-4 text-brand-700" />
           </div>
           <div className="mt-2 text-2xl font-bold text-zinc-900">
             {overviewQuery.isLoading ? '—' : (overview?.totalTemplates ?? 0)}
@@ -257,7 +257,7 @@ export default function CertificatesDashboardPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Link
             href="/dashboard/certificates/deliveries?appStatus=AVAILABLE"
-            className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-indigo-300 transition"
+            className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-brand-700/40 transition"
           >
             <div className="text-xs font-medium text-zinc-500">In-App Account Availability</div>
             <div className="mt-1.5 text-xl font-bold text-zinc-900">
@@ -270,7 +270,7 @@ export default function CertificatesDashboardPage() {
 
           <Link
             href="/dashboard/certificates/deliveries?pushStatus=FAILED"
-            className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-indigo-300 transition"
+            className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-brand-700/40 transition"
           >
             <div className="text-xs font-medium text-zinc-500">Push Dispatch (FCM)</div>
             <div className="mt-1.5 text-xl font-bold text-zinc-900">
@@ -283,7 +283,7 @@ export default function CertificatesDashboardPage() {
 
           <Link
             href="/dashboard/certificates/deliveries?emailStatus=FAILED"
-            className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-indigo-300 transition"
+            className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-brand-700/40 transition"
           >
             <div className="text-xs font-medium text-zinc-500">Email Delivery</div>
             <div className="mt-1.5 text-xl font-bold text-zinc-900">
@@ -296,7 +296,7 @@ export default function CertificatesDashboardPage() {
 
           <Link
             href="/dashboard/certificates/deliveries"
-            className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-indigo-300 transition"
+            className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-brand-700/40 transition"
           >
             <div className="text-xs font-medium text-zinc-500">Operations & Retries</div>
             <div className="mt-1.5 text-xl font-bold text-zinc-900">
@@ -322,7 +322,7 @@ export default function CertificatesDashboardPage() {
                 setFilters((prev) => ({ ...prev, q: e.target.value, page: 1 }));
               }}
               placeholder="Search certificate templates..."
-              className="w-full rounded-xl border border-zinc-200 py-1.5 pl-9 pr-3 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 py-1.5 pl-9 pr-3 text-sm text-zinc-900 focus:border-brand-700 focus:outline-none"
             />
           </div>
 
@@ -408,7 +408,7 @@ export default function CertificatesDashboardPage() {
             <button
               type="button"
               onClick={() => setNewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800"
             >
               <Plus className="h-4 w-4" />
               Create First Template
@@ -443,7 +443,7 @@ export default function CertificatesDashboardPage() {
                 <div>
                   <Link
                     href={`/dashboard/certificates/${tpl.id}`}
-                    className="text-sm font-bold text-zinc-900 hover:text-indigo-600 line-clamp-1"
+                    className="text-sm font-bold text-zinc-900 hover:text-brand-900 line-clamp-1"
                   >
                     {tpl.title}
                   </Link>

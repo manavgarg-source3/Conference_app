@@ -327,20 +327,20 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
       marginTop: 2,
     },
     revokedBox: {
-      backgroundColor: '#fef2f2',
+      backgroundColor: colors.errorLight,
       borderWidth: 1,
-      borderColor: '#fecaca',
+      borderColor: colors.errorBorder,
       borderRadius: borderRadius.md,
       padding: spacing.sm,
     },
     revokedTitle: {
       fontSize: 13,
       fontWeight: '700',
-      color: '#991b1b',
+      color: colors.errorText,
     },
     revokedText: {
       fontSize: 12,
-      color: '#b91c1c',
+      color: colors.errorText,
       marginTop: 2,
     },
     detailRows: {
@@ -391,7 +391,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
     },
     webview: {
       flex: 1,
-      backgroundColor: '#1e293b',
+      backgroundColor: colors.brand950,
     },
     centerBox: {
       flex: 1,

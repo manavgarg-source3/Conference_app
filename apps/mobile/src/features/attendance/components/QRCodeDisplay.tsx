@@ -28,7 +28,7 @@ export const QRCodeDisplay: React.FC<QRCodeDisplayProps> = ({
   // ISO/IEC 18004 requires a four-module quiet zone around the symbol.
   const quietZone = cellSize * 4;
 
-  const darkColor = highContrast ? '#000000' : '#1A2B49';
+  const darkColor = highContrast ? '#000000' : '#142642';
   const lightColor = '#FFFFFF';
 
   // Group adjacent horizontal modules in each row to optimize DOM elements

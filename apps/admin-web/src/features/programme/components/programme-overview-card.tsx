@@ -66,10 +66,10 @@ export function ProgrammeOverviewCards({ overview, isLoading, onFilterStatus }: 
       label: 'Scheduled Publish',
       count: scheduledPublishCount,
       icon: CalendarClock,
-      color: 'text-indigo-600',
-      tint: 'bg-indigo-50',
+      color: 'text-brand-700',
+      tint: 'bg-brand-100',
       onClick: onFilterStatus ? () => onFilterStatus(undefined, 'PENDING') : undefined,
-      highlight: scheduledPublishCount > 0 ? 'ring-1 ring-indigo-200' : undefined,
+      highlight: scheduledPublishCount > 0 ? 'ring-1 ring-brand-100' : undefined,
     },
     {
       label: 'Draft',
@@ -144,8 +144,8 @@ export function ProgrammeOverviewCards({ overview, isLoading, onFilterStatus }: 
       {(overview.nextScheduledPublish || byTrack.length > 0 || overview.cancelledSessions > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {overview.nextScheduledPublish ? (
-            <div className="rounded-xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white p-4 shadow-sm">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-indigo-700">
+            <div className="rounded-xl border border-brand-100 bg-gradient-to-br from-brand-100/80 to-white p-4 shadow-sm">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-900">
                 <CalendarClock className="h-4 w-4" />
                 Next Auto-Publish
               </div>

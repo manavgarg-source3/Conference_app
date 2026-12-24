@@ -143,7 +143,7 @@ export function RoleAssignmentPanel({
           <button
             type="button"
             onClick={() => onPreviewRoles(selectedRoleCodes)}
-            className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors"
+            className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg text-brand-900 bg-brand-100 hover:bg-brand-100 border border-brand-100 transition-colors"
           >
             Preview Permission Impact
           </button>
@@ -191,7 +191,7 @@ export function RoleAssignmentPanel({
                   isDisabled
                     ? 'opacity-70 cursor-not-allowed bg-slate-50 border-slate-200'
                     : isAssigned
-                      ? 'border-indigo-500 bg-indigo-50/30 cursor-pointer'
+                      ? 'border-brand-700 bg-brand-100/30 cursor-pointer'
                       : 'border-slate-200 hover:border-slate-300 bg-white cursor-pointer'
                 }`}
               >
@@ -201,7 +201,7 @@ export function RoleAssignmentPanel({
                     checked={isAssigned}
                     disabled={isDisabled}
                     onChange={() => toggleRole(role.code)}
-                    className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded cursor-pointer disabled:cursor-not-allowed"
+                    className="h-4 w-4 text-brand-700 focus:ring-brand-700 border-slate-300 rounded cursor-pointer disabled:cursor-not-allowed"
                   />
                 </div>
                 <div className="ml-3 text-sm flex-1">
@@ -285,7 +285,7 @@ export function RoleAssignmentPanel({
                   type="checkbox"
                   checked={isConfirmed}
                   onChange={(e) => setIsConfirmed(e.target.checked)}
-                  className="h-4 w-4 text-indigo-600 rounded border-slate-300"
+                  className="h-4 w-4 text-brand-700 rounded border-slate-300"
                 />
                 <span>I confirm applying these role changes immediately.</span>
               </label>
@@ -302,7 +302,7 @@ export function RoleAssignmentPanel({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 disabled={isSelf || isSaving}
-                className="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50"
+                className="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700 disabled:bg-slate-50"
               />
             </div>
             <div className="flex justify-end gap-3">
@@ -322,7 +322,7 @@ export function RoleAssignmentPanel({
               <button
                 type="submit"
                 disabled={isSelf || isSaving || !canManage || !isConfirmed}
-                className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-white bg-brand-900 rounded-lg hover:bg-brand-800 disabled:opacity-50 transition-colors"
               >
                 {isSaving ? 'Saving Changes...' : 'Save Role Changes'}
               </button>

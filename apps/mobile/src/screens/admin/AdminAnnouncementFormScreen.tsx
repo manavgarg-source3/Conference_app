@@ -738,15 +738,15 @@ const createStyles = (
       padding: spacing.sm,
       borderRadius: borderRadius.md,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#e2e8f0',
+      borderColor: colors.border,
     },
     audienceRowSelected: {
-      borderColor: colors.primary,
-      backgroundColor: isDark ? '#1e293b' : '#eff6ff',
+      borderColor: colors.borderFocus,
+      backgroundColor: colors.primaryLight,
     },
     audienceCheck: {
       fontSize: 16,
-      color: colors.primary,
+      color: colors.primaryText,
     },
     audienceName: {
       ...typography.body,

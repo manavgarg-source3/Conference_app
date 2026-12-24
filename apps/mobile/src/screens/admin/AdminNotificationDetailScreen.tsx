@@ -665,7 +665,7 @@ const createStyles = (
       padding: spacing.md,
       borderRadius: borderRadius.lg,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#eef2f6',
+      borderColor: colors.border,
       gap: spacing.xs,
     },
     badgesRow: {
@@ -718,7 +718,7 @@ const createStyles = (
       borderRadius: borderRadius.md,
       backgroundColor: colors.background,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#e2e8f0',
+      borderColor: colors.border,
     },
     metricLabel: {
       fontSize: 10,
@@ -746,7 +746,7 @@ const createStyles = (
     deliveryRow: {
       paddingVertical: 6,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? colors.border : '#f1f5f9',
+      borderBottomColor: colors.border,
       gap: 2,
     },
     deliveryTop: {
@@ -808,7 +808,7 @@ const createStyles = (
     },
     modalInput: {
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
       borderRadius: borderRadius.md,
       padding: spacing.sm,
       color: colors.textPrimary,
@@ -824,7 +824,7 @@ const createStyles = (
       paddingVertical: 5,
       borderRadius: borderRadius.full,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#cbd5e1',
+      borderColor: colors.borderInput,
     },
     chipActive: {
       borderColor: colors.primary,

@@ -161,7 +161,7 @@ export function RecipientDiscoveryStep({
               <span className="rounded-lg bg-rose-50 px-2.5 py-1 font-medium text-rose-700 border border-rose-200">
                 Ineligible: {data.summary.ineligible}
               </span>
-              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700 border border-indigo-200">
+              <span className="rounded-lg bg-brand-100 px-2.5 py-1 font-medium text-brand-900 border border-brand-100">
                 Already Issued: {data.summary.alreadyIssued}
               </span>
             </div>
@@ -177,7 +177,7 @@ export function RecipientDiscoveryStep({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search name, email, registration ID..."
               aria-label="Search recipients"
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-700 focus:bg-white focus:outline-none"
             />
           </label>
 
@@ -208,7 +208,7 @@ export function RecipientDiscoveryStep({
             }}
             placeholder="Filter category / role..."
             aria-label="Filter by category or role"
-            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-700 focus:bg-white focus:outline-none"
           />
 
           <div className="flex gap-2">
@@ -239,7 +239,7 @@ export function RecipientDiscoveryStep({
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3">
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs font-semibold text-zinc-700">
-              Selected manually: <span className="text-indigo-600">{selectedKeys.size}</span>
+              Selected manually: <span className="text-brand-700">{selectedKeys.size}</span>
             </span>
 
             <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600 cursor-pointer">
@@ -247,7 +247,7 @@ export function RecipientDiscoveryStep({
                 type="checkbox"
                 checked={excludeAlreadyIssued}
                 onChange={(e) => setExcludeAlreadyIssued(e.target.checked)}
-                className="rounded border-zinc-300 text-indigo-600"
+                className="rounded border-zinc-300 text-brand-700"
               />
               Exclude already issued when selecting all matching
             </label>
@@ -270,7 +270,7 @@ export function RecipientDiscoveryStep({
                   excludeAlreadyIssued,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-100 bg-brand-100 px-3 py-1.5 text-xs font-semibold text-brand-900 hover:bg-brand-100 disabled:opacity-50"
             >
               Select All Matching ({data?.total ?? 0}) & Review
             </button>
@@ -302,10 +302,10 @@ export function RecipientDiscoveryStep({
                       type="button"
                       onClick={() => onSelectPageKeys(pageKeys, !allPageSelected)}
                       aria-label={allPageSelected ? 'Deselect page' : 'Select page'}
-                      className="text-zinc-600 hover:text-indigo-600"
+                      className="text-zinc-600 hover:text-brand-900"
                     >
                       {allPageSelected ? (
-                        <CheckSquare className="h-4 w-4 text-indigo-600" />
+                        <CheckSquare className="h-4 w-4 text-brand-700" />
                       ) : (
                         <Square className="h-4 w-4" />
                       )}
@@ -324,7 +324,7 @@ export function RecipientDiscoveryStep({
                   return (
                     <tr
                       key={item.recipientKey}
-                      className={checked ? 'bg-indigo-50/40' : 'hover:bg-zinc-50/70'}
+                      className={checked ? 'bg-brand-100/40' : 'hover:bg-zinc-50/70'}
                     >
                       <td className="px-4 py-3 align-top">
                         <input
@@ -332,7 +332,7 @@ export function RecipientDiscoveryStep({
                           checked={checked}
                           onChange={() => onToggleKey(item.recipientKey)}
                           aria-label={`Select ${item.name}`}
-                          className="mt-1 h-4 w-4 rounded border-zinc-300 text-indigo-600"
+                          className="mt-1 h-4 w-4 rounded border-zinc-300 text-brand-700"
                         />
                       </td>
                       <td className="px-4 py-3 align-top">
@@ -372,7 +372,7 @@ export function RecipientDiscoveryStep({
                       <td className="px-4 py-3 align-top">
                         {item.duplicateStatus.outcome === 'ALREADY_ISSUED' ? (
                           <div>
-                            <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-brand-100 bg-brand-100 px-2.5 py-0.5 text-xs font-semibold text-brand-900">
                               Already Issued
                             </span>
                             {item.duplicateStatus.existingCertificateNumber ? (
@@ -396,7 +396,7 @@ export function RecipientDiscoveryStep({
                           onClick={() => onQuickPreview(item)}
                           className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                         >
-                          <FileSearch className="h-3.5 w-3.5 text-indigo-600" />
+                          <FileSearch className="h-3.5 w-3.5 text-brand-700" />
                           PDF Preview
                         </button>
                       </td>
@@ -452,7 +452,7 @@ export function RecipientDiscoveryStep({
           type="button"
           disabled={selectedKeys.size === 0 || isCreatingSnapshot}
           onClick={onProceedExplicit}
-          className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 shadow-sm"
+          className="rounded-xl bg-brand-900 px-5 py-2.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50 shadow-sm"
         >
           {isCreatingSnapshot
             ? 'Preparing Preflight Snapshot...'

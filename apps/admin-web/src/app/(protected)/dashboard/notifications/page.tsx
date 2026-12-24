@@ -236,7 +236,7 @@ export default function NotificationsPage() {
                 setEditingCampaign(null);
                 setComposerOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 shadow-sm transition"
             >
               <Plus className="h-4 w-4" />
               New Campaign
@@ -262,9 +262,9 @@ export default function NotificationsPage() {
           <div className="mt-1 text-2xl font-bold text-amber-800">{overview?.scheduledCampaigns ?? '—'}</div>
         </div>
 
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-sm">
-          <div className="text-xs font-medium text-indigo-800">Sent Broadcasts</div>
-          <div className="mt-1 text-2xl font-bold text-indigo-800">{overview?.sentCampaigns ?? '—'}</div>
+        <div className="rounded-xl border border-brand-100 bg-brand-100/40 p-4 shadow-sm">
+          <div className="text-xs font-medium text-brand-900">Sent Broadcasts</div>
+          <div className="mt-1 text-2xl font-bold text-brand-900">{overview?.sentCampaigns ?? '—'}</div>
         </div>
 
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
@@ -287,7 +287,7 @@ export default function NotificationsPage() {
           onClick={() => setActiveTab('campaigns')}
           className={`pb-3 px-4 border-b-2 transition ${
             activeTab === 'campaigns'
-              ? 'border-indigo-600 text-indigo-600 font-bold'
+              ? 'border-brand-800 text-brand-700 font-bold'
               : 'border-transparent text-zinc-500 hover:text-zinc-700'
           }`}
         >
@@ -299,7 +299,7 @@ export default function NotificationsPage() {
           onClick={() => setActiveTab('scheduled')}
           className={`pb-3 px-4 border-b-2 transition flex items-center gap-1.5 ${
             activeTab === 'scheduled'
-              ? 'border-indigo-600 text-indigo-600 font-bold'
+              ? 'border-brand-800 text-brand-700 font-bold'
               : 'border-transparent text-zinc-500 hover:text-zinc-700'
           }`}
         >
@@ -312,7 +312,7 @@ export default function NotificationsPage() {
           onClick={() => setActiveTab('settings')}
           className={`pb-3 px-4 border-b-2 transition flex items-center gap-1.5 ${
             activeTab === 'settings'
-              ? 'border-indigo-600 text-indigo-600 font-bold'
+              ? 'border-brand-800 text-brand-700 font-bold'
               : 'border-transparent text-zinc-500 hover:text-zinc-700'
           }`}
         >
@@ -333,7 +333,7 @@ export default function NotificationsPage() {
                 value={filters.search || ''}
                 onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value, page: 1 }))}
                 placeholder="Search campaigns by name or title..."
-                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 py-1.5 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 py-1.5 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
 
@@ -386,7 +386,7 @@ export default function NotificationsPage() {
           <div className="max-h-[65vh] overflow-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
             {campaignsQuery.isLoading ? (
               <div className="p-12 text-center text-xs text-zinc-500">
-                <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent mb-2" />
+                <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-800 border-t-transparent mb-2" />
                 <p>Loading notification campaigns...</p>
               </div>
             ) : campaigns.length === 0 ? (
@@ -417,7 +417,7 @@ export default function NotificationsPage() {
                         : camp.status === 'SCHEDULED'
                         ? 'bg-amber-50 text-amber-800 border-amber-200'
                         : camp.status === 'SENDING'
-                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                        ? 'bg-brand-100 text-brand-900 border-brand-100'
                         : camp.status === 'DRAFT'
                         ? 'bg-zinc-100 text-zinc-600 border-zinc-200'
                         : 'bg-rose-50 text-rose-700 border-rose-200';
@@ -487,7 +487,7 @@ export default function NotificationsPage() {
                                 type="button"
                                 title="View Telemetry"
                                 onClick={() => setSelectedAnalyticsCampaignId(camp.id)}
-                                className="rounded p-1 text-indigo-600 hover:bg-indigo-50"
+                                className="rounded p-1 text-brand-700 hover:bg-brand-100"
                               >
                                 <Activity className="h-4 w-4" />
                               </button>

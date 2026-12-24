@@ -248,7 +248,7 @@ export function StaffFormDialog({
                 required
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
             <div>
@@ -260,7 +260,7 @@ export function StaffFormDialog({
                 type="text"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
 
@@ -275,7 +275,7 @@ export function StaffFormDialog({
                 disabled={mode === 'edit'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-100 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-100 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
             <div>
@@ -288,7 +288,7 @@ export function StaffFormDialog({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91-9876543210"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
 
@@ -303,7 +303,7 @@ export function StaffFormDialog({
                 value={registrationId}
                 onChange={(e) => setRegistrationId(e.target.value)}
                 placeholder={previewRegId ? `Auto: ${previewRegId}` : 'Auto-generated if blank'}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-100 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-100 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
             <div>
@@ -316,7 +316,7 @@ export function StaffFormDialog({
                 min={0}
                 value={displayOrder}
                 onChange={(e) => setDisplayOrder(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
           </div>
@@ -364,7 +364,7 @@ export function StaffFormDialog({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter at least 12 characters"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-700"
                   />
                 </div>
               )}
@@ -383,7 +383,7 @@ export function StaffFormDialog({
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
                 placeholder="e.g., Organizing Secretary"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
             <div>
@@ -396,7 +396,7 @@ export function StaffFormDialog({
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 placeholder="e.g., Logistics & Hospitality"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
 
@@ -408,7 +408,7 @@ export function StaffFormDialog({
                 id="staff-tier"
                 value={staffTier}
                 onChange={(e) => setStaffTier(e.target.value as StaffTier)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-700"
               >
                 {STAFF_TIERS.map((tier) => (
                   <option key={tier} value={tier}>
@@ -425,7 +425,7 @@ export function StaffFormDialog({
                 id="staff-role"
                 value={roleCode}
                 onChange={(e) => setRoleCode(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-700"
               >
                 {availableRoles.some((r) => r.code === 'STAFF') ? null : (
                   <option value="STAFF">Conference Staff (Minimal Default)</option>
@@ -451,7 +451,7 @@ export function StaffFormDialog({
                 value={linkedinUrl}
                 onChange={(e) => setLinkedinUrl(e.target.value)}
                 placeholder="https://www.linkedin.com/in/..."
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -465,7 +465,7 @@ export function StaffFormDialog({
                   value={academicProfileUrl}
                   onChange={(e) => setAcademicProfileUrl(e.target.value)}
                   placeholder="https://university.edu/profile"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
                 />
               </div>
               <div>
@@ -478,7 +478,7 @@ export function StaffFormDialog({
                   value={googleScholarUrl}
                   onChange={(e) => setGoogleScholarUrl(e.target.value)}
                   placeholder="https://scholar.google.com/citations?..."
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
                 />
               </div>
             </div>
@@ -491,7 +491,7 @@ export function StaffFormDialog({
               type="checkbox"
               checked={showOnMobileApp}
               onChange={(e) => setShowOnMobileApp(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
             />
             <label htmlFor="staff-show-mobile" className="text-sm text-slate-800 cursor-pointer">
               <span className="font-semibold block">Show on Mobile App Directory</span>

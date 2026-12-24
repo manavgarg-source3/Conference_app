@@ -519,21 +519,21 @@ const createStyles = (
       marginTop: spacing.sm,
     },
     successCard: {
-      backgroundColor: isDark ? '#064e3b' : '#ecfdf5',
-      borderColor: isDark ? '#047857' : '#a7f3d0',
+      backgroundColor: colors.successLight,
+      borderColor: colors.successBorder,
       borderWidth: 1,
     },
     duplicateCard: {
-      backgroundColor: isDark ? '#78350f' : '#fffbeb',
-      borderColor: isDark ? '#b45309' : '#fde68a',
+      backgroundColor: colors.warningLight,
+      borderColor: colors.warningBorder,
       borderWidth: 1,
     },
     errorCard: {
       padding: spacing.lg,
       borderRadius: borderRadius.lg,
       marginTop: spacing.sm,
-      backgroundColor: isDark ? '#7f1d1d' : '#fef2f2',
-      borderColor: isDark ? '#b91c1c' : '#fecaca',
+      backgroundColor: colors.errorLight,
+      borderColor: colors.errorBorder,
       borderWidth: 1,
     },
     resultHeaderRow: {
@@ -606,12 +606,12 @@ const createStyles = (
       padding: spacing.sm,
       borderRadius: borderRadius.md,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#e2e8f0',
+      borderColor: colors.border,
       gap: spacing.sm,
     },
     lookupItemSelected: {
-      borderColor: colors.primary,
-      backgroundColor: isDark ? '#1e293b' : '#eff6ff',
+      borderColor: colors.borderFocus,
+      backgroundColor: colors.primaryLight,
     },
     lookupItemInfo: {
       flex: 1,
@@ -631,7 +631,7 @@ const createStyles = (
       borderRadius: borderRadius.md,
       marginBottom: spacing.md,
       borderWidth: 1,
-      borderColor: isDark ? colors.border : '#e2e8f0',
+      borderColor: colors.border,
     },
     noticeText: {
       ...typography.caption,

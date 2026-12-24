@@ -2,8 +2,9 @@ import { AppText as Text } from './AppText';
 import React from 'react';
 import {
   View,
-  StyleSheet
+  StyleSheet,
 } from 'react-native';
+import { WifiOff } from 'lucide-react-native';
 import { useNetworkStatus } from '../features/network/useNetworkStatus';
 import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../theme';
 
@@ -30,7 +31,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ customMessage }) =
       accessibilityLabel={message}
     >
       <View style={styles.contentRow}>
-        <Text style={styles.icon}>📡</Text>
+        <WifiOff size={14} color={colors.warningText} strokeWidth={2} />
         <Text style={styles.message} numberOfLines={1}>
           {message}
         </Text>
@@ -39,26 +40,24 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ customMessage }) =
   );
 };
 
-const createStyles = (colors: ThemeColors, typography: ThemeTypography) => StyleSheet.create({
-  container: {
-    backgroundColor: colors.warningLight,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.warning,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-  },
-  contentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-  icon: {
-    fontSize: 14,
-  },
-  message: {
-    ...typography.caption,
-    color: colors.warningText,
-    fontWeight: '600',
-  },
-});
+const createStyles = (colors: ThemeColors, typography: ThemeTypography) =>
+  StyleSheet.create({
+    container: {
+      backgroundColor: colors.warningLight,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.warningBorder,
+      paddingVertical: spacing.xs + 2,
+      paddingHorizontal: spacing.md,
+    },
+    contentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xs + 2,
+    },
+    message: {
+      ...typography.caption,
+      color: colors.warningText,
+      fontWeight: '600',
+    },
+  });

@@ -42,7 +42,7 @@ function DeliveryStateBadge({ state }: { state: CertificateDeliveryState | undef
     DELIVERED: 'border-emerald-200 bg-emerald-50 text-emerald-700',
     ACCEPTED_BY_PROVIDER: 'border-sky-200 bg-sky-50 text-sky-800',
     PENDING: 'border-amber-200 bg-amber-50 text-amber-800',
-    PROCESSING: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+    PROCESSING: 'border-brand-100 bg-brand-100 text-brand-900',
     FAILED: 'border-rose-200 bg-rose-50 text-rose-700',
     BOUNCED: 'border-rose-200 bg-rose-50 text-rose-700',
     SUPPRESSED: 'border-zinc-200 bg-zinc-100 text-zinc-600',
@@ -252,7 +252,7 @@ export default function CertificateDeliveryRecordsPage() {
           <button
             type="button"
             onClick={() => void deliveriesQuery.refetch()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800 shadow-sm"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh Status
@@ -557,7 +557,7 @@ export default function CertificateDeliveryRecordsPage() {
                               }
                               className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
                             >
-                              <Download className="h-3 w-3 text-indigo-600" />
+                              <Download className="h-3 w-3 text-brand-700" />
                               PDF
                             </button>
                           ) : null}
@@ -660,7 +660,7 @@ export default function CertificateDeliveryRecordsPage() {
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {historyQuery.isLoading || !historyQuery.data ? (
                 <div className="flex h-40 items-center justify-center gap-2 text-sm text-zinc-500">
-                  <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                  <Loader2 className="h-5 w-5 animate-spin text-brand-700" />
                   Loading attempt audit log...
                 </div>
               ) : (
@@ -747,7 +747,7 @@ export default function CertificateDeliveryRecordsPage() {
                   mutations.retryEmailDelivery.isPending
                 }
                 onClick={() => void handleConfirmRetry()}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50"
               >
                 Queue {retryModal.channel} Retry
               </button>

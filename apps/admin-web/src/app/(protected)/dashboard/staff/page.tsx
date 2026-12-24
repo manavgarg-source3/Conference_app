@@ -293,7 +293,7 @@ export default function StaffManagementPage() {
           </Card>
           <Card className="p-4">
             <p className="text-xs text-slate-500 font-semibold uppercase">Mobile App Visible</p>
-            <p className="text-2xl font-bold text-indigo-700 mt-1">{summary.visibleOnMobileApp}</p>
+            <p className="text-2xl font-bold text-brand-900 mt-1">{summary.visibleOnMobileApp}</p>
           </Card>
         </div>
       )}
@@ -309,7 +309,7 @@ export default function StaffManagementPage() {
               value={filters.search ?? ''}
               onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value, page: 1 }))}
               placeholder="Search name, email, staff ID..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700"
             />
           </div>
 
@@ -378,12 +378,12 @@ export default function StaffManagementPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-indigo-600" />
+            <Users className="w-4 h-4 text-brand-700" />
             <span>
               Showing <strong>{items.length}</strong> of <strong>{pagination.total}</strong> matching staff
             </span>
             {reordering && (
-              <span className="inline-flex items-center gap-1 text-indigo-600 font-medium">
+              <span className="inline-flex items-center gap-1 text-brand-700 font-medium">
                 <LoaderCircle className="w-3.5 h-3.5 animate-spin" /> Saving order...
               </span>
             )}
@@ -411,7 +411,7 @@ export default function StaffManagementPage() {
       <Card className="p-0 overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-14 text-slate-500 gap-2 text-sm">
-            <LoaderCircle className="w-5 h-5 animate-spin text-indigo-600" />
+            <LoaderCircle className="w-5 h-5 animate-spin text-brand-700" />
             Loading staff directory...
           </div>
         ) : loadError ? (
@@ -456,7 +456,7 @@ export default function StaffManagementPage() {
                       onDragOver={handleDragOver}
                       onDrop={() => handleDrop(staff.membershipId)}
                       className={`hover:bg-slate-50/70 transition-colors ${
-                        draggedId === staff.membershipId ? 'opacity-50 bg-indigo-50' : ''
+                        draggedId === staff.membershipId ? 'opacity-50 bg-brand-100' : ''
                       }`}
                     >
                       <td className="py-3 px-3">
@@ -474,7 +474,7 @@ export default function StaffManagementPage() {
                                 aria-label={`Move ${staff.fullName} up`}
                                 disabled={idx === 0 || reordering}
                                 onClick={() => handleMoveRow(idx, -1)}
-                                className="hover:text-indigo-600 disabled:opacity-30"
+                                className="hover:text-brand-900 disabled:opacity-30"
                               >
                                 <ArrowUp className="w-3 h-3" />
                               </button>
@@ -483,7 +483,7 @@ export default function StaffManagementPage() {
                                 aria-label={`Move ${staff.fullName} down`}
                                 disabled={idx === items.length - 1 || reordering}
                                 onClick={() => handleMoveRow(idx, 1)}
-                                className="hover:text-indigo-600 disabled:opacity-30"
+                                className="hover:text-brand-900 disabled:opacity-30"
                               >
                                 <ArrowDown className="w-3 h-3" />
                               </button>
@@ -494,7 +494,7 @@ export default function StaffManagementPage() {
 
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-800 font-semibold text-xs flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-brand-100 text-brand-900 font-semibold text-xs flex items-center justify-center shrink-0">
                             {getInitials(staff.fullName)}
                           </div>
                           <div>
@@ -530,7 +530,7 @@ export default function StaffManagementPage() {
                           {staff.roles.map((r) => (
                             <span
                               key={r.id}
-                              className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                              className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-brand-100 text-brand-900"
                             >
                               {r.name}
                             </span>
@@ -569,7 +569,7 @@ export default function StaffManagementPage() {
                         <div className="inline-flex items-center justify-end gap-1.5 flex-wrap">
                           <Link
                             href={`/dashboard/staff/${staff.membershipId}/permissions`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-brand-100 bg-brand-100 text-brand-900 hover:bg-brand-100"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
                             {canManagePerms && !isSelf ? 'Permissions' : 'View Access'}

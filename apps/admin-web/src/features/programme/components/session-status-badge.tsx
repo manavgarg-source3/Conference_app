@@ -33,7 +33,7 @@ export function SessionTypeBadge({ sessionType }: { sessionType: SessionType }) 
   const styles: Record<SessionType, string> = {
     KEYNOTE: 'bg-purple-100 text-purple-800 border-purple-300',
     WORKSHOP: 'bg-blue-100 text-blue-800 border-blue-300',
-    PANEL: 'bg-indigo-100 text-indigo-800 border-indigo-300',
+    PANEL: 'bg-brand-100 text-brand-900 border-brand-700/40',
     PRESENTATION: 'bg-cyan-100 text-cyan-800 border-cyan-300',
     DISCUSSION: 'bg-teal-100 text-teal-800 border-teal-300',
     BREAK: 'bg-orange-100 text-orange-800 border-orange-300',
@@ -68,7 +68,7 @@ export function PublishJobBadge({
     });
     return (
       <span
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-indigo-50 text-indigo-700 border-indigo-200"
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-brand-100 text-brand-900 border-brand-100"
         data-testid="session-publish-job-pending"
       >
         Auto-publish: {formatted}

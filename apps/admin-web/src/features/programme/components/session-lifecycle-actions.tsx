@@ -81,7 +81,7 @@ export function SessionLifecycleActions({
             <button
               type="button"
               onClick={onSchedulePublish}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-900 bg-brand-100 hover:bg-brand-100 border border-brand-100 rounded-md"
             >
               <CalendarClock className="w-3.5 h-3.5" />
               {publishJobStatus === 'PENDING' ? 'Edit Schedule' : 'Schedule Publish'}
@@ -112,7 +112,7 @@ export function SessionLifecycleActions({
             <button
               type="button"
               onClick={onSchedulePublish}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-900 bg-brand-100 hover:bg-brand-100 border border-brand-100 rounded-md"
             >
               <CalendarClock className="w-3.5 h-3.5" />
               {publishJobStatus === 'PENDING' ? 'Edit Schedule' : 'Schedule Publish'}
@@ -122,7 +122,7 @@ export function SessionLifecycleActions({
             <button
               type="button"
               onClick={onSchedulePublish}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-900 bg-brand-100 hover:bg-brand-100 border border-brand-100 rounded-md"
             >
               <CalendarClock className="w-3.5 h-3.5" />
               {publishJobStatus === 'PENDING' ? 'Edit Schedule' : 'Schedule Publish'}

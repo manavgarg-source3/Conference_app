@@ -201,7 +201,7 @@ export const DigitalBadgeCard: React.FC<DigitalBadgeCardProps> = ({
           {`Code: ${registrationId}`}
         </Text>
         <Button
-          title={isRefreshing ? 'Refreshing...' : '🔄 Refresh Pass'}
+          title={isRefreshing ? 'Refreshing...' : 'Refresh Pass'}
           variant="outline"
           onPress={onRefresh}
           disabled={isRefreshing}
@@ -239,7 +239,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   confEdition: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryText,
     fontWeight: '700',
     letterSpacing: 1,
   },
@@ -287,7 +287,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   regIdPill: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceSubtle,
     borderRadius: borderRadius.sm,
     borderWidth: 1,
     borderColor: colors.border,

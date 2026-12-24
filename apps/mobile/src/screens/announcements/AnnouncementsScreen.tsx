@@ -9,7 +9,7 @@ import {
   TouchableOpacity
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CheckCircle2, Megaphone } from 'lucide-react-native';
+import { CheckCircle2, Megaphone, RefreshCw } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Header, OfflineBanner, Button } from '../../components';
@@ -85,8 +85,9 @@ export const AnnouncementsScreen: React.FC<AnnouncementsScreenProps> = ({
 
       {hasPendingSync ? (
         <View style={styles.syncNotice}>
+          <RefreshCw size={12} color={colors.primaryText} strokeWidth={2.1} />
           <Text style={styles.syncNoticeText}>
-            🔄 Offline read confirmations pending synchronization
+            Offline read confirmations pending synchronization
           </Text>
         </View>
       ) : null}
@@ -230,7 +231,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   },
   filterTabActive: {
     backgroundColor: colors.primaryLight,
-    borderColor: colors.primary,
+    borderColor: colors.borderFocus,
   },
   filterTabText: {
     ...typography.caption,
@@ -238,12 +239,16 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     color: colors.textSecondary,
   },
   filterTabTextActive: {
-    color: colors.primaryDark,
+    color: colors.primaryText,
     fontWeight: '700',
   },
   syncNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: colors.primaryLight,
-    paddingVertical: 4,
+    paddingVertical: 5,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
     borderRadius: borderRadius.sm,
@@ -251,7 +256,7 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
   syncNoticeText: {
     ...typography.caption,
     fontSize: 11,
-    color: colors.primaryDark,
+    color: colors.primaryText,
     textAlign: 'center',
   },
   emptyContainer: {

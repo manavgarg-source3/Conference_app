@@ -388,7 +388,7 @@ export default function CertificateDesignerPage() {
               setDirty(true);
             }}
             aria-label="Template Title"
-            className="min-w-[200px] max-w-xs rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-bold text-zinc-900 hover:border-zinc-200 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            className="min-w-[200px] max-w-xs rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-bold text-zinc-900 hover:border-zinc-200 focus:border-brand-700 focus:bg-white focus:outline-none"
           />
 
           <CertificateStatusBadge status={template.status} />
@@ -396,7 +396,7 @@ export default function CertificateDesignerPage() {
           <span className="text-xs font-medium text-zinc-500">
             v{template.latestVersionNumber} ·{' '}
             {mutations.updateTemplate.isPending ? (
-              <span className="text-indigo-600">Saving...</span>
+              <span className="text-brand-700">Saving...</span>
             ) : revisionConflict ? (
               <span className="text-rose-600 font-semibold">Conflict</span>
             ) : dirty ? (
@@ -483,7 +483,7 @@ export default function CertificateDesignerPage() {
             type="button"
             disabled={exportingPdf || !draft.backgroundAssetId}
             onClick={() => void handlePdfProof()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-100 bg-brand-100 px-3 py-1.5 text-xs font-semibold text-brand-900 hover:bg-brand-100 disabled:opacity-50"
           >
             <FileDown className="h-3.5 w-3.5" />
             {exportingPdf ? 'Rendering PDF...' : 'PDF Proof'}
@@ -522,7 +522,7 @@ export default function CertificateDesignerPage() {
             <button
               type="button"
               onClick={() => handleAddField('recipient.fullName')}
-              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 font-semibold text-white hover:bg-indigo-700"
+              className="inline-flex items-center gap-1 rounded-lg bg-brand-900 px-2.5 py-1 font-semibold text-white hover:bg-brand-800"
             >
               <Plus className="h-3.5 w-3.5" /> Add Field
             </button>
@@ -531,7 +531,7 @@ export default function CertificateDesignerPage() {
               onClick={() => setClickToAddMode((v) => !v)}
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
                 clickToAddMode
-                  ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                  ? 'border-brand-800 bg-brand-100 text-brand-900'
                   : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'
               }`}
             >
@@ -579,7 +579,7 @@ export default function CertificateDesignerPage() {
 
       {/* PDF Diagnostics Banner */}
       {pdfMeta && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-2.5 text-xs text-indigo-900 space-y-1">
+        <div className="rounded-xl border border-brand-100 bg-brand-100/60 px-4 py-2.5 text-xs text-brand-950 space-y-1">
           <div className="font-semibold">
             PDF Parity Proof Rendered — {pdfMeta.pageWidthPt.toFixed(0)}×{pdfMeta.pageHeightPt.toFixed(0)}pt ({pdfMeta.fieldDiagnostics.length} field(s), {pdfMeta.pdfByteLength} bytes)
           </div>

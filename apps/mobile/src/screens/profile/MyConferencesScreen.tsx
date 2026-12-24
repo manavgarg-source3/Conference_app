@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Calendar } from 'lucide-react-native';
 import { Header, Card, Badge, Button } from '../../components';
 import { spacing, useAppTheme, type ThemeColors, type ThemeTypography } from '../../theme';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -75,10 +76,12 @@ export const MyConferencesScreen: React.FC<MyConferencesScreenProps> = ({ naviga
               </View>
 
               <Text style={styles.conferenceName}>{m.conference.name}</Text>
-              <Text style={styles.conferenceDates}>
-                📅 {formatDate(m.conference.startDate)} – {formatDate(m.conference.endDate)} (
-                {m.conference.timezone})
-              </Text>
+              <View style={styles.dateRow}>
+                <Calendar size={13} color={colors.textMuted} strokeWidth={2} />
+                <Text style={styles.conferenceDates}>
+                  {formatDate(m.conference.startDate)} – {formatDate(m.conference.endDate)} ({m.conference.timezone})
+                </Text>
+              </View>
 
               <View style={styles.rolesRow}>
                 <Text style={styles.rolesLabel}>Roles: </Text>
@@ -153,10 +156,16 @@ const createStyles = (colors: ThemeColors, typography: ThemeTypography) => Style
     color: colors.textPrimary,
     marginVertical: spacing.xs,
   },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: spacing.sm,
+  },
   conferenceDates: {
     ...typography.caption,
     color: colors.textSecondary,
-    marginBottom: spacing.sm,
+    flex: 1,
   },
   rolesRow: {
     flexDirection: 'row',

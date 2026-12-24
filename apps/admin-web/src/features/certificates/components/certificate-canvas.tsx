@@ -312,8 +312,8 @@ export function CertificateCanvas({
               } ${
                 showOverlays || isSelected
                   ? isSelected
-                    ? 'border-2 border-indigo-600 bg-indigo-500/10 ring-2 ring-indigo-300/60'
-                    : 'border border-dashed border-sky-500/70 bg-sky-400/5 hover:border-indigo-400'
+                    ? 'border-2 border-brand-800 bg-brand-700/10 ring-2 ring-brand-700/30'
+                    : 'border border-dashed border-sky-500/70 bg-sky-400/5 hover:border-brand-700'
                   : 'border border-transparent'
               } ${!field.visible ? 'opacity-40' : ''}`}
             >
@@ -335,7 +335,7 @@ export function CertificateCanvas({
 
               {isSelected && showOverlays && !readOnly && (
                 <>
-                  <div className="pointer-events-none -top-5 left-0 absolute whitespace-nowrap rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
+                  <div className="pointer-events-none -top-5 left-0 absolute whitespace-nowrap rounded bg-brand-900 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
                     {field.label}
                   </div>
                   <div
@@ -355,7 +355,7 @@ export function CertificateCanvas({
                         origHeight: field.height,
                       });
                     }}
-                    className="absolute -bottom-1.5 -right-1.5 h-3.5 w-3.5 cursor-nwse-resize rounded-sm border border-white bg-indigo-600 shadow"
+                    className="absolute -bottom-1.5 -right-1.5 h-3.5 w-3.5 cursor-nwse-resize rounded-sm border border-white bg-brand-900 shadow"
                   />
                 </>
               )}
